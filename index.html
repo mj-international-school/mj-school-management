@@ -1,0 +1,265 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M.J. International School Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#243247}
+header{background:#173b69;color:white;padding:20px}
+header h2{margin:0 0 5px}
+header p{margin:0;font-size:13px;color:#dce8f8}
+nav{display:flex;overflow-x:auto;background:#fff;padding:10px;gap:8px;position:sticky;top:0;z-index:2}
+nav button{border:0;background:#edf2f8;padding:12px;border-radius:8px;white-space:nowrap;color:#173b69;font-weight:bold}
+nav button.active{background:#173b69;color:white}
+main{padding:16px;max-width:1100px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+h3{color:#173b69}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card,.panel{background:white;padding:17px;border-radius:12px;box-shadow:0 2px 8px #0000000c;margin-bottom:14px}
+.card strong{display:block;font-size:25px;color:#173b69;margin-top:8px}
+input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd5e0;border-radius:7px;font-size:15px}
+label{font-size:13px;font-weight:bold}
+.action{background:#173b69;color:white;border:0;padding:12px 18px;border-radius:7px;font-weight:bold}
+.danger{background:#b83232;color:white;border:0;padding:7px;border-radius:5px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid #e5eaf0;text-align:left}
+th{background:#edf2f8}
+.tablewrap{overflow-x:auto}
+small{color:#66758a}
+footer{text-align:center;padding:25px;color:#718096}
+@media(min-width:700px){.cards{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h2>M.J. International School</h2>
+<p>Mela Road, Lohia Nagar, Sitamarhi, Bihar</p>
+<p>School Management System | Session 2026–27</p>
+</header>
+
+<nav>
+<button class="active" onclick="show('dashboard',this)">Dashboard</button>
+<button onclick="show('students',this)">Students</button>
+<button onclick="show('fees',this)">Fees</button>
+<button onclick="show('attendance',this)">Attendance</button>
+<button onclick="show('exams',this)">Examinations</button>
+</nav>
+
+<main>
+<section id="dashboard" class="page active">
+<h3>School Dashboard</h3>
+<div class="cards">
+<div class="card">Total Students<strong id="total">0</strong></div>
+<div class="card">Fees Collected<strong id="collected">₹0</strong></div>
+<div class="card">Attendance Entries<strong id="attcount">0</strong></div>
+<div class="card">Exam Records<strong id="examcount">0</strong></div>
+</div>
+<div class="panel">
+<h3>Welcome, School Administrator!</h3>
+<p>Manage student information, monthly fees, attendance and examinations from one place.</p>
+<p><small>First version – demonstration database stored in this browser.</small></p>
+</div>
+</section>
+
+<section id="students" class="page">
+<h3>Student Admission & Records</h3>
+<div class="panel">
+<form id="studentForm">
+<label>Student Name</label>
+<input id="sname" required placeholder="Enter student name">
+<label>Admission Number</label>
+<input id="adm" required placeholder="Enter admission number">
+<label>Class</label>
+<select id="sclass">
+<option>Play House</option><option>Nursery</option><option>LKG</option><option>UKG</option>
+<option>Class 1</option><option>Class 2</option><option>Class 3</option>
+<option>Class 4</option><option>Class 5</option><option>Class 6</option>
+<option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option>
+</select>
+<label>Parent / Guardian Name</label>
+<input id="parent" placeholder="Parent name">
+<label>Mobile Number</label>
+<input id="phone" type="tel" placeholder="Mobile number">
+<button class="action">Add Student</button>
+</form>
+</div>
+<div class="panel">
+<h3>Student List</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Admission No.</th><th>Name</th><th>Class</th><th>Action</th></tr></thead>
+<tbody id="studentList"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="fees" class="page">
+<h3>Monthly Fee Management</h3>
+<div class="panel">
+<form id="feeForm">
+<label>Admission Number</label>
+<select id="feeStudent" required></select>
+<label>Month</label>
+<select id="month">
+<option>January</option><option>February</option><option>March</option>
+<option>April</option><option>May</option><option>June</option>
+<option>July</option><option>August</option><option>September</option>
+<option>October</option><option>November</option><option>December</option>
+</select>
+<label>Amount Received (₹)</label>
+<input id="amount" type="number" min="1" required placeholder="Enter amount">
+<button class="action">Record Fee Payment</button>
+</form>
+</div>
+<div class="panel">
+<h3>Fee Collection Records</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Admission No.</th><th>Month</th><th>Amount</th></tr></thead>
+<tbody id="feeList"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="attendance" class="page">
+<h3>Daily Attendance</h3>
+<div class="panel">
+<form id="attendanceForm">
+<label>Student</label>
+<select id="attStudent" required></select>
+<label>Date</label>
+<input id="attDate" type="date" required>
+<label>Status</label>
+<select id="status"><option>Present</option><option>Absent</option><option>Late</option></select>
+<button class="action">Save Attendance</button>
+</form>
+</div>
+<div class="panel">
+<h3>Attendance Register</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Admission No.</th><th>Date</th><th>Status</th></tr></thead>
+<tbody id="attList"></tbody>
+</table></div>
+</div>
+</section>
+
+<section id="exams" class="page">
+<h3>Examinations & Marks</h3>
+<div class="panel">
+<form id="examForm">
+<label>Student</label>
+<select id="examStudent" required></select>
+<label>Examination</label>
+<select id="examName">
+<option>First Terminal</option><option>Second Terminal</option>
+<option>Third Terminal</option><option>Annual Examination</option>
+</select>
+<label>Subject</label>
+<input id="subject" required placeholder="e.g. Science">
+<label>Maximum Marks</label>
+<input id="maximum" type="number" min="1" value="100" required>
+<label>Marks Obtained</label>
+<input id="marks" type="number" min="0" required>
+<button class="action">Save Marks</button>
+</form>
+</div>
+<div class="panel">
+<h3>Examination Records</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Admission No.</th><th>Exam</th><th>Subject</th><th>Marks</th></tr></thead>
+<tbody id="examList"></tbody>
+</table></div>
+</div>
+</section>
+</main>
+<footer>M.J. International School | Sitamarhi, Bihar</footer>
+
+<script>
+const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
+const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
+
+function show(id,btn){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+btn.classList.add('active');
+}
+
+function refresh(){
+const students=getData('students'),fees=getData('fees'),
+attendance=getData('attendance'),exams=getData('exams');
+
+document.getElementById('total').textContent=students.length;
+document.getElementById('collected').textContent='₹'+fees.reduce((a,b)=>a+Number(b.amount),0);
+document.getElementById('attcount').textContent=attendance.length;
+document.getElementById('examcount').textContent=exams.length;
+
+document.getElementById('studentList').innerHTML=students.map(s=>
+`<tr><td>${esc(s.adm)}</td><td>${esc(s.name)}</td><td>${esc(s.cls)}</td>
+<td><button class="danger" onclick="removeStudent('${esc(s.adm)}')">Delete</button></td></tr>`).join('');
+
+const options=students.map(s=>`<option value="${esc(s.adm)}">${esc(s.adm)} - ${esc(s.name)}</option>`).join('');
+['feeStudent','attStudent','examStudent'].forEach(id=>{
+const el=document.getElementById(id),old=el.value;
+el.innerHTML=options;
+if(students.some(s=>s.adm===old))el.value=old;
+});
+
+document.getElementById('feeList').innerHTML=fees.map(f=>
+`<tr><td>${esc(f.adm)}</td><td>${esc(f.month)}</td><td>₹${Number(f.amount)}</td></tr>`).join('');
+
+document.getElementById('attList').innerHTML=attendance.map(a=>
+`<tr><td>${esc(a.adm)}</td><td>${esc(a.date)}</td><td>${esc(a.status)}</td></tr>`).join('');
+
+document.getElementById('examList').innerHTML=exams.map(e=>
+`<tr><td>${esc(e.adm)}</td><td>${esc(e.exam)}</td><td>${esc(e.subject)}</td><td>${e.marks}/${e.maximum}</td></tr>`).join('');
+}
+
+function esc(v){
+return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function removeStudent(adm){
+if(confirm('Delete this student?')){
+saveData('students',getData('students').filter(s=>s.adm!==adm));
+refresh();
+}
+}
+
+document.getElementById('studentForm').onsubmit=e=>{
+e.preventDefault();
+const s={name:sname.value.trim(),adm:adm.value.trim(),cls:sclass.value,parent:parent.value,phone:phone.value};
+const data=getData('students');
+if(data.some(x=>x.adm===s.adm)){alert('Admission number already exists');return;}
+data.push(s);saveData('students',data);e.target.reset();refresh();alert('Student added');
+};
+
+document.getElementById('feeForm').onsubmit=e=>{
+e.preventDefault();
+const data=getData('fees');
+data.push({adm:feeStudent.value,month:month.value,amount:amount.value});
+saveData('fees',data);e.target.reset();refresh();alert('Fee recorded');
+};
+
+document.getElementById('attendanceForm').onsubmit=e=>{
+e.preventDefault();
+const data=getData('attendance');
+data.push({adm:attStudent.value,date:attDate.value,status:status.value});
+saveData('attendance',data);e.target.reset();refresh();alert('Attendance saved');
+};
+
+document.getElementById('examForm').onsubmit=e=>{
+e.preventDefault();
+if(Number(marks.value)>Number(maximum.value)){alert('Marks cannot exceed maximum marks');return;}
+const data=getData('exams');
+data.push({adm:examStudent.value,exam:examName.value,subject:subject.value,maximum:maximum.value,marks:marks.value});
+saveData('exams',data);e.target.reset();refresh();alert('Marks saved');
+};
+
+document.getElementById('attDate').value=new Date().toISOString().slice(0,10);
+refresh();
+</script>
+</body>
+</html>
