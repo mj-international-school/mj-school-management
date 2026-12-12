@@ -111,6 +111,7 @@ if (!root || !appRoot) {
           <p id="mj-migration-status" role="status">Checking local and cloud record counts…</p>
           <div id="mj-migration-list"></div>
           <p class="muted">Object settings such as class fee configuration and number counters are not included in this first migration screen. Photos and document scans also need a separate secure Storage migration.</p>
+          <button type="button" class="action" id="mj-migrate-all">Copy all non-empty collections</button>
           <button type="button" class="secondary" id="mj-migration-refresh">Refresh counts</button>
           <button type="button" class="action" id="mj-logout">Sign out</button>
         </section>`;
@@ -154,6 +155,39 @@ if (!root || !appRoot) {
             status.textContent = "Could not copy " + name + ": " + error.message;
             button.disabled = false;
           }
+        });
+        document.getElementById("mj-migrate-all").addEventListener("click", async event => {
+          const button = event.currentTarget;
+          const nonEmpty = [];
+          for (const mapping of migrationSets) {
+            let rows;
+            try { rows = JSON.parse(localStorage.getItem(mapping[1]) || "[]"); }
+            catch { status.textContent = "Stopped: local data for " + mapping[0] + " is not valid JSON. No further collections were copied."; return; }
+            if (!Array.isArray(rows)) { status.textContent = "Stopped: " + mapping[0] + " is not stored as a list. No further collections were copied."; return; }
+            if (rows.length) nonEmpty.push(mapping);
+          }
+          if (!nonEmpty.length) { status.textContent = "There are no non-empty local collections to copy."; return; }
+          if (!confirm("Copy " + nonEmpty.length + " non-empty collections to Firebase, one by one? Existing local records will remain. Matching Firebase records may be updated. Do not close this page until it finishes.")) return;
+          button.disabled = true;
+          for (const control of list.querySelectorAll("button[data-migrate]")) control.disabled = true;
+          let completed = 0;
+          const failures = [];
+          for (const mapping of nonEmpty) {
+            status.textContent = "Copying " + mapping[0] + " (" + (completed + 1) + " of " + nonEmpty.length + ")…";
+            try {
+              const result = await store.importLocalCollection(mapping[0], mapping[1], mapping[2]);
+              completed++;
+              status.textContent = mapping[0] + ": copied " + result.imported + ", skipped " + result.skipped + ". Continuing…";
+            } catch (error) {
+              failures.push(mapping[0] + ": " + error.message);
+              status.textContent = "Stopped at " + mapping[0] + ". Earlier collections remain copied; later collections were not attempted.";
+              break;
+            }
+          }
+          await refreshMigrationCounts();
+          button.disabled = false;
+          if (failures.length) status.textContent = "Migration stopped after " + completed + " collection(s). " + failures.join(" | ") + " Refresh counts to review. No local records were deleted.";
+          else status.textContent = "Migration finished: " + completed + " non-empty collection(s) processed. Review the Firebase counts below. No local records were deleted.";
         });
         document.getElementById("mj-migration-refresh").addEventListener("click", refreshMigrationCounts);
         refreshMigrationCounts();
