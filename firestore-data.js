@@ -7,7 +7,7 @@ import {
 // Keep the legacy browser data intact until cloud verification is complete.
 const ALLOWED_COLLECTIONS = new Set([
   "students", "fees", "charges", "payments", "ledgerPayments",
-  "attendance", "teacherProfiles", "teacherAttendance", "leaveRequests",
+  "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests",
   "exams", "homework", "assessments", "miscBills", "uniformPrices",
   "bookPrices", "otherChargeDefs", "schoolSettings"
 ]);
@@ -34,7 +34,7 @@ export function createSchoolDataStore(db, authContext) {
     async list(name) {
       assertCollection(name);
       const snap = await getDocs(collection(db, "schoolData", name, "records"));
-      return snap.docs.map(item => ({ id: item.id, ...item.data() }));
+      return snap.docs.map(item => ({ ...item.data(), id: item.id }));
     },
 
     async put(name, id, data) {
@@ -64,10 +64,10 @@ export function createSchoolDataStore(db, authContext) {
       let rows;
       try { rows = JSON.parse(raw); } catch { throw new Error("Local data is not valid JSON."); }
       if (!Array.isArray(rows)) throw new Error("Only list-based local data can be imported with this operation.");
-      const batch = writeBatch(db);
-      let imported = 0, skipped = 0;
+      let imported = 0, skipped = 0, batch = writeBatch(db), pending = 0;
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
+        if (!row || typeof row !== "object" || Array.isArray(row)) { skipped++; continue; }
         const rawId = row?.[idField] ?? row?.adm ?? row?.id ?? (localStorageKey + "-" + i);
         const recordId = safeId(rawId);
         batch.set(doc(db, "schoolData", name, "records", recordId), {
@@ -75,9 +75,15 @@ export function createSchoolDataStore(db, authContext) {
           _legacyStorageKey: localStorageKey,
           _migrationUpdatedAt: serverTimestamp()
         }, { merge: true });
-        imported++;
+        imported++; pending++;
+        // Firestore permits at most 500 writes in one batch; stay below the limit.
+        if (pending === 400) {
+          await batch.commit();
+          batch = writeBatch(db);
+          pending = 0;
+        }
       }
-      if (imported) await batch.commit();
+      if (pending) await batch.commit();
       return { imported, skipped };
     }
   };
