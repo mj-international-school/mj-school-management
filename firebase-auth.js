@@ -5,6 +5,7 @@ import { firebaseConfig } from "./firebase-config.js";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
+if (appRoot) appRoot.hidden = true;
 if (!root || !appRoot) {
   console.error("Missing #mj-auth-root or #mj-school-app integration anchors.");
 } else if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("PASTE_")) {
@@ -58,12 +59,14 @@ if (!root || !appRoot) {
         throw new Error("Your account has no active school role. Contact the Director.");
       }
       const profile = snap.data();
-      root.hidden = true;
-      appRoot.hidden = false;
-      const bar = document.createElement("div");
-      bar.id = "mj-user-bar";
-      bar.innerHTML = `<span>Signed in: <b>${String(profile.displayName || user.email || "User").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</b> · ${String(profile.role || "").replace(/_/g," ")}</span><button type="button" class="secondary" id="mj-logout">Sign out</button>`;
-      appRoot.prepend(bar);
+      root.hidden = false;
+      root.innerHTML = `<section class="mj-auth-card">
+        <h2>Identity verified</h2>
+        <p>Signed in as <b>${String(profile.displayName || user.email || "User").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</b></p>
+        <p>Role: <b>${String(profile.role || "").replace(/_/g," ")}</b></p>
+        <p class="mj-warning">The existing school modules still use browser-only storage. They are being migrated to Firestore before access is enabled. Your school records remain locked during this step.</p>
+        <button type="button" class="action" id="mj-logout">Sign out</button>
+      </section>`;
       document.getElementById("mj-logout").addEventListener("click", () => signOut(auth));
       window.mjSchoolAuth = { auth, db, user, profile };
     } catch (error) {
