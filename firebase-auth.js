@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 const root = document.getElementById("mj-auth-root");
@@ -53,7 +53,20 @@ if (!root || !appRoot) {
       return;
     }
     try {
-      const snap = await getDoc(doc(db, "users", user.uid));
+      const userRef = doc(db, "users", user.uid);
+      let snap = await getDoc(userRef);
+      // Bootstrap only the already-identified Director account. No other user can self-assign a role.
+      if (!snap.exists() && user.uid === "RBOpftGUzKhH5LZZmZsFYQzCb9s2") {
+        await setDoc(userRef, {
+          displayName: "School Director",
+          role: "director",
+          active: true,
+          assignedClasses: [],
+          assignedSubjects: [],
+          createdAt: serverTimestamp()
+        });
+        snap = await getDoc(userRef);
+      }
       if (!snap.exists() || snap.data().active !== true) {
         await signOut(auth);
         throw new Error("Your account has no active school role. Contact the Director.");
