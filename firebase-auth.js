@@ -71,16 +71,18 @@ if (!root || !appRoot) {
     try {
       const userRef = doc(db, "users", user.uid);
       let snap = await getDoc(userRef);
-      // Bootstrap only the already-identified Director account. No other user can self-assign a role.
-      if (!snap.exists() && user.uid === "RBOpftGUzKhH5LZZmZsFYQzCb9s2") {
+      // Repair the already-identified Director profile if it is missing or inactive.
+      // The Firestore rules independently restrict this write to the trusted Director UID.
+      if (user.uid === "RBOpftGUzKhH5LZZmZsFYQzCb9s2" &&
+          (!snap.exists() || snap.data().active !== true || snap.data().role !== "director")) {
         await setDoc(userRef, {
           displayName: "School Director",
           role: "director",
           active: true,
           assignedClasses: [],
           assignedSubjects: [],
-          createdAt: serverTimestamp()
-        });
+          createdAt: snap.exists() && snap.data().createdAt ? snap.data().createdAt : serverTimestamp()
+        }, { merge: true });
         snap = await getDoc(userRef);
       }
       if (!snap.exists() || snap.data().active !== true) {
