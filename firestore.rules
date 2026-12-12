@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function hasProfile() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        profile().active == true;
+    }
+    function role() { return hasProfile() ? profile().role : ''; }
+    function director() { return hasProfile() && role() == 'director'; }
+    function principal() { return hasProfile() && role() == 'principal'; }
+    function vicePrincipal() { return hasProfile() && role() == 'vice_principal'; }
+    function teacher() { return hasProfile() && role() == 'teacher'; }
+    function student() { return hasProfile() && role() == 'student'; }
+    function schoolAdmin() { return director() || principal(); }
+    function academicAdmin() { return schoolAdmin() || vicePrincipal(); }
+    function assignedClass(className) {
+      return hasProfile() && className in profile().assignedClasses;
+    }
+    function assignedSubject(subjectName) {
+      return hasProfile() && subjectName in profile().assignedSubjects;
+    }
+    function ownStudent(admissionNo) {
+      return student() && profile().admissionNo == admissionNo;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || director() || principal());
+      // Only the Director can create, activate, deactivate, or change roles.
+      allow create, update, delete: if director();
+    }
+
+    match /students/{admissionNo} {
+      allow read: if schoolAdmin() || (vicePrincipal() && hasProfile()) ||
+        (teacher() && resource.data.className in profile().assignedClasses) ||
+        ownStudent(admissionNo);
+      allow create, update: if schoolAdmin() ||
+        (vicePrincipal() && hasProfile()) ||
+        (teacher() && request.resource.data.className in profile().assignedClasses);
+      allow delete: if director() || principal();
+    }
+
+    match /attendance/{recordId} {
+      allow read: if schoolAdmin() || vicePrincipal() ||
+        (teacher() && resource.data.className in profile().assignedClasses) ||
+        ownStudent(resource.data.admissionNo);
+      allow create: if schoolAdmin() || vicePrincipal() ||
+        (teacher() && request.resource.data.className in profile().assignedClasses);
+      allow update: if schoolAdmin() || vicePrincipal() ||
+        (teacher() && resource.data.className in profile().assignedClasses);
+      allow delete: if director() || principal();
+    }
+
+    match /homework/{recordId} {
+      allow read: if schoolAdmin() || vicePrincipal() ||
+        (teacher() && resource.data.className in profile().assignedClasses) ||
+        ownStudent(resource.data.admissionNo);
+      allow create, update: if schoolAdmin() || vicePrincipal() ||
+        (teacher() && request.resource.data.className in profile().assignedClasses &&
+          request.resource.data.subject in profile().assignedSubjects);
+      allow delete: if director() || principal();
+    }
+
+    match /assessments/{recordId} {
+      allow read: if schoolAdmin() || vicePrincipal() ||
+        (teacher() && resource.data.className in profile().assignedClasses) ||
+        ownStudent(resource.data.admissionNo);
+      allow create, update: if schoolAdmin() || vicePrincipal() ||
+        (teacher() && request.resource.data.className in profile().assignedClasses &&
+          request.resource.data.subject in profile().assignedSubjects);
+      allow delete: if director() || principal();
+    }
+
+    match /fees/{recordId} {
+      allow read: if schoolAdmin() || vicePrincipal() ||
+        ownStudent(resource.data.admissionNo);
+      allow create, update: if schoolAdmin() || vicePrincipal();
+      allow delete: if director() || principal();
+    }
+
+    // No client access to unrecognised collections or documents.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
