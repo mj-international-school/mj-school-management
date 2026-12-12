@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
+import { createSchoolDataStore } from "./firestore-data.js";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -91,14 +92,79 @@ if (!root || !appRoot) {
       }
       const profile = snap.data();
       root.hidden = false;
-      root.innerHTML = `<section class="mj-auth-card">
-        <h2>Login successful</h2>
-        <p>Welcome, <b>${String(profile.displayName || user.email || "User").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</b></p>
-        <p class="mj-warning">The school app is being prepared. Your records are temporarily locked.</p>
-        <button type="button" class="action" id="mj-logout">Sign out</button>
-      </section>`;
-      document.getElementById("mj-logout").addEventListener("click", () => signOut(auth));
       window.mjSchoolAuth = { auth, db, user, profile };
+      const safeName = String(profile.displayName || user.email || "User").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+      if (profile.role === "director") {
+        const store = createSchoolDataStore(db, { user, profile });
+        const migrationSets = [
+          ["students","students","adm"],["charges","charges","id"],["payments","payments","id"],
+          ["attendance","attendance","id"],["exams","exams","id"],["ledgerPayments","ledgerPayments","id"],
+          ["teachers","teachers","id"],["teacherAttendance","teacherAttendance","id"],
+          ["teacherLeaves","teacherLeaves","id"],["otherChargeDefs","otherChargeDefs","id"],
+          ["uniformPrices","uniformPrices","id"],["bookPrices","bookPrices","id"],
+          ["miscBills","miscBills","id"],["discounts","discounts","id"]
+        ];
+        root.innerHTML = `<section class="mj-auth-card" style="max-width:760px;max-height:92vh;overflow:auto">
+          <h2>M.J. International School</h2><p>Welcome, <b>${safeName}</b> · Director</p>
+          <h3>Safe Firebase Data Migration</h3>
+          <p class="mj-warning">This screen copies records from this browser to Firestore. It does not delete local records and does not unlock school modules. Use the device/browser that contains your latest school records.</p>
+          <p id="mj-migration-status" role="status">Checking local and cloud record counts…</p>
+          <div id="mj-migration-list"></div>
+          <p class="muted">Object settings such as class fee configuration and number counters are not included in this first migration screen. Photos and document scans also need a separate secure Storage migration.</p>
+          <button type="button" class="secondary" id="mj-migration-refresh">Refresh counts</button>
+          <button type="button" class="action" id="mj-logout">Sign out</button>
+        </section>`;
+        const status = document.getElementById("mj-migration-status");
+        const list = document.getElementById("mj-migration-list");
+        const esc = value => String(value).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+        async function refreshMigrationCounts() {
+          status.textContent = "Checking local and cloud record counts…";
+          list.innerHTML = "";
+          for (const [label, storageKey] of migrationSets) {
+            let localCount = 0;
+            try {
+              const parsed = JSON.parse(localStorage.getItem(storageKey) || "[]");
+              localCount = Array.isArray(parsed) ? parsed.length : 0;
+            } catch { /* malformed local data is reported as zero here; import will show an error */ }
+            let cloudCount = "—", cloudError = "";
+            try { cloudCount = (await store.list(label)).length; }
+            catch (error) { cloudError = error.message; }
+            const row = document.createElement("div");
+            row.style.cssText = "border:1px solid #dce4ee;border-radius:8px;padding:10px;margin:8px 0";
+            row.innerHTML = `<b>${esc(label)}</b><p style="margin:5px 0">This browser: ${localCount} · Firebase: ${esc(cloudCount)}</p>
+              <button type="button" class="action" data-migrate="${esc(label)}" ${localCount ? "" : "disabled"}>Copy to Firebase</button>
+              <span class="muted">${esc(cloudError)}</span>`;
+            list.appendChild(row);
+          }
+          status.textContent = "Counts checked. Review each collection before copying.";
+        }
+        list.addEventListener("click", async event => {
+          const button = event.target.closest("button[data-migrate]");
+          if (!button) return;
+          const name = button.dataset.migrate;
+          const mapping = migrationSets.find(item => item[0] === name);
+          if (!mapping || !confirm("Copy " + name + " from this browser to Firebase? Local records will be kept.")) return;
+          button.disabled = true;
+          status.textContent = "Copying " + name + "…";
+          try {
+            const result = await store.importLocalCollection(mapping[0], mapping[1], mapping[2]);
+            status.textContent = name + ": copied " + result.imported + " record(s); skipped " + result.skipped + ". Local data was not deleted.";
+            await refreshMigrationCounts();
+          } catch (error) {
+            status.textContent = "Could not copy " + name + ": " + error.message;
+            button.disabled = false;
+          }
+        });
+        document.getElementById("mj-migration-refresh").addEventListener("click", refreshMigrationCounts);
+        refreshMigrationCounts();
+      } else {
+        root.innerHTML = `<section class="mj-auth-card">
+          <h2>Login successful</h2><p>Welcome, <b>${safeName}</b></p>
+          <p class="mj-warning">School modules remain locked while the Firebase migration and role permissions are being verified.</p>
+          <button type="button" class="action" id="mj-logout">Sign out</button>
+        </section>`;
+      }
+      document.getElementById("mj-logout").addEventListener("click", () => signOut(auth));
     } catch (error) {
       root.hidden = false;
       root.innerHTML = '<section class="mj-auth-card"><h2>Access not enabled</h2><p>' +
