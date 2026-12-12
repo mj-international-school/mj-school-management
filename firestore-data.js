@@ -6,7 +6,7 @@ import {
 // First migration phase: director-only cloud data access.
 // Keep the legacy browser data intact until cloud verification is complete.
 const ALLOWED_COLLECTIONS = new Set([
-  "students", "fees", "charges", "payments", "ledgerPayments",
+  "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
   "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests",
   "exams", "homework", "assessments", "miscBills", "uniformPrices",
   "bookPrices", "otherChargeDefs", "schoolSettings"
