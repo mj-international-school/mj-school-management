@@ -11,7 +11,11 @@ service cloud.firestore {
         profile().active == true;
     }
     function role() { return hasProfile() ? profile().role : ''; }
-    function director() { return hasProfile() && role() == 'director'; }
+    // The existing Director Firebase Auth account is trusted for initial bootstrap.
+    function director() {
+      return signedIn() && request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' ||
+        (hasProfile() && role() == 'director');
+    }
     function principal() { return hasProfile() && role() == 'principal'; }
     function vicePrincipal() { return hasProfile() && role() == 'vice_principal'; }
     function teacher() { return hasProfile() && role() == 'teacher'; }
@@ -38,9 +42,7 @@ service cloud.firestore {
       allow read: if schoolAdmin() || (vicePrincipal() && hasProfile()) ||
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(admissionNo);
-      allow create, update: if schoolAdmin() ||
-        (vicePrincipal() && hasProfile()) ||
-        (teacher() && request.resource.data.className in profile().assignedClasses);
+      allow create, update: if schoolAdmin() || vicePrincipal();
       allow delete: if director() || principal();
     }
 
