@@ -1,265 +1,60 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>M.J. International School Management</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#243247}
-header{background:#173b69;color:white;padding:20px}
-header h2{margin:0 0 5px}
-header p{margin:0;font-size:13px;color:#dce8f8}
-nav{display:flex;overflow-x:auto;background:#fff;padding:10px;gap:8px;position:sticky;top:0;z-index:2}
-nav button{border:0;background:#edf2f8;padding:12px;border-radius:8px;white-space:nowrap;color:#173b69;font-weight:bold}
-nav button.active{background:#173b69;color:white}
-main{padding:16px;max-width:1100px;margin:auto}
-.page{display:none}
-.page.active{display:block}
-h3{color:#173b69}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.card,.panel{background:white;padding:17px;border-radius:12px;box-shadow:0 2px 8px #0000000c;margin-bottom:14px}
-.card strong{display:block;font-size:25px;color:#173b69;margin-top:8px}
-input,select{width:100%;padding:12px;margin:6px 0 12px;border:1px solid #ccd5e0;border-radius:7px;font-size:15px}
-label{font-size:13px;font-weight:bold}
-.action{background:#173b69;color:white;border:0;padding:12px 18px;border-radius:7px;font-weight:bold}
-.danger{background:#b83232;color:white;border:0;padding:7px;border-radius:5px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:10px;border-bottom:1px solid #e5eaf0;text-align:left}
-th{background:#edf2f8}
-.tablewrap{overflow-x:auto}
-small{color:#66758a}
-footer{text-align:center;padding:25px;color:#718096}
-@media(min-width:700px){.cards{grid-template-columns:repeat(4,1fr)}}
-</style>
-</head>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#243247}header{background:#173b69;color:white;padding:18px}header h2{margin:0 0 5px}header p{margin:4px 0;font-size:13px;color:#dce8f8}nav{display:flex;overflow-x:auto;background:#fff;padding:10px;gap:8px;position:sticky;top:0;z-index:2;box-shadow:0 2px 5px #0001}nav button{border:0;background:#edf2f8;padding:12px;border-radius:8px;white-space:nowrap;color:#173b69;font-weight:bold}nav button.active{background:#173b69;color:white}main{padding:15px;max-width:1200px;margin:auto}.page{display:none}.page.active{display:block}h3{color:#173b69;margin-top:8px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card,.panel{background:white;padding:15px;border-radius:12px;box-shadow:0 2px 8px #0000000c;margin-bottom:14px}.card strong{display:block;font-size:23px;color:#173b69;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.field{min-width:0}input,select{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #ccd5e0;border-radius:7px;font-size:15px;background:white}label{font-size:13px;font-weight:bold;display:block}.action,.secondary,.danger{border:0;padding:11px 15px;border-radius:7px;font-weight:bold;cursor:pointer;margin:3px 2px}.action{background:#173b69;color:white}.secondary{background:#e6edf6;color:#173b69}.danger{background:#b83232;color:white;padding:7px}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}th,td{padding:9px;border-bottom:1px solid #e5eaf0;text-align:left;vertical-align:top}th{background:#edf2f8}small,.muted{color:#66758a}.note{background:#fff8df;border-left:4px solid #d69e2e;padding:10px;border-radius:6px;font-size:13px;margin:10px 0}.success{color:#187443}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.hidden{display:none!important}.invoice{background:white;padding:22px;max-width:760px;margin:15px auto;border:1px solid #ddd}.invoice h2{color:#173b69}.right{text-align:right}.pill{display:inline-block;background:#e8f2ff;color:#173b69;padding:4px 8px;border-radius:20px;font-size:12px}.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}@media(min-width:700px){.cards{grid-template-columns:repeat(4,1fr)}}
+@media print{body{background:white}header,nav,main,footer,.no-print{display:none!important}#printArea{display:block!important}.invoice{border:0;margin:0;max-width:none}}
+</style></head>
 <body>
-<header>
-<h2>M.J. International School</h2>
-<p>Mela Road, Lohia Nagar, Sitamarhi, Bihar</p>
-<p>School Management System | Session 2026–27</p>
-</header>
-
-<nav>
-<button class="active" onclick="show('dashboard',this)">Dashboard</button>
-<button onclick="show('students',this)">Students</button>
-<button onclick="show('fees',this)">Fees</button>
-<button onclick="show('attendance',this)">Attendance</button>
-<button onclick="show('exams',this)">Examinations</button>
-</nav>
-
+<header><h2>M.J. International School</h2><p>Mela Road, Lohia Nagar, Sitamarhi, Bihar</p><p>School Management System | Session 2026–27</p></header>
+<nav><button class="active" onclick="show('dashboard',this)">Dashboard</button><button onclick="show('students',this)">Students</button><button onclick="show('fees',this)">Fees</button><button onclick="show('attendance',this)">Attendance</button><button onclick="show('exams',this)">Examinations</button></nav>
 <main>
-<section id="dashboard" class="page active">
-<h3>School Dashboard</h3>
-<div class="cards">
-<div class="card">Total Students<strong id="total">0</strong></div>
-<div class="card">Fees Collected<strong id="collected">₹0</strong></div>
-<div class="card">Attendance Entries<strong id="attcount">0</strong></div>
-<div class="card">Exam Records<strong id="examcount">0</strong></div>
-</div>
-<div class="panel">
-<h3>Welcome, School Administrator!</h3>
-<p>Manage student information, monthly fees, attendance and examinations from one place.</p>
-<p><small>First version – demonstration database stored in this browser.</small></p>
-</div>
+<section id="dashboard" class="page active"><h3>School Dashboard</h3><div class="cards"><div class="card">Total Students<strong id="total">0</strong></div><div class="card">Today's Collection<strong id="todayCollection">₹0</strong></div><div class="card">This Month<strong id="monthCollection">₹0</strong></div><div class="card">Total Outstanding<strong id="outstanding">₹0</strong></div></div><div class="panel"><h3>Welcome, School Administrator!</h3><p>Manage student information, class-wise fees, monthly dues, discounts, invoices, attendance and examinations.</p><p class="note">Data is currently saved in this browser only. Use the same browser/device to see these records. Firebase/shared multi-device access is not connected yet.</p></div></section>
+<section id="students" class="page"><h3>Student Admission & Records</h3><div class="panel"><form id="studentForm"><div class="grid"><div class="field"><label>Student Name</label><input id="sname" required placeholder="Enter student name"></div><div class="field"><label>Admission Number</label><input id="adm" required placeholder="Enter admission number"></div><div class="field"><label>Class</label><select id="sclass"></select></div><div class="field"><label>Parent / Guardian Name</label><input id="parent" placeholder="Parent name"></div><div class="field"><label>Mobile Number</label><input id="phone" type="tel" placeholder="Mobile number"></div><div class="field"><label>Fee starts from (month)</label><input id="feeStart" type="month" required></div></div><button class="action">Add Student</button></form></div><div class="panel"><h3>Student List</h3><div class="tablewrap"><table><thead><tr><th>Admission No.</th><th>Name</th><th>Class</th><th>Fee starts</th><th>Action</th></tr></thead><tbody id="studentList"></tbody></table></div></div></section>
+<section id="fees" class="page"><h3>Fees Management</h3><div class="note">Monthly dues are generated up to the selected date. Each student receives the standard fee of their class, with their approved recurring discount. A month is generated only once for each student.</div>
+<div class="panel"><h3>1. Set Monthly Fee by Class</h3><form id="classFeeForm"><div class="grid"><div><label>Class</label><select id="feeClass"></select></div><div><label>Standard Monthly Fee (₹)</label><input id="classAmount" type="number" min="0" step="0.01" required placeholder="e.g. 2000"></div></div><button class="action">Save Class Fee</button></form><div class="tablewrap"><table><thead><tr><th>Class</th><th>Monthly Fee</th></tr></thead><tbody id="classFeeList"></tbody></table></div></div>
+<div class="panel"><h3>2. Student Discount (Recurring)</h3><form id="discountForm"><div class="grid"><div><label>Student</label><select id="discountStudent" required></select></div><div><label>Discount Type</label><select id="discountType"><option value="percent">Percentage (%)</option><option value="fixed">Fixed Amount (₹)</option></select></div><div><label>Discount Value</label><input id="discountValue" type="number" min="0" step="0.01" required></div><div><label>Discount Status</label><select id="discountStatus"><option value="active">Approved / Active</option><option value="inactive">Inactive</option></select></div></div><button class="action">Save Student Discount</button></form><div class="tablewrap"><table><thead><tr><th>Admission No.</th><th>Student</th><th>Discount</th><th>Status</th></tr></thead><tbody id="discountList"></tbody></table></div></div>
+<div class="panel"><h3>3. Generate Monthly Dues</h3><form id="generateForm"><div class="grid"><div><label>Generate dues up to date</label><input id="asOfDate" type="date" required></div></div><button class="action">Generate / Update Dues</button></form><p id="generateMessage" class="muted">Dues will be generated from each student's fee start month through the selected month.</p></div>
+<div class="panel"><h3>4. Record Fee Payment & Create Receipt</h3><form id="paymentForm"><div class="grid"><div><label>Student</label><select id="payStudent" required></select></div><div><label>Fee Month</label><input id="payMonth" type="month" required></div><div><label>Payment Date</label><input id="paymentDate" type="date" required></div><div><label>Amount Received (₹)</label><input id="payAmount" type="number" min="0.01" step="0.01" required></div><div><label>Payment Mode</label><select id="payMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Card</option><option>Cheque</option></select></div><div><label>Remarks (optional)</label><input id="payRemarks" placeholder="Transaction/reference details"></div></div><button class="action">Record Payment & Create Receipt</button></form></div>
+<div class="panel"><h3>5. Dues as on Date</h3><div class="grid"><div><label>Calculate dues as on</label><input id="duesDate" type="date"></div><div style="align-self:end"><button class="secondary" onclick="renderDues()">Calculate Dues</button></div></div><div class="tablewrap"><table><thead><tr><th>Admission No.</th><th>Student</th><th>Class</th><th>Fee Charged</th><th>Paid</th><th>Balance Due</th></tr></thead><tbody id="duesList"></tbody></table></div><strong id="duesTotal"></strong></div>
+<div class="panel"><h3>6. Fee Invoices / Receipts</h3><div class="tablewrap"><table><thead><tr><th>Invoice / Receipt No.</th><th>Date</th><th>Admission No.</th><th>Student</th><th>Fee Month</th><th>Amount</th><th>Action</th></tr></thead><tbody id="invoiceList"></tbody></table></div></div>
+<div class="panel"><h3>7. Collection Reports</h3><div class="filters"><div><label>Report Type</label><select id="reportType"><option value="daily">Daily</option><option value="monthly">Monthly</option><option value="yearly">Financial Year (Apr–Mar)</option></select></div><div><label>Select date / month / FY start year</label><input id="reportPeriod" type="date"></div><div><button class="action" onclick="renderReport()">Show Report</button></div></div><div id="reportSummary"></div><div class="tablewrap"><table><thead><tr><th>Date</th><th>Invoice No.</th><th>Admission No.</th><th>Student</th><th>Mode</th><th>Amount</th></tr></thead><tbody id="reportList"></tbody></table></div></div>
+<div id="printArea" class="hidden"></div>
 </section>
-
-<section id="students" class="page">
-<h3>Student Admission & Records</h3>
-<div class="panel">
-<form id="studentForm">
-<label>Student Name</label>
-<input id="sname" required placeholder="Enter student name">
-<label>Admission Number</label>
-<input id="adm" required placeholder="Enter admission number">
-<label>Class</label>
-<select id="sclass">
-<option>Play House</option><option>Nursery</option><option>LKG</option><option>UKG</option>
-<option>Class 1</option><option>Class 2</option><option>Class 3</option>
-<option>Class 4</option><option>Class 5</option><option>Class 6</option>
-<option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option>
-</select>
-<label>Parent / Guardian Name</label>
-<input id="parent" placeholder="Parent name">
-<label>Mobile Number</label>
-<input id="phone" type="tel" placeholder="Mobile number">
-<button class="action">Add Student</button>
-</form>
-</div>
-<div class="panel">
-<h3>Student List</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>Admission No.</th><th>Name</th><th>Class</th><th>Action</th></tr></thead>
-<tbody id="studentList"></tbody>
-</table></div>
-</div>
-</section>
-
-<section id="fees" class="page">
-<h3>Monthly Fee Management</h3>
-<div class="panel">
-<form id="feeForm">
-<label>Admission Number</label>
-<select id="feeStudent" required></select>
-<label>Month</label>
-<select id="month">
-<option>January</option><option>February</option><option>March</option>
-<option>April</option><option>May</option><option>June</option>
-<option>July</option><option>August</option><option>September</option>
-<option>October</option><option>November</option><option>December</option>
-</select>
-<label>Amount Received (₹)</label>
-<input id="amount" type="number" min="1" required placeholder="Enter amount">
-<button class="action">Record Fee Payment</button>
-</form>
-</div>
-<div class="panel">
-<h3>Fee Collection Records</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>Admission No.</th><th>Month</th><th>Amount</th></tr></thead>
-<tbody id="feeList"></tbody>
-</table></div>
-</div>
-</section>
-
-<section id="attendance" class="page">
-<h3>Daily Attendance</h3>
-<div class="panel">
-<form id="attendanceForm">
-<label>Student</label>
-<select id="attStudent" required></select>
-<label>Date</label>
-<input id="attDate" type="date" required>
-<label>Status</label>
-<select id="status"><option>Present</option><option>Absent</option><option>Late</option></select>
-<button class="action">Save Attendance</button>
-</form>
-</div>
-<div class="panel">
-<h3>Attendance Register</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>Admission No.</th><th>Date</th><th>Status</th></tr></thead>
-<tbody id="attList"></tbody>
-</table></div>
-</div>
-</section>
-
-<section id="exams" class="page">
-<h3>Examinations & Marks</h3>
-<div class="panel">
-<form id="examForm">
-<label>Student</label>
-<select id="examStudent" required></select>
-<label>Examination</label>
-<select id="examName">
-<option>First Terminal</option><option>Second Terminal</option>
-<option>Third Terminal</option><option>Annual Examination</option>
-</select>
-<label>Subject</label>
-<input id="subject" required placeholder="e.g. Science">
-<label>Maximum Marks</label>
-<input id="maximum" type="number" min="1" value="100" required>
-<label>Marks Obtained</label>
-<input id="marks" type="number" min="0" required>
-<button class="action">Save Marks</button>
-</form>
-</div>
-<div class="panel">
-<h3>Examination Records</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>Admission No.</th><th>Exam</th><th>Subject</th><th>Marks</th></tr></thead>
-<tbody id="examList"></tbody>
-</table></div>
-</div>
-</section>
-</main>
-<footer>M.J. International School | Sitamarhi, Bihar</footer>
-
+<section id="attendance" class="page"><h3>Daily Attendance</h3><div class="panel"><form id="attendanceForm"><label>Student</label><select id="attStudent" required></select><label>Date</label><input id="attDate" type="date" required><label>Status</label><select id="status"><option>Present</option><option>Absent</option><option>Late</option></select><button class="action">Save Attendance</button></form></div><div class="panel"><h3>Attendance Register</h3><div class="tablewrap"><table><thead><tr><th>Admission No.</th><th>Date</th><th>Status</th></tr></thead><tbody id="attList"></tbody></table></div></div></section>
+<section id="exams" class="page"><h3>Examinations & Marks</h3><div class="panel"><form id="examForm"><label>Student</label><select id="examStudent" required></select><label>Examination</label><select id="examName"><option>First Terminal</option><option>Second Terminal</option><option>Third Terminal</option><option>Annual Examination</option></select><label>Subject</label><input id="subject" required placeholder="e.g. Science"><label>Maximum Marks</label><input id="maximum" type="number" min="1" value="100" required><label>Marks Obtained</label><input id="marks" type="number" min="0" required><button class="action">Save Marks</button></form></div><div class="panel"><h3>Examination Records</h3><div class="tablewrap"><table><thead><tr><th>Admission No.</th><th>Exam</th><th>Subject</th><th>Marks</th></tr></thead><tbody id="examList"></tbody></table></div></div></section>
+</main><footer style="text-align:center;padding:25px;color:#718096">M.J. International School | Sitamarhi, Bihar</footer>
 <script>
-const getData=(key)=>JSON.parse(localStorage.getItem(key)||"[]");
-const saveData=(key,data)=>localStorage.setItem(key,JSON.stringify(data));
-
-function show(id,btn){
-document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-btn.classList.add('active');
-}
-
-function refresh(){
-const students=getData('students'),fees=getData('fees'),
-attendance=getData('attendance'),exams=getData('exams');
-
-document.getElementById('total').textContent=students.length;
-document.getElementById('collected').textContent='₹'+fees.reduce((a,b)=>a+Number(b.amount),0);
-document.getElementById('attcount').textContent=attendance.length;
-document.getElementById('examcount').textContent=exams.length;
-
-document.getElementById('studentList').innerHTML=students.map(s=>
-`<tr><td>${esc(s.adm)}</td><td>${esc(s.name)}</td><td>${esc(s.cls)}</td>
-<td><button class="danger" onclick="removeStudent('${esc(s.adm)}')">Delete</button></td></tr>`).join('');
-
-const options=students.map(s=>`<option value="${esc(s.adm)}">${esc(s.adm)} - ${esc(s.name)}</option>`).join('');
-['feeStudent','attStudent','examStudent'].forEach(id=>{
-const el=document.getElementById(id),old=el.value;
-el.innerHTML=options;
-if(students.some(s=>s.adm===old))el.value=old;
-});
-
-document.getElementById('feeList').innerHTML=fees.map(f=>
-`<tr><td>${esc(f.adm)}</td><td>${esc(f.month)}</td><td>₹${Number(f.amount)}</td></tr>`).join('');
-
-document.getElementById('attList').innerHTML=attendance.map(a=>
-`<tr><td>${esc(a.adm)}</td><td>${esc(a.date)}</td><td>${esc(a.status)}</td></tr>`).join('');
-
-document.getElementById('examList').innerHTML=exams.map(e=>
-`<tr><td>${esc(e.adm)}</td><td>${esc(e.exam)}</td><td>${esc(e.subject)}</td><td>${e.marks}/${e.maximum}</td></tr>`).join('');
-}
-
-function esc(v){
-return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-
-function removeStudent(adm){
-if(confirm('Delete this student?')){
-saveData('students',getData('students').filter(s=>s.adm!==adm));
-refresh();
-}
-}
-
-document.getElementById('studentForm').onsubmit=e=>{
-e.preventDefault();
-const s={name:sname.value.trim(),adm:adm.value.trim(),cls:sclass.value,parent:parent.value,phone:phone.value};
-const data=getData('students');
-if(data.some(x=>x.adm===s.adm)){alert('Admission number already exists');return;}
-data.push(s);saveData('students',data);e.target.reset();refresh();alert('Student added');
-};
-
-document.getElementById('feeForm').onsubmit=e=>{
-e.preventDefault();
-const data=getData('fees');
-data.push({adm:feeStudent.value,month:month.value,amount:amount.value});
-saveData('fees',data);e.target.reset();refresh();alert('Fee recorded');
-};
-
-document.getElementById('attendanceForm').onsubmit=e=>{
-e.preventDefault();
-const data=getData('attendance');
-data.push({adm:attStudent.value,date:attDate.value,status:status.value});
-saveData('attendance',data);e.target.reset();refresh();alert('Attendance saved');
-};
-
-document.getElementById('examForm').onsubmit=e=>{
-e.preventDefault();
-if(Number(marks.value)>Number(maximum.value)){alert('Marks cannot exceed maximum marks');return;}
-const data=getData('exams');
-data.push({adm:examStudent.value,exam:examName.value,subject:subject.value,maximum:maximum.value,marks:marks.value});
-saveData('exams',data);e.target.reset();refresh();alert('Marks saved');
-};
-
-document.getElementById('attDate').value=new Date().toISOString().slice(0,10);
-refresh();
-</script>
-</body>
-</html>
+const CLASSES=['Play House','Nursery','LKG','UKG','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6','Class 7','Class 8','Class 9','Class 10'];
+const getData=k=>JSON.parse(localStorage.getItem(k)||'[]');const saveData=(k,v)=>localStorage.setItem(k,JSON.stringify(v));const getObj=k=>JSON.parse(localStorage.getItem(k)||'{}');const saveObj=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const today=()=>new Date().toISOString().slice(0,10);const monthKey=d=>String(d).slice(0,7);const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function show(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active');if(id==='fees'){renderFeeSection();}}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function monthRange(start,end){let a=[];if(!start||!end||start>end)return a;let [y,m]=start.split('-').map(Number),[ey,em]=end.split('-').map(Number);while(y<ey||(y===ey&&m<=em)){a.push(`${y}-${String(m).padStart(2,'0')}`);m++;if(m===13){m=1;y++;}if(a.length>240)break;}return a;}
+function feeForStudent(s){let base=Number(getObj('classFees')[s.cls]||0),d=getData('discounts').find(x=>x.adm===s.adm&&x.status==='active');let discount=0;if(d)discount=d.type==='percent'?base*Math.min(100,Number(d.value))/100:Math.min(base,Number(d.value));return {base,discount,net:Math.max(0,base-discount),discountInfo:d||null};}
+function generateDues(asOf){if(!asOf)return 0;let end=monthKey(asOf),students=getData('students'),charges=getData('charges'),added=0;students.forEach(s=>{let start=s.feeStart||end;monthRange(start,end).forEach(m=>{if(!charges.some(c=>c.adm===s.adm&&c.month===m)){let f=feeForStudent(s);charges.push({id:'CHG-'+s.adm+'-'+m,adm:s.adm,month:m,base:f.base,discount:f.discount,amount:f.net,createdOn:today(),invoiceNo:nextNumber('INV')});added++;}});});saveData('charges',charges);return added;}
+function nextNumber(prefix){let counters=getObj('numberCounters');counters[prefix]=(counters[prefix]||0)+1;saveObj('numberCounters',counters);return prefix+'-'+new Date().getFullYear()+'-'+String(counters[prefix]).padStart(5,'0');}
+function studentName(adm){let s=getData('students').find(x=>x.adm===adm);return s?s.name:'Unknown';}
+function refresh(){let students=getData('students'),fees=getData('payments'),att=getData('attendance'),ex=getData('exams');document.getElementById('total').textContent=students.length;let month=monthKey(today());document.getElementById('todayCollection').textContent=money(fees.filter(x=>x.date===today()).reduce((a,x)=>a+Number(x.amount),0));document.getElementById('monthCollection').textContent=money(fees.filter(x=>monthKey(x.date)===month).reduce((a,x)=>a+Number(x.amount),0));let totalDue=getData('charges').reduce((a,c)=>a+Number(c.amount),0)-fees.reduce((a,p)=>a+Number(p.amount),0);document.getElementById('outstanding').textContent=money(Math.max(0,totalDue));
+document.getElementById('studentList').innerHTML=students.map(s=>`<tr><td>${esc(s.adm)}</td><td>${esc(s.name)}</td><td>${esc(s.cls)}</td><td>${esc(s.feeStart||'')}</td><td><button class="danger" onclick="removeStudent('${esc(s.adm)}')">Delete</button></td></tr>`).join('');
+let opts=students.map(s=>`<option value="${esc(s.adm)}">${esc(s.adm)} - ${esc(s.name)} (${esc(s.cls)})</option>`).join('');['discountStudent','payStudent','attStudent','examStudent'].forEach(id=>{let el=document.getElementById(id),old=el.value;el.innerHTML=opts;if(students.some(s=>s.adm===old))el.value=old;});
+document.getElementById('attList').innerHTML=att.map(a=>`<tr><td>${esc(a.adm)}</td><td>${esc(a.date)}</td><td>${esc(a.status)}</td></tr>`).join('');document.getElementById('examList').innerHTML=ex.map(e=>`<tr><td>${esc(e.adm)}</td><td>${esc(e.exam)}</td><td>${esc(e.subject)}</td><td>${e.marks}/${e.maximum}</td></tr>`).join('');}
+function renderFeeSection(){let classFees=getObj('classFees');document.getElementById('classFeeList').innerHTML=CLASSES.map(c=>`<tr><td>${c}</td><td>${money(classFees[c]||0)}</td></tr>`).join('');let discounts=getData('discounts');document.getElementById('discountList').innerHTML=discounts.map(d=>`<tr><td>${esc(d.adm)}</td><td>${esc(studentName(d.adm))}</td><td>${d.type==='percent'?esc(d.value)+'%':money(d.value)}</td><td>${d.status==='active'?'Active':'Inactive'}</td></tr>`).join('');let invRows=getData('charges').slice().reverse().map(c=>`<tr><td>${esc(c.invoiceNo)}</td><td>${esc(c.createdOn)}</td><td>${esc(c.adm)}</td><td>${esc(studentName(c.adm))}</td><td>${esc(c.month)}</td><td>${money(c.amount)} <span class="pill">Fee invoice</span></td><td><button class="secondary" onclick="printFeeInvoice('${esc(c.adm)}','${esc(c.month)}')">Print</button></td></tr>`);let receiptRows=getData('payments').slice().reverse().map(p=>`<tr><td>${esc(p.invoiceNo)}</td><td>${esc(p.date)}</td><td>${esc(p.adm)}</td><td>${esc(studentName(p.adm))}</td><td>${esc(p.month)}</td><td>${money(p.amount)} <span class="pill">Receipt</span></td><td><button class="secondary" onclick="printReceipt('${esc(p.id)}')">Print</button></td></tr>`);document.getElementById('invoiceList').innerHTML=invRows.concat(receiptRows).join('');renderDues();renderReport();}
+function paidFor(adm,month,asOf){return getData('payments').filter(p=>p.adm===adm&&p.month===month&&(!asOf||p.date<=asOf)).reduce((a,p)=>a+Number(p.amount),0);}
+function renderDues(){let asOf=document.getElementById('duesDate').value||today();generateDues(asOf);let charges=getData('charges').filter(c=>c.month<=monthKey(asOf)),students=getData('students'),rows=students.map(s=>{let cs=charges.filter(c=>c.adm===s.adm),charged=cs.reduce((a,c)=>a+Number(c.amount),0),paid=getData('payments').filter(p=>p.adm===s.adm&&p.date<=asOf).reduce((a,p)=>a+Number(p.amount),0);return {s,charged,paid,due:Math.max(0,charged-paid)};}).filter(x=>x.charged||x.paid);document.getElementById('duesList').innerHTML=rows.map(x=>`<tr><td>${esc(x.s.adm)}</td><td>${esc(x.s.name)}</td><td>${esc(x.s.cls)}</td><td>${money(x.charged)}</td><td>${money(x.paid)}</td><td>${money(x.due)}</td></tr>`).join('');document.getElementById('duesTotal').textContent='Total outstanding as on '+asOf+': '+money(rows.reduce((a,x)=>a+x.due,0));}
+function renderReport(){let type=document.getElementById('reportType').value||'daily',period=document.getElementById('reportPeriod').value||today(),p=getData('payments');let filtered=p.filter(x=>{if(type==='daily')return x.date===period;if(type==='monthly')return monthKey(x.date)===monthKey(period);let y=Number(period.slice(0,4)),start=period.slice(5,7)>='04'?y:y-1;return x.date>=`${start}-04-01`&&x.date<=`${start+1}-03-31`;});document.getElementById('reportSummary').innerHTML=`<p><b>${type==='yearly'?'Financial year':'Selected '+type} collection:</b> ${money(filtered.reduce((a,x)=>a+Number(x.amount),0))} <span class="muted">(${filtered.length} payment entries)</span></p>`;document.getElementById('reportList').innerHTML=filtered.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.invoiceNo)}</td><td>${esc(x.adm)}</td><td>${esc(studentName(x.adm))}</td><td>${esc(x.mode)}</td><td>${money(x.amount)}</td></tr>`).join('');}
+function printFeeInvoice(adm,month){let c=getData('charges').find(x=>x.adm===adm&&x.month===month);if(!c)return;let s=getData('students').find(x=>x.adm===adm)||{};document.getElementById('printArea').innerHTML=`<div class="invoice"><h2>M.J. International School</h2><p>Mela Road, Lohia Nagar, Sitamarhi, Bihar</p><hr><h3>Monthly Fee Invoice</h3><p><b>Invoice No:</b> ${esc(c.invoiceNo)} &nbsp; <b>Invoice Date:</b> ${esc(c.createdOn)}</p><p><b>Student:</b> ${esc(s.name||'')} &nbsp; <b>Admission No:</b> ${esc(c.adm)}</p><p><b>Class:</b> ${esc(s.cls||'')} &nbsp; <b>Fee Month:</b> ${esc(c.month)}</p><table><tr><th>Description</th><th>Amount</th></tr><tr><td>Monthly class fee</td><td>${money(c.base)}</td></tr><tr><td>Approved discount</td><td>- ${money(c.discount)}</td></tr><tr><th>Net amount payable</th><th>${money(c.amount)}</th></tr></table><br><p class="right">Authorised Signature</p><p><small>This is a computer-generated fee invoice.</small></p></div>`;document.getElementById('printArea').classList.remove('hidden');window.print();document.getElementById('printArea').classList.add('hidden');}
+function printReceipt(id){let p=getData('payments').find(x=>x.id===id);if(!p)return;let s=getData('students').find(x=>x.adm===p.adm)||{};document.getElementById('printArea').innerHTML=`<div class="invoice"><h2>M.J. International School</h2><p>Mela Road, Lohia Nagar, Sitamarhi, Bihar</p><hr><h3>Fee Payment Receipt</h3><p><b>Receipt No:</b> ${esc(p.invoiceNo)} &nbsp; <b>Date:</b> ${esc(p.date)}</p><p><b>Student:</b> ${esc(s.name||'')} &nbsp; <b>Admission No:</b> ${esc(p.adm)}</p><p><b>Class:</b> ${esc(s.cls||'')} &nbsp; <b>Fee Month:</b> ${esc(p.month)}</p><h3>Amount Received: ${money(p.amount)}</h3><p><b>Payment Mode:</b> ${esc(p.mode)}</p><p><b>Remarks:</b> ${esc(p.remarks||'-')}</p><br><p class="right">Authorised Signature</p><p><small>This is a computer-generated receipt.</small></p></div>`;document.getElementById('printArea').classList.remove('hidden');window.print();document.getElementById('printArea').classList.add('hidden');}
+function removeStudent(adm){if(confirm('Delete this student? Existing fee/payment history will be retained.')){saveData('students',getData('students').filter(s=>s.adm!==adm));refresh();renderFeeSection();}}
+const classOptions=CLASSES.map(c=>`<option>${c}</option>`).join('');document.getElementById('sclass').innerHTML=classOptions;document.getElementById('feeClass').innerHTML=classOptions;
+document.getElementById('studentForm').onsubmit=e=>{e.preventDefault();let s={name:document.getElementById('sname').value.trim(),adm:document.getElementById('adm').value.trim(),cls:document.getElementById('sclass').value,parent:document.getElementById('parent').value,phone:document.getElementById('phone').value,feeStart:document.getElementById('feeStart').value};let d=getData('students');if(d.some(x=>x.adm===s.adm)){alert('Admission number already exists');return;}d.push(s);saveData('students',d);e.target.reset();document.getElementById('feeStart').value=monthKey(today());refresh();alert('Student added');};
+document.getElementById('classFeeForm').onsubmit=e=>{e.preventDefault();let f=getObj('classFees');f[document.getElementById('feeClass').value]=Number(document.getElementById('classAmount').value);saveObj('classFees',f);renderFeeSection();alert('Class monthly fee saved. Already-generated months will retain their original fee.');};
+document.getElementById('discountForm').onsubmit=e=>{e.preventDefault();let adm=document.getElementById('discountStudent').value,type=document.getElementById('discountType').value,value=Number(document.getElementById('discountValue').value);if(type==='percent'&&value>100){alert('Percentage discount cannot exceed 100%.');return;}let d=getData('discounts').filter(x=>x.adm!==adm);d.push({adm,type,value,status:document.getElementById('discountStatus').value});saveData('discounts',d);renderFeeSection();alert('Recurring student discount saved. It will apply to future monthly dues.');};
+document.getElementById('generateForm').onsubmit=e=>{e.preventDefault();let n=generateDues(document.getElementById('asOfDate').value);document.getElementById('generateMessage').textContent=n+' new monthly dues generated. Existing months were not duplicated.';renderFeeSection();refresh();};
+document.getElementById('paymentForm').onsubmit=e=>{e.preventDefault();let adm=document.getElementById('payStudent').value,month=document.getElementById('payMonth').value,date=document.getElementById('paymentDate').value,amount=Number(document.getElementById('payAmount').value);if(!getData('charges').some(c=>c.adm===adm&&c.month===month))generateDues(month+'-28');let charge=getData('charges').find(c=>c.adm===adm&&c.month===month);if(!charge){alert('No fee charge found. Please set the class fee and generate dues first.');return;}let paid=paidFor(adm,month,date),balance=Math.max(0,Number(charge.amount)-paid);if(amount>balance+0.001&&!confirm('Payment is greater than the remaining balance for this month. Record the full amount as advance?'))return;let p={id:'PAY-'+Date.now(),invoiceNo:nextNumber('RCP'),adm,month,date,amount,mode:document.getElementById('payMode').value,remarks:document.getElementById('payRemarks').value};let data=getData('payments');data.push(p);saveData('payments',data);e.target.reset();document.getElementById('paymentDate').value=today();renderFeeSection();refresh();alert('Payment saved. Receipt number: '+p.invoiceNo);printReceipt(p.id);};
+document.getElementById('attendanceForm').onsubmit=e=>{e.preventDefault();let d=getData('attendance');d.push({adm:document.getElementById('attStudent').value,date:document.getElementById('attDate').value,status:document.getElementById('status').value});saveData('attendance',d);e.target.reset();document.getElementById('attDate').value=today();refresh();alert('Attendance saved');};
+document.getElementById('examForm').onsubmit=e=>{e.preventDefault();let maximum=Number(document.getElementById('maximum').value),marks=Number(document.getElementById('marks').value);if(marks>maximum){alert('Marks cannot exceed maximum marks');return;}let d=getData('exams');d.push({adm:document.getElementById('examStudent').value,exam:document.getElementById('examName').value,subject:document.getElementById('subject').value,maximum,marks});saveData('exams',d);e.target.reset();refresh();alert('Marks saved');};
+document.getElementById('reportType').onchange=()=>renderReport();document.getElementById('reportPeriod').onchange=()=>renderReport();document.getElementById('duesDate').value=today();document.getElementById('asOfDate').value=today();document.getElementById('paymentDate').value=today();document.getElementById('attDate').value=today();document.getElementById('feeStart').value=monthKey(today());document.getElementById('payMonth').value=monthKey(today());document.getElementById('reportPeriod').value=today();refresh();
+</script></body></html>
