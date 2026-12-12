@@ -3,7 +3,7 @@
 // Firebase web config values are identifiers, not database access controls;
 // Firestore Security Rules are the actual access-control boundary.
 export const firebaseConfig = {
-  apiKey: "PASTE_FIREBASE_WEB_API_KEY_HERE",
+  apiKey: "AIzaSyAriSfRhKPHtE32JxOY1y6M11PPXyLbvrE",
   authDomain: "mj-international-sch.firebaseapp.com",
   projectId: "mj-international-sch",
   storageBucket: "mj-international-sch.firebasestorage.app",
