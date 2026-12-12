@@ -22,7 +22,7 @@ Create `users/{firebaseAuthUid}` for every staff/student account. Example Direct
 }
 ```
 
-The existing Director Firebase Auth UID is the UID previously supplied in setup. Create the profile document using that exact UID; do not create a different Director identity.
+The existing Director Firebase Auth account is recognised by the security rules and the sign-in module will create its Director profile document automatically on first successful sign-in. Do not create a different Director identity.
 
 Role values:
 - `director`
@@ -45,4 +45,4 @@ Each document in `students`, `fees`, `attendance`, `homework`, and `assessments`
 Firebase Console → Firestore Database → Rules. Replace the rules with the complete contents of `firestore.rules`, then Publish.
 
 ## Current integration status
-The existing `index.html` is still a localStorage-based application. The auth module is a foundation, not a completed cloud migration. Before real student records are entered, the app must be integrated with this module, its data reads/writes migrated to Firestore, existing records imported with verified admission numbers, and the deployed rules tested in the Firebase Rules Playground. Do not describe the old localStorage screens as cloud-secure.
+The existing `index.html` is still a localStorage-based application. The current sign-in gate intentionally keeps the old localStorage screens locked. The app is not yet a completed cloud migration. Before school records can be used, the data reads/writes must be migrated to Firestore, existing records imported with verified admission numbers, and the deployed rules tested in the Firebase Rules Playground. Do not describe the old localStorage screens as cloud-secure.
