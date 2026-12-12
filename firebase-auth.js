@@ -1,0 +1,76 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+const root = document.getElementById("mj-auth-root");
+const appRoot = document.getElementById("mj-school-app");
+if (!root || !appRoot) {
+  console.error("Missing #mj-auth-root or #mj-school-app integration anchors.");
+} else if (!firebaseConfig.apiKey || firebaseConfig.apiKey.includes("PASTE_")) {
+  root.innerHTML = '<section class="mj-auth-card"><h2>M.J. International School</h2><p>Firebase setup is incomplete.</p><p>Open <b>firebase-config.js</b> and add the Web API key from Firebase Project settings.</p></section>';
+} else {
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  appRoot.hidden = true;
+
+  root.innerHTML = `
+    <section class="mj-auth-card">
+      <h2>M.J. International School</h2>
+      <p>School Management System · Secure sign in</p>
+      <form id="mj-login-form">
+        <label for="mj-email">Email / Student login ID</label>
+        <input id="mj-email" type="text" autocomplete="username" required>
+        <label for="mj-password">Password</label>
+        <input id="mj-password" type="password" autocomplete="current-password" required>
+        <button class="action" type="submit">Sign in</button>
+        <p id="mj-auth-message" role="status"></p>
+      </form>
+    </section>`;
+  const form = document.getElementById("mj-login-form");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const message = document.getElementById("mj-auth-message");
+    const login = document.getElementById("mj-email").value.trim();
+    const password = document.getElementById("mj-password").value;
+    const email = login.includes("@") ? login : login + "@students.mj-school.local";
+    message.textContent = "Signing in…";
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      message.textContent = error.code === "auth/invalid-credential"
+        ? "Login ID or password is incorrect."
+        : "Sign-in failed: " + error.message;
+    }
+  });
+
+  onAuthStateChanged(auth, async user => {
+    if (!user) {
+      appRoot.hidden = true;
+      root.hidden = false;
+      return;
+    }
+    try {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (!snap.exists() || snap.data().active !== true) {
+        await signOut(auth);
+        throw new Error("Your account has no active school role. Contact the Director.");
+      }
+      const profile = snap.data();
+      root.hidden = true;
+      appRoot.hidden = false;
+      const bar = document.createElement("div");
+      bar.id = "mj-user-bar";
+      bar.innerHTML = `<span>Signed in: <b>${String(profile.displayName || user.email || "User").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</b> · ${String(profile.role || "").replace(/_/g," ")}</span><button type="button" class="secondary" id="mj-logout">Sign out</button>`;
+      appRoot.prepend(bar);
+      document.getElementById("mj-logout").addEventListener("click", () => signOut(auth));
+      window.mjSchoolAuth = { auth, db, user, profile };
+    } catch (error) {
+      root.hidden = false;
+      root.innerHTML = '<section class="mj-auth-card"><h2>Access not enabled</h2><p>' +
+        String(error.message).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) +
+        '</p></section>';
+    }
+  });
+}
