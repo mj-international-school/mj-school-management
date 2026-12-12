@@ -92,10 +92,9 @@ if (!root || !appRoot) {
       const profile = snap.data();
       root.hidden = false;
       root.innerHTML = `<section class="mj-auth-card">
-        <h2>Identity verified</h2>
-        <p>Signed in as <b>${String(profile.displayName || user.email || "User").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</b></p>
-        <p>Role: <b>${String(profile.role || "").replace(/_/g," ")}</b></p>
-        <p class="mj-warning">The existing school modules still use browser-only storage. They are being migrated to Firestore before access is enabled. Your school records remain locked during this step.</p>
+        <h2>Login successful</h2>
+        <p>Welcome, <b>${String(profile.displayName || user.email || "User").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</b></p>
+        <p class="mj-warning">The school app is being prepared. Your records are temporarily locked.</p>
         <button type="button" class="action" id="mj-logout">Sign out</button>
       </section>`;
       document.getElementById("mj-logout").addEventListener("click", () => signOut(auth));
