@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -26,9 +26,25 @@ if (!root || !appRoot) {
         <label for="mj-password">Password</label>
         <input id="mj-password" type="password" autocomplete="current-password" required>
         <button class="action" type="submit">Sign in</button>
+        <button class="action" type="button" id="mj-forgot-password">Forgot password? Send reset email</button>
         <p id="mj-auth-message" role="status"></p>
       </form>
     </section>`;
+  document.getElementById("mj-forgot-password").addEventListener("click", async () => {
+    const message = document.getElementById("mj-auth-message");
+    const login = document.getElementById("mj-email").value.trim();
+    if (!login || !login.includes("@")) {
+      message.textContent = "Enter your registered Director email address first. Student login IDs cannot use email reset.";
+      return;
+    }
+    message.textContent = "Sending password reset email…";
+    try {
+      await sendPasswordResetEmail(auth, login);
+      message.textContent = "Password reset email sent. Check your inbox and spam folder.";
+    } catch (error) {
+      message.textContent = "Could not send reset email: " + error.message;
+    }
+  });
   const form = document.getElementById("mj-login-form");
   form.addEventListener("submit", async event => {
     event.preventDefault();
