@@ -84,6 +84,14 @@ service cloud.firestore {
       allow delete: if director() || principal();
     }
 
+
+    // First cloud-migration phase: only an active Director may read or write
+    // school records. Expand role permissions only after each module is migrated
+    // and its access requirements have been tested.
+    match /schoolData/{collectionName}/records/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+
     // No client access to unrecognised collections or documents.
     match /{document=**} {
       allow read, write: if false;
