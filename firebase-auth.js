@@ -3,7 +3,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordRe
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { createSchoolDataStore } from "./firestore-data.js?v=20261213-nested-v2";
-import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v1";
+import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v2";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
