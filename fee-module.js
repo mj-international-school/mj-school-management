@@ -94,7 +94,7 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
     const id = recordId(period, adm, head.id);
     if (existingIds.has(id)) return false;
     const invoice = {
-      id, adm, className: student.className || student.sclass || student.class || "",
+      id, adm, admissionNo: adm, className: student.className || student.sclass || student.class || "",
       studentName: student.studentName || student.name || "",
       feeHeadId: head.id, feeHeadName: head.name, frequency: head.frequency,
       month: head.frequency === "monthly" ? period : "",
