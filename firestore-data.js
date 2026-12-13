@@ -32,6 +32,48 @@ function assertDirector(authContext) {
   }
 }
 
+function localRows(localStorageKey, parsed, idField) {
+  if (Array.isArray(parsed)) return parsed;
+  if (!parsed || typeof parsed !== "object") {
+    throw new Error("Local data must be a list or a supported settings object.");
+  }
+  if (localStorageKey === "classFees") {
+    return [{ [idField]: "feeStructure", classFees: parsed }];
+  }
+  if (localStorageKey === "numberCounters") {
+    return [{ [idField]: "numberCounters", counters: parsed }];
+  }
+  throw new Error("This local settings object needs a reviewed migration mapping.");
+}
+
+function legacyRecordId(name, row, idField) {
+  let rawId = row?.[idField] ?? row?.admissionNo ?? row?.adm ?? row?.id;
+  if (rawId == null || String(rawId).trim() === "") {
+    if (name === "attendance" && row?.adm && row?.date) {
+      rawId = "ATT-" + row.adm + "-" + row.date;
+    } else if (name === "exams" && row?.adm && row?.exam && row?.subject) {
+      rawId = "EX-" + row.adm + "-" + row.exam + "-" + row.subject;
+    }
+  }
+  return safeId(rawId);
+}
+
+function normalizeLegacyRecord(name, row) {
+  if (name === "students") {
+    return {
+      ...row,
+      admissionNo: row.admissionNo ?? row.adm,
+      studentName: row.studentName ?? row.name,
+      className: row.className ?? row.cls
+    };
+  }
+  if (name === "discounts") return { ...row, admissionNo: row.admissionNo ?? row.adm };
+  if (name === "attendance" || name === "exams") {
+    return { ...row, admissionNo: row.admissionNo ?? row.adm, className: row.className ?? row.cls };
+  }
+  return row;
+}
+
 export function createSchoolDataStore(db, authContext) {
   assertDirector(authContext);
 
@@ -84,15 +126,13 @@ export function createSchoolDataStore(db, authContext) {
       if (!raw) return { collection: name, localStorageKey, total: 0, valid: 0, invalid: 0, duplicateIds: [], alreadyInCloud: [], readyToImport: 0, reason: "No local data found." };
       let rows;
       try { rows = JSON.parse(raw); } catch { throw new Error("Local data is not valid JSON."); }
-      if (!Array.isArray(rows)) throw new Error("Only list-based local data can be imported with this operation.");
+      rows = localRows(localStorageKey, rows, idField);
       const ids = [], invalidRows = [];
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
         if (!row || typeof row !== "object" || Array.isArray(row)) { invalidRows.push(i); continue; }
-        const rawId = row?.[idField] ?? row?.admissionNo ?? row?.adm ?? row?.id;
-        // Do not invent IDs during migration: records without a stable source ID need review.
-        if (rawId == null || String(rawId).trim() === "") { invalidRows.push(i); continue; }
-        try { ids.push({ index: i, id: safeId(rawId) }); }
+        // Use stable source IDs or deterministic composite keys for legacy attendance/exams.
+        try { ids.push({ index: i, id: legacyRecordId(name, row, idField) }); }
         catch { invalidRows.push(i); }
       }
       const counts = new Map();
@@ -121,12 +161,13 @@ export function createSchoolDataStore(db, authContext) {
       }
       const raw = localStorage.getItem(localStorageKey);
       if (!raw) return { imported: 0, skipped: 0, audit };
-      const rows = JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      const rows = localRows(localStorageKey, parsed, idField);
       const target = recordsCollection(db, name);
       let imported = 0, skipped = 0;
       for (const row of rows) {
-        const rawId = row?.[idField] ?? row?.admissionNo ?? row?.adm ?? row?.id;
-        const recordId = safeId(rawId);
+        const recordId = legacyRecordId(name, row, idField);
+        const normalized = normalizeLegacyRecord(name, row);
         // A transaction closes the audit/import race: a record created after
         // the audit is skipped rather than overwritten by this migration.
         const created = await runTransaction(db, async transaction => {
@@ -134,7 +175,7 @@ export function createSchoolDataStore(db, authContext) {
           const existing = await transaction.get(ref);
           if (existing.exists()) return false;
           transaction.set(ref, {
-            ...row,
+            ...normalized,
             _legacyStorageKey: localStorageKey,
             _migrationUpdatedAt: serverTimestamp()
           });
