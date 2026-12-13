@@ -20,6 +20,7 @@ service cloud.firestore {
     function vicePrincipal() { return hasProfile() && role() == 'vice_principal'; }
     function teacher() { return hasProfile() && role() == 'teacher'; }
     function student() { return hasProfile() && role() == 'student'; }
+    function parent() { return hasProfile() && role() == 'parent'; }
     function schoolAdmin() { return director() || principal(); }
     function academicAdmin() { return schoolAdmin() || vicePrincipal(); }
     function assignedClass(className) {
@@ -29,7 +30,7 @@ service cloud.firestore {
       return hasProfile() && subjectName in profile().assignedSubjects;
     }
     function ownStudent(admissionNo) {
-      return student() && profile().admissionNo == admissionNo;
+      return (student() || parent()) && profile().admissionNo == admissionNo;
     }
 
     match /users/{uid} {
