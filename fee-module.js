@@ -85,6 +85,10 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
   };
   const recordId = (period, adm, headId) => "INV-" + period.replace(/[^A-Za-z0-9-]/g,"-") + "-" + encodeURIComponent(String(adm)) + "-" + encodeURIComponent(headId);
   async function createCharge(student, head, period, dueDate, amount, existingIds) {
+    const chargeAmount = Number(amount);
+    if (!Number.isFinite(chargeAmount) || chargeAmount <= 0 || chargeAmount > 1000000) {
+      throw new Error("A charge must have a valid amount greater than zero and no more than ₹10,00,000.");
+    }
     const adm = String(student.admissionNo || student.adm || student.id || "").trim();
     if (!adm) return false;
     const id = recordId(period, adm, head.id);
@@ -94,7 +98,7 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
       studentName: student.studentName || student.name || "",
       feeHeadId: head.id, feeHeadName: head.name, frequency: head.frequency,
       month: head.frequency === "monthly" ? period : "",
-      period, amount, dueDate, invoiceNo: id, status: "unpaid",
+      period, amount: chargeAmount, dueDate, invoiceNo: id, status: "unpaid",
       createdAt: new Date().toISOString()
     });
     existingIds.add(id);
@@ -128,9 +132,14 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
         if (tuition > 0) {
           let amount = tuition;
           if (discount) {
-            const value = Number(discount.value || discount.discountValue || 0);
-            if (discount.type === "percent" || discount.discountType === "percent") amount = Math.max(0, tuition - tuition * value / 100);
-            else amount = Math.max(0, tuition - value);
+            const value = Number(discount.value ?? discount.discountValue ?? 0);
+            if (Number.isFinite(value) && value > 0) {
+              if (discount.type === "percent" || discount.discountType === "percent") {
+                amount = Math.max(0, tuition - tuition * Math.min(value, 100) / 100);
+              } else {
+                amount = Math.max(0, tuition - Math.min(value, tuition));
+              }
+            }
           }
           if (dueExisting || charges.some(c => c.id === recordId(d.month,adm,tuitionHead.id))) skipped++;
           else if (amount > 0 && await createCharge(student,tuitionHead,d.month,dueDate,amount,existingIds)) made++;
@@ -153,7 +162,12 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
     const output = $("mj-special-message");
     const head = heads.find(h => h.id === $("mj-special-head").value);
     const period = $("mj-special-period").value.trim();
-    if (!head || head.frequency === "monthly" || !period) { output.textContent = "Select a non-monthly fee head and enter its period/session."; return; }
+    if (!head || head.active === false || !["annual", "term", "one-time"].includes(head.frequency) || !period) {
+      output.textContent = "Select an active annual, term-wise or one-time fee head and enter its period/session."; return;
+    }
+    if (!Number.isFinite(Number(head.amount)) || Number(head.amount) <= 0 || Number(head.amount) > 1000000) {
+      output.textContent = "This fee head has an invalid amount. Edit the fee head before generating charges."; return;
+    }
     output.textContent = "Creating charges…";
     try {
       const students = await store.list("students");
