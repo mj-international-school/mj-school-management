@@ -39,8 +39,14 @@ beforeEach(async () => {
     await setDoc(doc(db, "students", "ADM-001"), {
       admissionNo: "ADM-001", className: "Class 1"
     });
+    await setDoc(doc(db, "students", "ADM-002"), {
+      admissionNo: "ADM-002", className: "Class 2"
+    });
     await setDoc(doc(db, "fees", "ADM-001"), {
       admissionNo: "ADM-001", balance: 500
+    });
+    await setDoc(doc(db, "fees", "ADM-002"), {
+      admissionNo: "ADM-002", balance: 900
     });
   });
 });
@@ -60,8 +66,15 @@ test("Director can access canonical school records", async () => {
 test("teacher is limited to assigned-class legacy student records", async () => {
   const db = env.authenticatedContext(teacherUid).firestore();
   await assertSucceeds(getDoc(doc(db, "students/ADM-001")));
+  await assertFails(getDoc(doc(db, "students/ADM-002")));
   await assertFails(setDoc(doc(db, "students/ADM-002"), {
     admissionNo: "ADM-002", className: "Class 1"
+  }));
+  await assertSucceeds(setDoc(doc(db, "attendance/ATT-001"), {
+    admissionNo: "ADM-001", className: "Class 1", date: "2026-12-13"
+  }));
+  await assertFails(setDoc(doc(db, "attendance/ATT-002"), {
+    admissionNo: "ADM-002", className: "Class 2", date: "2026-12-13"
   }));
   await assertFails(getDoc(doc(db, "schoolData/students/records/ADM-001")));
 });
@@ -69,7 +82,14 @@ test("teacher is limited to assigned-class legacy student records", async () => 
 test("parent can read only their own legacy fee record", async () => {
   const db = env.authenticatedContext(parentUid).firestore();
   await assertSucceeds(getDoc(doc(db, "fees/ADM-001")));
+  await assertFails(getDoc(doc(db, "fees/ADM-002")));
   await assertFails(getDoc(doc(db, "fees/OTHER-001")));
+  await assertFails(setDoc(doc(db, "fees/ADM-001"), {
+    admissionNo: "ADM-001", balance: 0
+  }));
+  await assertFails(setDoc(doc(db, "payments/PAY-001"), {
+    admissionNo: "ADM-001", amount: 500
+  }));
   await assertFails(getDoc(doc(db, "schoolData/fees/records/ADM-001")));
 });
 
