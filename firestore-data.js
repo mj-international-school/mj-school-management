@@ -1,6 +1,6 @@
 import {
   collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp,
-  writeBatch
+  writeBatch, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Canonical school records live at:
@@ -55,6 +55,25 @@ export function createSchoolDataStore(db, authContext) {
 
     async remove(name, id) {
       await deleteDoc(doc(recordsCollection(db, name), safeId(id)));
+    },
+
+    // Atomically create an invoice only if it does not already exist.
+    // Firestore retries the transaction on concurrent writes to the same invoice.
+    async putIfAbsent(name, id, data) {
+      const recordId = safeId(id);
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Record data must be an object.");
+      }
+      const ref = doc(recordsCollection(db, name), recordId);
+      return runTransaction(db, async transaction => {
+        const existing = await transaction.get(ref);
+        if (existing.exists()) return false;
+        transaction.set(ref, {
+          ...data,
+          _migrationUpdatedAt: serverTimestamp()
+        });
+        return true;
+      });
     },
 
     // Copies one selected browser-storage collection into the canonical nested
