@@ -71,6 +71,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "schoolData/charges/records/CHG-002"), {
       admissionNo: "ADM-002", amount: 900
     });
+    await setDoc(doc(db, "schoolData/charges/records/CHG-LEGACY"), {
+      adm: "ADM-001", amount: 250
+    });
   });
 });
 
@@ -139,9 +142,11 @@ test("parent can query only canonical records for their own admission number", a
   const ownStudents = query(collection(db, "schoolData", "students", "records"), where("admissionNo", "==", "ADM-001"));
   const otherStudents = query(collection(db, "schoolData", "students", "records"), where("admissionNo", "==", "ADM-002"));
   const ownCharges = query(collection(db, "schoolData", "charges", "records"), where("admissionNo", "==", "ADM-001"));
+  const ownLegacyCharges = query(collection(db, "schoolData", "charges", "records"), where("adm", "==", "ADM-001"));
   await assertSucceeds(getDocs(ownStudents));
   await assertFails(getDocs(otherStudents));
   await assertSucceeds(getDocs(ownCharges));
+  await assertSucceeds(getDocs(ownLegacyCharges));
   await assertFails(getDocs(collection(db, "schoolData", "charges", "records")));
   await assertFails(setDoc(doc(db, "schoolData/charges/records/CHG-001"), {
     admissionNo: "ADM-001", amount: 0
@@ -158,5 +163,19 @@ test("accountant can manage fee records but cannot change student profiles", asy
   }));
   await assertFails(setDoc(doc(db, "schoolData/students/records/ADM-001"), {
     admissionNo: "ADM-001", studentName: "Changed"
+  }));
+});
+
+
+test("teacher can create academic work only for assigned classes and subjects", async () => {
+  const db = env.authenticatedContext(teacherUid).firestore();
+  await assertSucceeds(setDoc(doc(db, "schoolData/homework/records/HW-001"), {
+    className: "Class 1", subject: "English", instructions: "Read chapter 1"
+  }));
+  await assertFails(setDoc(doc(db, "schoolData/homework/records/HW-002"), {
+    className: "Class 2", subject: "English", instructions: "Out of class"
+  }));
+  await assertFails(setDoc(doc(db, "schoolData/homework/records/HW-003"), {
+    className: "Class 1", subject: "Mathematics", instructions: "Unassigned subject"
   }));
 });
