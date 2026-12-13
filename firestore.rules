@@ -167,13 +167,14 @@ service cloud.firestore {
           (principal() || vicePrincipal() || teacherSubject(request.resource.data))) ||
         (collectionName == 'exams' && (principal() || vicePrincipal() || teacherSubject(request.resource.data))) ||
         (collectionName in ['charges', 'fees'] && (principal() || accountant())) ||
-        (collectionName == 'payments' && principal());
+        (collectionName == 'payments' && (principal() || accountant()));
 
       allow update: if director() ||
         (collectionName == 'attendance' && (principal() || vicePrincipal() || teacherClass(resource.data) && teacherClass(request.resource.data))) ||
         (collectionName in ['homework', 'assessments', 'exams'] &&
           (principal() || vicePrincipal() || teacherSubject(resource.data) && teacherSubject(request.resource.data))) ||
-        (collectionName in ['charges', 'payments', 'fees'] && (principal() || accountant()));
+        (collectionName in ['charges', 'fees'] && (principal() || accountant())) ||
+        (collectionName == 'payments' && principal());
 
       allow delete: if director() ||
         (collectionName in ['attendance', 'homework', 'assessments', 'exams'] && principal());
