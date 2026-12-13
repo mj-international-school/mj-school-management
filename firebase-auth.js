@@ -348,7 +348,7 @@ if (!root || !appRoot) {
           document.getElementById("mj-student-save").disabled = true;
           try {
             const recordId = editingStudentId || admissionNo;
-            await store.put("students", recordId, data);
+            await store.putStudent(data);
             studentMessage.textContent = "Student saved successfully.";
             clearStudentForm();
             studentMessage.textContent = "Student saved successfully.";
