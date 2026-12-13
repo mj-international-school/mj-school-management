@@ -10,7 +10,7 @@ The project is being kept on the Firebase Spark (free) plan. No paid services, b
 
 - Firebase web app configuration is present for project `mj-international-sch`.
 - Email/password sign-in and role-profile checks are implemented in `firebase-auth.js`.
-- A Director-only Firestore data-store wrapper exists in `firestore-data.js`, using `schoolData/{collectionName}/records/{recordId}`.
+- A role-aware Firestore data-store wrapper exists in `firestore-data.js`, using `schoolData/{collectionName}/records/{recordId}` and constrained queries for limited roles.
 - Firestore rules include a Director-only boundary for that canonical path and a deny-by-default catch-all.
 - GitHub Actions checks JavaScript syntax and parses the Firebase deployment configuration.
 - Monthly fee catch-up is initiated when the Director opens the app; it is not a server-side scheduled job.
@@ -22,21 +22,32 @@ The project is being kept on the Firebase Spark (free) plan. No paid services, b
 - Legacy student, attendance, examination, discount, fee-structure, and invoice-counter data now have explicit ID and field mapping.
 - Migration skips existing cloud records transactionally to prevent overwrites caused by concurrent writes.
 - Embedded photo scans are excluded from Firestore document migration; originals remain in browser storage and require a separate protected-storage workflow.
-- Firestore Emulator role tests have been added to CI for Director, teacher, parent/student, unauthenticated, and unknown-collection access. Latest run `49143995185` on commit `7be10943be5083d49a9c90bcb9166e32cfbde985` completed successfully, including the Firestore security-rules emulator tests. This validates the tested rule cases, not every production workflow.
+- Firestore Emulator role tests cover Director, teacher, parent/student, accountant, unauthenticated, and unknown-collection access. The earlier run `49143995185` passed; expanded role tests for the current branch are running and must pass before the new rules can be treated as validated.
+
+## Implemented in the current development branch
+
+- Director: Firebase dashboard, student create/edit, fee structure, fee collection/receipt, custom fee heads, monthly fee generation, read-only migration audit, staff/parent role assignment, and a control to build a minimal teacher-safe class roster from existing cloud student records.
+- Teacher: assigned-class roster only, attendance entry, homework assignment, and examination marks entry restricted to assigned classes and subjects.
+- Parent/student: own student details, own invoices, payment history, outstanding balance, and examination results using admission-number-scoped queries.
+- Accountant: fee invoice overview and new payment collection; cannot read full student identity records and cannot edit posted payment records.
+- Principal/vice-principal: read-only overview of student, attendance, exam, homework, and invoice counts/records.
+- The full confidential student file is separated from the minimal teacher class roster. The roster contains admission number, student name, class, section, and roll number only.
+- Legacy fee records map `adm` to `admissionNo` so parent views can query both current and older records.
 
 ## Not yet verified or complete
 
-1. The main dashboard and its modules have not been migrated from browser storage to the canonical Firestore store.
-2. Existing records have not been backed up, reconciled, imported, and verified against the school’s authoritative registers.
-3. Firestore rules passed the current CI emulator suite, but have not been exercised against every production role, query shape, and operation in the deployed project.
-4. Principal, vice-principal, teacher, accountant, student, and parent workflows are not fully implemented and tested. The current canonical store is Director-only.
-5. Fee invoice creation now uses a Firestore transaction with create-if-absent semantics to prevent two Director sessions from creating the same invoice ID. This has code-level protection but still needs emulator/integration testing.
-6. End-to-end tests on Android and desktop browsers have not been completed.
-7. Firebase Hosting and Firestore rules have not been deployed from this repository.
+1. The legacy operational modules in `index.html` still use browser storage and have not all been migrated to Firestore. The current Firebase dashboard is a cloud-connected subset, not a full conversion of every old module.
+2. Existing records have not been backed up, reconciled, imported, and verified against the school’s authoritative registers. The roster rebuild is additive but has not been run against production data.
+3. Expanded Firestore rules emulator tests for the new roles are running; they must pass before the rules can be considered validated. Live project rules have not been deployed or tested.
+4. Principal/vice-principal concession approvals, teacher leave/teacher attendance, full report cards, messaging, and remaining legacy modules are not yet migrated to cloud workflows.
+5. Staff and parent Firebase Authentication accounts must be created first; the Director then assigns each UID a role, admission number, and assigned classes/subjects in the dashboard.
+6. Fee invoice creation uses a Firestore transaction with create-if-absent semantics, but duplicate prevention still needs emulator/integration testing under concurrent writes.
+7. End-to-end tests on Android and desktop browsers have not been completed.
+8. Firebase Hosting and Firestore rules have not been deployed from this repository. The Firebase deployment integration must be connected before live deployment can be performed.
 
 ## Required release gates
 
-- [ ] Migrate every production module to Firestore; do not silently fall back to local-only storage.
+- [ ] Migrate every remaining production module to Firestore; do not silently fall back to local-only storage.
 - [ ] Add a tested, reversible data-import procedure with a backup and reconciliation report.
 - [ ] Add Firestore emulator/rules tests for allowed and denied access by each role.
 - [ ] Test the atomic fee invoice creation and duplicate prevention with the Firestore emulator or a controlled test project.
