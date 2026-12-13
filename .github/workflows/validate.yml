@@ -23,3 +23,8 @@ jobs:
           node --check fee-module.js
           node --check firestore-data.js
           node --check firebase-config.js
+      - name: Validate Firebase deployment configuration
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json', 'utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('.firebaserc', 'utf8'))"
+          node -e "const c=JSON.parse(require('fs').readFileSync('.firebaserc','utf8')); if(c.projects.default !== 'mj-international-sch') process.exit(1)"
