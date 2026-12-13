@@ -4,6 +4,7 @@ import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.
 import { firebaseConfig } from "./firebase-config.js";
 import { createSchoolDataStore } from "./firestore-data.js?v=20261213-migration-v3";
 import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v2";
+import { mountRoleDashboard } from "./role-dashboard.js?v=20261213-role-v1";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -88,8 +89,22 @@ if (!root || !appRoot) {
         snap = await getDoc(userRef);
       }
       if (!snap.exists() || snap.data().active !== true) {
-        await signOut(auth);
-        throw new Error("Your account has no active school role. Contact the Director.");
+        root.hidden = false;
+        appRoot.hidden = true;
+        root.innerHTML = `<section class="mj-auth-card">
+          <h2>Account awaiting school activation</h2>
+          <p>Your login is valid, but the Director has not assigned an active school role yet.</p>
+          <p><b>Your Firebase user ID (UID)</b></p>
+          <input id="mj-pending-uid" readonly value="${String(user.uid).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}">
+          <button type="button" class="secondary" id="mj-copy-uid">Copy UID</button>
+          <p>Share this UID with the school Director so your role and admission/class details can be assigned.</p>
+          <button type="button" class="action" id="mj-pending-logout">Sign out</button>
+        </section>`;
+        document.getElementById("mj-copy-uid").addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(user.uid); } catch { document.getElementById("mj-pending-uid").select(); }
+        });
+        document.getElementById("mj-pending-logout").addEventListener("click", () => signOut(auth));
+        return;
       }
       const profile = snap.data();
       root.hidden = false;
@@ -114,6 +129,17 @@ if (!root || !appRoot) {
             <p class="mj-warning">Read-only preview: these figures are loaded from your existing Firebase records. No records are changed or copied.</p>
             <p id="mj-dashboard-status" role="status">Loading school records…</p>
             <div id="mj-dashboard-counts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
+            <h3>Staff & Parent Account Roles</h3>
+            <p>Create a Firebase Authentication email/password account first. When that person signs in once, their UID appears on their pending-activation screen. Enter that UID here to assign the role. Only the Director can activate or change roles.</p>
+            <form id="mj-role-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px">
+              <label>Firebase UID *<input id="mj-role-uid" required maxlength="128"></label>
+              <label>Display name *<input id="mj-role-name" required maxlength="120"></label>
+              <label>Role *<select id="mj-role-name-select"><option value="principal">Principal</option><option value="vice_principal">Vice Principal</option><option value="teacher">Teacher</option><option value="accountant">Accountant</option><option value="parent">Parent</option><option value="student">Student</option></select></label>
+              <label>Admission number (parent/student)<input id="mj-role-admission" maxlength="80"></label>
+              <label>Assigned classes (comma separated)<input id="mj-role-classes" placeholder="Class 1, Class 2"></label>
+              <label>Assigned subjects (comma separated)<input id="mj-role-subjects" placeholder="English, Mathematics"></label>
+              <div style="grid-column:1/-1"><button type="submit" class="action">Save / activate role</button><span id="mj-role-message" role="status"></span></div>
+            </form>
             <h3>Data Migration Safety Check</h3>
             <p>Run a read-only audit of browser records before any migration. This check does not copy, edit or delete records.</p>
             <button type="button" class="secondary" id="mj-migration-audit">Run migration audit</button>
@@ -315,6 +341,8 @@ if (!root || !appRoot) {
             const value = document.getElementById(inputId).value.trim();
             if (value) data[key] = value;
           }
+          data.admissionNo = admissionNo;
+          data.className = data.class || data.className || "";
           data.updatedAt = new Date().toISOString();
           studentMessage.textContent = "Saving to Firebase…";
           document.getElementById("mj-student-save").disabled = true;
@@ -426,7 +454,7 @@ if (!root || !appRoot) {
           if(!Number.isFinite(amount)||amount<=0||amount>remaining){feePaymentMessage.textContent="Enter an amount greater than zero and no more than the remaining balance ₹"+remaining.toFixed(2)+".";return;}
           if(!date){feePaymentMessage.textContent="Select the payment date.";return;}
           const id="PAY-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-          const payment={id,chargeId,adm:charge.adm,month:charge.month||"",amount,date,mode:document.getElementById("mj-fee-mode").value,reference:document.getElementById("mj-fee-reference").value.trim(),receiptNo:"RCT-"+new Date().getFullYear()+"-"+Date.now()};
+          const payment={id,chargeId,adm:charge.adm||charge.admissionNo,admissionNo:charge.admissionNo||charge.adm,month:charge.month||"",amount,date,mode:document.getElementById("mj-fee-mode").value,reference:document.getElementById("mj-fee-reference").value.trim(),receiptNo:"RCT-"+new Date().getFullYear()+"-"+Date.now()};
           feePaymentMessage.textContent="Saving payment to Firebase…";
           const button=document.getElementById("mj-fee-collect");button.disabled=true;
           try{
@@ -470,6 +498,28 @@ if (!root || !appRoot) {
             ? "Dashboard loaded with some access/read errors: " + errors.join(" | ")
             : "Connected to Firebase. Read-only dashboard loaded successfully.";
         }
+        document.getElementById("mj-role-form").addEventListener("submit", async event => {
+          event.preventDefault();
+          const uid = document.getElementById("mj-role-uid").value.trim();
+          const displayName = document.getElementById("mj-role-name").value.trim();
+          const role = document.getElementById("mj-role-name-select").value;
+          const admissionNo = document.getElementById("mj-role-admission").value.trim();
+          const assignedClasses = document.getElementById("mj-role-classes").value.split(",").map(x=>x.trim()).filter(Boolean);
+          const assignedSubjects = document.getElementById("mj-role-subjects").value.split(",").map(x=>x.trim()).filter(Boolean);
+          const output = document.getElementById("mj-role-message");
+          if (!uid || !displayName) { output.textContent = "UID and display name are required."; return; }
+          if ((role === "parent" || role === "student") && !admissionNo) { output.textContent = "Admission number is required for parent/student accounts."; return; }
+          if (role === "teacher" && (!assignedClasses.length || !assignedSubjects.length)) { output.textContent = "Assign at least one class and one subject to a teacher."; return; }
+          output.textContent = "Saving role profile…";
+          try {
+            await setDoc(doc(db,"users",uid),{
+              displayName,role,active:true,admissionNo:admissionNo || "",
+              assignedClasses,assignedSubjects,updatedAt:serverTimestamp()
+            },{merge:true});
+            output.textContent = "Role profile saved and activated.";
+            event.target.reset();
+          } catch(error) { output.textContent = "Could not save role: "+error.message; }
+        });
         document.getElementById("mj-dashboard-refresh").addEventListener("click", refreshDashboard);
         refreshDashboard();
         loadFeeModule();
@@ -478,13 +528,10 @@ if (!root || !appRoot) {
           if (message) message.textContent = "Fee module could not start: " + error.message;
         });
       } else {
-        root.innerHTML = `<section class="mj-auth-card">
-          <h2>Login successful</h2><p>Welcome, <b>${safeName}</b></p>
-          <p class="mj-warning">School modules remain locked while the Firebase migration and role permissions are being verified.</p>
-          <button type="button" class="action" id="mj-logout">Sign out</button>
-        </section>`;
+        await mountRoleDashboard({db,user,profile,root,safeName,signOut:()=>signOut(auth)});
       }
-      document.getElementById("mj-logout").addEventListener("click", () => signOut(auth));
+      const logoutButton = document.getElementById("mj-logout");
+      if (logoutButton) logoutButton.addEventListener("click", () => signOut(auth));
     } catch (error) {
       root.hidden = false;
       root.innerHTML = '<section class="mj-auth-card"><h2>Access not enabled</h2><p>' +
