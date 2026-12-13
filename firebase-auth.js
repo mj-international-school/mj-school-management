@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261213-migration-v5";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261213-migration-v6";
 import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v3";
 import { mountRoleDashboard } from "./role-dashboard.js?v=20261213-role-v3";
 
@@ -173,6 +173,8 @@ if (!root || !appRoot) {
             </form>
             <label for="mj-student-search">Search students</label>
             <input id="mj-student-search" type="search" placeholder="Search admission number, name or class">
+            <button type="button" class="secondary" id="mj-build-roster">Build / update teacher-safe class roster</button>
+            <p id="mj-roster-status" role="status"></p>
             <h3>Fees Management / शुल्क प्रबंधन</h3>
             <p>Set class-wise monthly fees and record payments against existing fee invoices. No fee invoices are generated automatically.</p>
             <div style="border:1px solid #dce4ee;border-radius:10px;padding:12px;margin:10px 0">
@@ -312,6 +314,17 @@ if (!root || !appRoot) {
           studentsPanel.replaceChildren(table);
         }
         studentSearch.addEventListener("input", renderStudents);
+        document.getElementById("mj-build-roster").addEventListener("click", async () => {
+          const button = document.getElementById("mj-build-roster");
+          const output = document.getElementById("mj-roster-status");
+          button.disabled = true;
+          output.textContent = "Creating a minimal teacher roster from existing cloud student records. Student records will not be changed or deleted…";
+          try {
+            const result = await store.syncClassRoster();
+            output.textContent = "Roster updated: " + result.rosterRecordsWritten + " records from " + result.scanned + " cloud student records. No student records were modified or deleted.";
+          } catch(error) { output.textContent = "Roster update failed: " + error.message; }
+          finally { button.disabled = false; }
+        });
         document.getElementById("mj-student-clear").addEventListener("click", clearStudentForm);
         studentForm.addEventListener("submit", async event => {
           event.preventDefault();
