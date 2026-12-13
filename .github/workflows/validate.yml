@@ -20,6 +20,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check firebase-auth.js
+          node --check role-dashboard.js
           node --check fee-module.js
           node --check firestore-data.js
           node --check firebase-config.js
