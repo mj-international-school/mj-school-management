@@ -6,12 +6,13 @@ import {
   assertFails,
   assertSucceeds
 } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, where } from "firebase/firestore";
 
 const projectId = "demo-mj-school";
 const directorUid = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
 const teacherUid = "teacher-test-user";
 const parentUid = "parent-test-user";
+const accountantUid = "accountant-test-user";
 let env;
 
 before(async () => {
@@ -36,6 +37,10 @@ beforeEach(async () => {
       role: "parent", active: true, admissionNo: "ADM-001",
       assignedClasses: [], assignedSubjects: []
     });
+    await setDoc(doc(db, "users", accountantUid), {
+      role: "accountant", active: true,
+      assignedClasses: [], assignedSubjects: []
+    });
     await setDoc(doc(db, "students", "ADM-001"), {
       admissionNo: "ADM-001", className: "Class 1"
     });
@@ -47,6 +52,24 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, "fees", "ADM-002"), {
       admissionNo: "ADM-002", balance: 900
+    });
+    await setDoc(doc(db, "schoolData/students/records/ADM-001"), {
+      admissionNo: "ADM-001", studentName: "Own Child", className: "Class 1"
+    });
+    await setDoc(doc(db, "schoolData/students/records/ADM-002"), {
+      admissionNo: "ADM-002", studentName: "Other Child", className: "Class 2"
+    });
+    await setDoc(doc(db, "schoolData/attendance/records/ATT-001"), {
+      admissionNo: "ADM-001", className: "Class 1", date: "2026-12-13"
+    });
+    await setDoc(doc(db, "schoolData/attendance/records/ATT-002"), {
+      admissionNo: "ADM-002", className: "Class 2", date: "2026-12-13"
+    });
+    await setDoc(doc(db, "schoolData/charges/records/CHG-001"), {
+      admissionNo: "ADM-001", amount: 500
+    });
+    await setDoc(doc(db, "schoolData/charges/records/CHG-002"), {
+      admissionNo: "ADM-002", amount: 900
     });
   });
 });
@@ -99,4 +122,41 @@ test("unauthenticated and unknown-collection access is denied", async () => {
   const db = env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(db, "schoolData/students/records/ADM-001")));
   await assertFails(getDoc(doc(db, "unknownCollection/record-1")));
+});
+
+
+test("teacher can query only attendance in assigned classes", async () => {
+  const db = env.authenticatedContext(teacherUid).firestore();
+  const ownClass = query(collection(db, "schoolData", "attendance", "records"), where("className", "==", "Class 1"));
+  const otherClass = query(collection(db, "schoolData", "attendance", "records"), where("className", "==", "Class 2"));
+  await assertSucceeds(getDocs(ownClass));
+  await assertFails(getDocs(otherClass));
+  await assertFails(getDocs(collection(db, "schoolData", "attendance", "records")));
+});
+
+test("parent can query only canonical records for their own admission number", async () => {
+  const db = env.authenticatedContext(parentUid).firestore();
+  const ownStudents = query(collection(db, "schoolData", "students", "records"), where("admissionNo", "==", "ADM-001"));
+  const otherStudents = query(collection(db, "schoolData", "students", "records"), where("admissionNo", "==", "ADM-002"));
+  const ownCharges = query(collection(db, "schoolData", "charges", "records"), where("admissionNo", "==", "ADM-001"));
+  await assertSucceeds(getDocs(ownStudents));
+  await assertFails(getDocs(otherStudents));
+  await assertSucceeds(getDocs(ownCharges));
+  await assertFails(getDocs(collection(db, "schoolData", "charges", "records")));
+  await assertFails(setDoc(doc(db, "schoolData/charges/records/CHG-001"), {
+    admissionNo: "ADM-001", amount: 0
+  }));
+});
+
+test("accountant can manage fee records but cannot change student profiles", async () => {
+  const db = env.authenticatedContext(accountantUid).firestore();
+  await assertSucceeds(getDocs(collection(db, "schoolData", "charges", "records")));
+  await assertSucceeds(getDocs(collection(db, "schoolData", "payments", "records")));
+  await assertSucceeds(getDoc(doc(db, "schoolData/students/records/ADM-001")));
+  await assertSucceeds(setDoc(doc(db, "schoolData/payments/records/PAY-001"), {
+    admissionNo: "ADM-001", amount: 500, chargeId: "CHG-001"
+  }));
+  await assertFails(setDoc(doc(db, "schoolData/students/records/ADM-001"), {
+    admissionNo: "ADM-001", studentName: "Changed"
+  }));
 });
