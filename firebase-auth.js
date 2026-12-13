@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261213-nested-v2";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261213-migration-v3";
 import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v2";
 
 const root = document.getElementById("mj-auth-root");
@@ -103,7 +103,8 @@ if (!root || !appRoot) {
           ["teachers","teachers","id"],["teacherAttendance","teacherAttendance","id"],
           ["teacherLeaves","teacherLeaves","id"],["otherChargeDefs","otherChargeDefs","id"],
           ["uniformPrices","uniformPrices","id"],["bookPrices","bookPrices","id"],
-          ["miscBills","miscBills","id"],["discounts","discounts","id"]
+          ["miscBills","miscBills","id"],["discounts","discounts","id"],
+          ["schoolSettings","classFees","id"],["schoolSettings","numberCounters","id"]
         ];
         root.innerHTML = `
           <section class="mj-auth-card" style="max-width:900px;max-height:94vh;overflow:auto">
