@@ -424,6 +424,7 @@ if (!root || !appRoot) {
         }
         document.getElementById("mj-dashboard-refresh").addEventListener("click", refreshDashboard);
         refreshDashboard();
+        loadFeeModule();
       } else {
         root.innerHTML = `<section class="mj-auth-card">
           <h2>Login successful</h2><p>Welcome, <b>${safeName}</b></p>
