@@ -1,6 +1,6 @@
 import {
   collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp,
-  runTransaction, query, where
+  runTransaction, query, where, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Canonical school records live at:
@@ -119,6 +119,36 @@ export function createSchoolDataStore(db, authContext) {
 
     // Keep a deliberately minimal roster separate from the confidential student
     // file so teachers never need access to identity/certificate information.
+    async syncClassRoster() {
+      assertDirector(authContext);
+      const source = await getDocs(recordsCollection(db,"students"));
+      let batch = writeBatch(db), pending = 0, written = 0;
+      for (const item of source.docs) {
+        const data = item.data();
+        const admissionNo = String(data.admissionNo || data.adm || item.id).trim();
+        const className = String(data.className || data.class || data.cls || "").trim();
+        if (!admissionNo || !className) continue;
+        const rosterRef = doc(recordsCollection(db,"classRoster"),safeId(admissionNo));
+        batch.set(rosterRef,{
+          admissionNo,
+          studentName:String(data.studentName || data.name || ""),
+          className,
+          section:String(data.section || ""),
+          rollNo:String(data.rollNo || data.roll || ""),
+          updatedAt:new Date().toISOString(),
+          _migrationUpdatedAt:serverTimestamp()
+        },{merge:true});
+        pending++; written++;
+        if (pending === 400) {
+          await batch.commit();
+          batch = writeBatch(db);
+          pending = 0;
+        }
+      }
+      if (pending) await batch.commit();
+      return {scanned:source.size,rosterRecordsWritten:written};
+    },
+
     async putStudent(data) {
       const recordId = safeId(data?.admissionNo);
       if (!data || typeof data !== "object" || Array.isArray(data)) {
