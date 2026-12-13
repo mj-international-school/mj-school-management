@@ -4,7 +4,7 @@ import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.
 import { firebaseConfig } from "./firebase-config.js";
 import { createSchoolDataStore } from "./firestore-data.js?v=20261213-migration-v6";
 import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v3";
-import { mountRoleDashboard } from "./role-dashboard.js?v=20261213-role-v4";
+import { mountRoleDashboard } from "./role-dashboard.js?v=20261213-role-v5";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
