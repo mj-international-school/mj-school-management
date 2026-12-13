@@ -1,6 +1,6 @@
 import {
   collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp,
-  writeBatch, runTransaction
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Canonical school records live at:
@@ -60,12 +60,18 @@ function legacyRecordId(name, row, idField) {
 
 function normalizeLegacyRecord(name, row) {
   if (name === "students") {
-    return {
+    const normalized = {
       ...row,
       admissionNo: row.admissionNo ?? row.adm,
       studentName: row.studentName ?? row.name,
       className: row.className ?? row.cls
     };
+    // Photos/scans were stored as base64 in browser storage. Do not push them
+    // into Firestore documents (1 MiB document limit); retain originals locally.
+    for (const field of ["studentPhoto","fatherPhoto","motherPhoto","aadhaarPhoto","birthCertPhoto","previousTcPhoto"]) {
+      delete normalized[field];
+    }
+    return normalized;
   }
   if (name === "discounts") return { ...row, admissionNo: row.admissionNo ?? row.adm };
   if (name === "attendance" || name === "exams") {
