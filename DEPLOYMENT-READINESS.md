@@ -16,6 +16,14 @@ The project is being kept on the Firebase Spark (free) plan. No paid services, b
 - Monthly fee catch-up is initiated when the Director opens the app; it is not a server-side scheduled job.
 - Fee generation now validates charge amounts, caps percentage discounts at 100%, caps fixed discounts at the tuition amount, and refuses to post inactive or invalid special fee heads.
 
+## Additional safeguards added during the current development session
+
+- A Director-only read-only migration audit reports eligible records, duplicate IDs, invalid rows, existing cloud IDs, and photo-bearing records.
+- Legacy student, attendance, examination, discount, fee-structure, and invoice-counter data now have explicit ID and field mapping.
+- Migration skips existing cloud records transactionally to prevent overwrites caused by concurrent writes.
+- Embedded photo scans are excluded from Firestore document migration; originals remain in browser storage and require a separate protected-storage workflow.
+- Firestore Emulator role tests have been added to CI for Director, teacher, parent/student, unauthenticated, and unknown-collection access. Their latest run must pass before the rules can be treated as validated.
+
 ## Not yet verified or complete
 
 1. The main dashboard and its modules have not been migrated from browser storage to the canonical Firestore store.
