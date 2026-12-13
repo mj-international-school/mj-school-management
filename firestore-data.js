@@ -150,10 +150,12 @@ export function createSchoolDataStore(db, authContext) {
       const duplicateSet = new Set(duplicateIds);
       const cloudSet = new Set(alreadyInCloud);
       const readyToImport = ids.filter(item => !duplicateSet.has(item.id) && !cloudSet.has(item.id)).length;
+      const photoFields = ["studentPhoto","fatherPhoto","motherPhoto","aadhaarPhoto","birthCertPhoto","previousTcPhoto"];
+      const recordsWithPhotos = rows.filter(row => row && photoFields.some(field => Boolean(row[field]))).length;
       return {
         collection: name, localStorageKey, total: rows.length, valid: ids.length,
         invalid: invalidRows.length, invalidRowIndexes: invalidRows,
-        duplicateIds, alreadyInCloud, readyToImport
+        duplicateIds, alreadyInCloud, readyToImport, recordsWithPhotos
       };
     },
 
