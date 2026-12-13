@@ -171,6 +171,9 @@ test("accountant can manage fee records but cannot change student profiles", asy
   await assertSucceeds(setDoc(doc(db, "schoolData/payments/records/PAY-001"), {
     admissionNo: "ADM-001", amount: 500, chargeId: "CHG-001"
   }));
+  await assertFails(setDoc(doc(db, "schoolData/payments/records/PAY-001"), {
+    admissionNo: "ADM-001", amount: 1, chargeId: "CHG-001"
+  }));
   await assertFails(setDoc(doc(db, "schoolData/students/records/ADM-001"), {
     admissionNo: "ADM-001", studentName: "Changed"
   }));
