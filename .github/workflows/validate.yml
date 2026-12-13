@@ -28,6 +28,11 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('firebase.json', 'utf8'))"
           node -e "JSON.parse(require('fs').readFileSync('.firebaserc', 'utf8'))"
           node -e "const c=JSON.parse(require('fs').readFileSync('.firebaserc','utf8')); if(c.projects.default !== 'mj-international-sch') process.exit(1)"
+      - name: Set up Java for Firestore emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
       - name: Install Firestore rules test dependencies
         run: npm install
       - name: Run Firestore security rules emulator tests
