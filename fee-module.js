@@ -93,16 +93,21 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
     if (!adm) return false;
     const id = recordId(period, adm, head.id);
     if (existingIds.has(id)) return false;
-    await store.put("charges", id, {
+    const invoice = {
       id, adm, className: student.className || student.sclass || student.class || "",
       studentName: student.studentName || student.name || "",
       feeHeadId: head.id, feeHeadName: head.name, frequency: head.frequency,
       month: head.frequency === "monthly" ? period : "",
       period, amount: chargeAmount, dueDate, invoiceNo: id, status: "unpaid",
       createdAt: new Date().toISOString()
-    });
+    };
+    // Prefer atomic create-if-absent so two Director sessions cannot create
+    // the same invoice concurrently. Keep a safe fallback for older store adapters.
+    const created = typeof store.putIfAbsent === "function"
+      ? await store.putIfAbsent("charges", id, invoice)
+      : (await store.put("charges", id, invoice), true);
     existingIds.add(id);
-    return true;
+    return created;
   }
   async function generateMonthly() {
     const button = $("mj-generate-monthly");
