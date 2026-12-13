@@ -2,6 +2,7 @@
 export async function mountFeeManagement({ store, classes, onRefresh = () => {} }) {
   const ratesBox = document.getElementById("mj-fee-rates");
   if (!ratesBox) return;
+  const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const host = document.createElement("section");
   host.style.cssText = "border:1px solid #dce4ee;border-radius:10px;padding:12px;margin:10px 0";
   host.innerHTML = `
@@ -10,7 +11,7 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
     <form id="mj-head-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
       <label>Fee head name<input id="mj-head-name" maxlength="80" required placeholder="e.g. Transport Fee"></label>
       <label>Frequency<select id="mj-head-frequency"><option value="monthly">Monthly</option><option value="annual">Annual</option><option value="term">Term-wise</option><option value="one-time">One-time</option></select></label>
-      <label>Applicable class<select id="mj-head-class"><option value="*">All classes</option>${classes.map(c => `<option value="${c}">${c}</option>`).join("")}</select></label>
+      <label>Applicable class<select id="mj-head-class"><option value="*">All classes</option>${classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></label>
       <label>Amount (₹)<input id="mj-head-amount" type="number" min="0.01" max="1000000" step="0.01" required></label>
       <div style="align-self:end"><button class="action" type="submit">Save fee head</button></div>
     </form>
@@ -34,7 +35,6 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
 
   const $ = id => host.querySelector("#" + id);
   const msg = $("mj-head-message");
-  const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   let structure = {};
   let heads = [];
   async function load() {
