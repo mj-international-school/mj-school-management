@@ -145,7 +145,8 @@ service cloud.firestore {
       return teacherClass(data) && data.subject in profile().assignedSubjects;
     }
     function ownRecord(data) {
-      return (parent() || student()) && data.admissionNo == profile().admissionNo;
+      return (parent() || student()) &&
+        (data.admissionNo == profile().admissionNo || data.adm == profile().admissionNo);
     }
     match /schoolData/{collectionName}/records/{recordId} {
       allow read: if director() ||
