@@ -191,6 +191,12 @@ test("teacher can create academic work only for assigned classes and subjects", 
   await assertFails(setDoc(doc(db, "schoolData/homework/records/HW-003"), {
     className: "Class 1", subject: "Mathematics", instructions: "Unassigned subject"
   }));
+  await assertSucceeds(setDoc(doc(db, "schoolData/exams/records/EX-001"), {
+    admissionNo: "ADM-001", className: "Class 1", subject: "English", marks: 80, maxMarks: 100
+  }));
+  await assertFails(setDoc(doc(db, "schoolData/exams/records/EX-002"), {
+    admissionNo: "ADM-002", className: "Class 2", subject: "English", marks: 80, maxMarks: 100
+  }));
 });
 
 
