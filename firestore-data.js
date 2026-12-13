@@ -76,26 +76,64 @@ export function createSchoolDataStore(db, authContext) {
       });
     },
 
-    // Copies one selected browser-storage collection into the canonical nested
-    // records path. It never deletes the browser copy or the existing cloud data.
-    async importLocalCollection(name, localStorageKey, idField = "id") {
+    // Inspect a browser-storage collection without changing local or cloud data.
+    // Existing cloud IDs and duplicate local IDs are reported and never overwritten.
+    async auditLocalCollection(name, localStorageKey, idField = "id") {
       const target = recordsCollection(db, name);
       const raw = localStorage.getItem(localStorageKey);
-      if (!raw) return { imported: 0, skipped: 0, reason: "No local data found." };
+      if (!raw) return { collection: name, localStorageKey, total: 0, valid: 0, invalid: 0, duplicateIds: [], alreadyInCloud: [], readyToImport: 0, reason: "No local data found." };
       let rows;
       try { rows = JSON.parse(raw); } catch { throw new Error("Local data is not valid JSON."); }
       if (!Array.isArray(rows)) throw new Error("Only list-based local data can be imported with this operation.");
-      let imported = 0, skipped = 0, batch = writeBatch(db), pending = 0;
+      const ids = [], invalidRows = [];
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
-        if (!row || typeof row !== "object" || Array.isArray(row)) { skipped++; continue; }
-        const rawId = row?.[idField] ?? row?.admissionNo ?? row?.adm ?? row?.id ?? (localStorageKey + "-" + i);
+        if (!row || typeof row !== "object" || Array.isArray(row)) { invalidRows.push(i); continue; }
+        const rawId = row?.[idField] ?? row?.admissionNo ?? row?.adm ?? row?.id;
+        // Do not invent IDs during migration: records without a stable source ID need review.
+        if (rawId == null || String(rawId).trim() === "") { invalidRows.push(i); continue; }
+        try { ids.push({ index: i, id: safeId(rawId) }); }
+        catch { invalidRows.push(i); }
+      }
+      const counts = new Map();
+      ids.forEach(item => counts.set(item.id, (counts.get(item.id) || 0) + 1));
+      const duplicateIds = [...counts].filter(([, count]) => count > 1).map(([id]) => id);
+      const cloud = await getDocs(target);
+      const cloudIds = new Set(cloud.docs.map(item => item.id));
+      const alreadyInCloud = [...new Set(ids.map(item => item.id).filter(id => cloudIds.has(id)))];
+      const duplicateSet = new Set(duplicateIds);
+      const cloudSet = new Set(alreadyInCloud);
+      const readyToImport = ids.filter(item => !duplicateSet.has(item.id) && !cloudSet.has(item.id)).length;
+      return {
+        collection: name, localStorageKey, total: rows.length, valid: ids.length,
+        invalid: invalidRows.length, invalidRowIndexes: invalidRows,
+        duplicateIds, alreadyInCloud, readyToImport
+      };
+    },
+
+    // Import only unambiguous records with stable IDs that do not already exist
+    // in cloud. This is additive: it never merges over or deletes existing data.
+    async importLocalCollection(name, localStorageKey, idField = "id") {
+      const audit = await this.auditLocalCollection(name, localStorageKey, idField);
+      if (audit.duplicateIds.length || audit.invalid) {
+        throw new Error("Migration paused: review " + audit.invalid + " invalid row(s) and " +
+          audit.duplicateIds.length + " duplicate ID(s) in the audit before importing.");
+      }
+      const raw = localStorage.getItem(localStorageKey);
+      if (!raw) return { imported: 0, skipped: 0, audit };
+      const rows = JSON.parse(raw);
+      const target = recordsCollection(db, name);
+      const existing = new Set(audit.alreadyInCloud);
+      let imported = 0, skipped = 0, batch = writeBatch(db), pending = 0;
+      for (const row of rows) {
+        const rawId = row?.[idField] ?? row?.admissionNo ?? row?.adm ?? row?.id;
         const recordId = safeId(rawId);
+        if (existing.has(recordId)) { skipped++; continue; }
         batch.set(doc(target, recordId), {
           ...row,
           _legacyStorageKey: localStorageKey,
           _migrationUpdatedAt: serverTimestamp()
-        }, { merge: true });
+        });
         imported++; pending++;
         if (pending === 400) {
           await batch.commit();
@@ -104,7 +142,7 @@ export function createSchoolDataStore(db, authContext) {
         }
       }
       if (pending) await batch.commit();
-      return { imported, skipped };
+      return { imported, skipped, audit };
     }
   };
 }
