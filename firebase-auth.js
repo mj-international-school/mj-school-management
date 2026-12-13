@@ -2,7 +2,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261213-nested-v2";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261213-migration-v6";
+import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v3";
+import { mountRoleDashboard } from "./role-dashboard.js?v=20261213-role-v5";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -87,8 +89,22 @@ if (!root || !appRoot) {
         snap = await getDoc(userRef);
       }
       if (!snap.exists() || snap.data().active !== true) {
-        await signOut(auth);
-        throw new Error("Your account has no active school role. Contact the Director.");
+        root.hidden = false;
+        appRoot.hidden = true;
+        root.innerHTML = `<section class="mj-auth-card">
+          <h2>Account awaiting school activation</h2>
+          <p>Your login is valid, but the Director has not assigned an active school role yet.</p>
+          <p><b>Your Firebase user ID (UID)</b></p>
+          <input id="mj-pending-uid" readonly value="${String(user.uid).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}">
+          <button type="button" class="secondary" id="mj-copy-uid">Copy UID</button>
+          <p>Share this UID with the school Director so your role and admission/class details can be assigned.</p>
+          <button type="button" class="action" id="mj-pending-logout">Sign out</button>
+        </section>`;
+        document.getElementById("mj-copy-uid").addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(user.uid); } catch { document.getElementById("mj-pending-uid").select(); }
+        });
+        document.getElementById("mj-pending-logout").addEventListener("click", () => signOut(auth));
+        return;
       }
       const profile = snap.data();
       root.hidden = false;
@@ -102,7 +118,8 @@ if (!root || !appRoot) {
           ["teachers","teachers","id"],["teacherAttendance","teacherAttendance","id"],
           ["teacherLeaves","teacherLeaves","id"],["otherChargeDefs","otherChargeDefs","id"],
           ["uniformPrices","uniformPrices","id"],["bookPrices","bookPrices","id"],
-          ["miscBills","miscBills","id"],["discounts","discounts","id"]
+          ["miscBills","miscBills","id"],["discounts","discounts","id"],
+          ["schoolSettings","classFees","id"],["schoolSettings","numberCounters","id"]
         ];
         root.innerHTML = `
           <section class="mj-auth-card" style="max-width:900px;max-height:94vh;overflow:auto">
@@ -112,6 +129,22 @@ if (!root || !appRoot) {
             <p class="mj-warning">Read-only preview: these figures are loaded from your existing Firebase records. No records are changed or copied.</p>
             <p id="mj-dashboard-status" role="status">Loading school records…</p>
             <div id="mj-dashboard-counts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
+            <h3>Staff & Parent Account Roles</h3>
+            <p>Create a Firebase Authentication email/password account first. When that person signs in once, their UID appears on their pending-activation screen. Enter that UID here to assign the role. Only the Director can activate or change roles.</p>
+            <form id="mj-role-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px">
+              <label>Firebase UID *<input id="mj-role-uid" required maxlength="128"></label>
+              <label>Display name *<input id="mj-role-name" required maxlength="120"></label>
+              <label>Role *<select id="mj-role-name-select"><option value="principal">Principal</option><option value="vice_principal">Vice Principal</option><option value="teacher">Teacher</option><option value="accountant">Accountant</option><option value="parent">Parent</option><option value="student">Student</option></select></label>
+              <label>Admission number (parent/student)<input id="mj-role-admission" maxlength="80"></label>
+              <label>Assigned classes (comma separated)<input id="mj-role-classes" placeholder="Class 1, Class 2"></label>
+              <label>Assigned subjects (comma separated)<input id="mj-role-subjects" placeholder="English, Mathematics"></label>
+              <div style="grid-column:1/-1"><button type="submit" class="action">Save / activate role</button><span id="mj-role-message" role="status"></span></div>
+            </form>
+            <h3>Data Migration Safety Check</h3>
+            <p>Run a read-only audit of browser records before any migration. This check does not copy, edit or delete records.</p>
+            <button type="button" class="secondary" id="mj-migration-audit">Run migration audit</button>
+            <p id="mj-migration-status" role="status" aria-live="polite"></p>
+            <div id="mj-migration-results" style="overflow:auto"></div>
             <h3>Student Management / छात्र प्रबंधन</h3>
             <p id="mj-student-intro">Add, view, search and update student admission records. Records are saved to Firebase.</p>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">
@@ -140,6 +173,8 @@ if (!root || !appRoot) {
             </form>
             <label for="mj-student-search">Search students</label>
             <input id="mj-student-search" type="search" placeholder="Search admission number, name or class">
+            <button type="button" class="secondary" id="mj-build-roster">Build / update teacher-safe class roster</button>
+            <p id="mj-roster-status" role="status"></p>
             <h3>Fees Management / शुल्क प्रबंधन</h3>
             <p>Set class-wise monthly fees and record payments against existing fee invoices. No fee invoices are generated automatically.</p>
             <div style="border:1px solid #dce4ee;border-radius:10px;padding:12px;margin:10px 0">
@@ -170,7 +205,48 @@ if (!root || !appRoot) {
         const status = document.getElementById("mj-dashboard-status");
         const counts = document.getElementById("mj-dashboard-counts");
         const studentsPanel = document.getElementById("mj-dashboard-students");
+        const migrationButton = document.getElementById("mj-migration-audit");
+        const migrationStatus = document.getElementById("mj-migration-status");
+        const migrationResults = document.getElementById("mj-migration-results");
         const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+        migrationButton.addEventListener("click", async () => {
+          migrationButton.disabled = true;
+          migrationStatus.textContent = "Checking browser and cloud records. No data will be changed…";
+          migrationResults.replaceChildren();
+          try {
+            const audits = await Promise.all(migrationSets.map(([name,key,idField]) =>
+              store.auditLocalCollection(name,key,idField)));
+            const table = document.createElement("table");
+            table.style.cssText = "width:100%;border-collapse:collapse;min-width:650px";
+            table.innerHTML = "<thead><tr><th>Collection</th><th>Local records</th><th>Ready</th><th>Already in cloud</th><th>Duplicate IDs</th><th>Photo scans kept local</th><th>Invalid rows</th></tr></thead>";
+            const body = document.createElement("tbody");
+            audits.forEach(item => {
+              const tr = document.createElement("tr");
+              [item.collection,item.total,item.readyToImport,item.alreadyInCloud.length,item.duplicateIds.length,item.recordsWithPhotos || 0,item.invalid].forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = String(value);
+                td.style.cssText = "padding:8px;border-top:1px solid #e5eaf0";
+                tr.appendChild(td);
+              });
+              body.appendChild(tr);
+            });
+            table.appendChild(body);
+            migrationResults.appendChild(table);
+            const totals = audits.reduce((sum,item) => ({
+              local:sum.local+item.total, ready:sum.ready+item.readyToImport,
+              existing:sum.existing+item.alreadyInCloud.length,
+              duplicates:sum.duplicates+item.duplicateIds.length, photos:sum.photos+(item.recordsWithPhotos||0), invalid:sum.invalid+item.invalid
+            }),{local:0,ready:0,existing:0,duplicates:0,photos:0,invalid:0});
+            migrationStatus.textContent = "Audit complete — " + totals.local + " local record(s), " +
+              totals.ready + " eligible for a future import, " + totals.existing +
+              " already in cloud, " + totals.duplicates + " duplicate ID(s), " +
+              totals.invalid + " invalid row(s). Nothing was copied or changed.";
+          } catch(error) {
+            migrationStatus.textContent = "Audit could not finish: " + error.message;
+          } finally {
+            migrationButton.disabled = false;
+          }
+        });
         const dashboardSets = [
           ["Students","students"],["Fees","fees"],["Charges","charges"],
           ["Payments","payments"],["Attendance","attendance"],["Exams","exams"],
@@ -208,7 +284,7 @@ if (!root || !appRoot) {
           if (!row) return;
           editingStudentId = id;
           for (const [key, inputId] of Object.entries(fieldIds)) {
-            document.getElementById(inputId).value = row[key] ?? (key === "studentName" ? row.name : key === "admissionNo" ? row.adm : "") ?? "";
+            document.getElementById(inputId).value = row[key] ?? (key === "studentName" ? row.name : key === "admissionNo" ? row.adm : key === "class" ? (row.className || row.cls) : "") ?? "";
           }
           document.getElementById("mj-student-admission").disabled = true;
           document.getElementById("mj-student-save").textContent = "Update student";
@@ -238,6 +314,17 @@ if (!root || !appRoot) {
           studentsPanel.replaceChildren(table);
         }
         studentSearch.addEventListener("input", renderStudents);
+        document.getElementById("mj-build-roster").addEventListener("click", async () => {
+          const button = document.getElementById("mj-build-roster");
+          const output = document.getElementById("mj-roster-status");
+          button.disabled = true;
+          output.textContent = "Creating a minimal teacher roster from existing cloud student records. Student records will not be changed or deleted…";
+          try {
+            const result = await store.syncClassRoster();
+            output.textContent = "Roster updated: " + result.rosterRecordsWritten + " records from " + result.scanned + " cloud student records. No student records were modified or deleted.";
+          } catch(error) { output.textContent = "Roster update failed: " + error.message; }
+          finally { button.disabled = false; }
+        });
         document.getElementById("mj-student-clear").addEventListener("click", clearStudentForm);
         studentForm.addEventListener("submit", async event => {
           event.preventDefault();
@@ -267,12 +354,14 @@ if (!root || !appRoot) {
             const value = document.getElementById(inputId).value.trim();
             if (value) data[key] = value;
           }
+          data.admissionNo = admissionNo;
+          data.className = data.class || data.className || "";
           data.updatedAt = new Date().toISOString();
           studentMessage.textContent = "Saving to Firebase…";
           document.getElementById("mj-student-save").disabled = true;
           try {
             const recordId = editingStudentId || admissionNo;
-            await store.put("students", recordId, data);
+            await store.putStudent(data);
             studentMessage.textContent = "Student saved successfully.";
             clearStudentForm();
             studentMessage.textContent = "Student saved successfully.";
@@ -378,7 +467,7 @@ if (!root || !appRoot) {
           if(!Number.isFinite(amount)||amount<=0||amount>remaining){feePaymentMessage.textContent="Enter an amount greater than zero and no more than the remaining balance ₹"+remaining.toFixed(2)+".";return;}
           if(!date){feePaymentMessage.textContent="Select the payment date.";return;}
           const id="PAY-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
-          const payment={id,chargeId,adm:charge.adm,month:charge.month||"",amount,date,mode:document.getElementById("mj-fee-mode").value,reference:document.getElementById("mj-fee-reference").value.trim(),receiptNo:"RCT-"+new Date().getFullYear()+"-"+Date.now()};
+          const payment={id,chargeId,adm:charge.adm||charge.admissionNo,admissionNo:charge.admissionNo||charge.adm,month:charge.month||"",amount,date,mode:document.getElementById("mj-fee-mode").value,reference:document.getElementById("mj-fee-reference").value.trim(),receiptNo:"RCT-"+new Date().getFullYear()+"-"+Date.now()};
           feePaymentMessage.textContent="Saving payment to Firebase…";
           const button=document.getElementById("mj-fee-collect");button.disabled=true;
           try{
@@ -422,17 +511,40 @@ if (!root || !appRoot) {
             ? "Dashboard loaded with some access/read errors: " + errors.join(" | ")
             : "Connected to Firebase. Read-only dashboard loaded successfully.";
         }
+        document.getElementById("mj-role-form").addEventListener("submit", async event => {
+          event.preventDefault();
+          const uid = document.getElementById("mj-role-uid").value.trim();
+          const displayName = document.getElementById("mj-role-name").value.trim();
+          const role = document.getElementById("mj-role-name-select").value;
+          const admissionNo = document.getElementById("mj-role-admission").value.trim();
+          const assignedClasses = document.getElementById("mj-role-classes").value.split(",").map(x=>x.trim()).filter(Boolean);
+          const assignedSubjects = document.getElementById("mj-role-subjects").value.split(",").map(x=>x.trim()).filter(Boolean);
+          const output = document.getElementById("mj-role-message");
+          if (!uid || !displayName) { output.textContent = "UID and display name are required."; return; }
+          if ((role === "parent" || role === "student") && !admissionNo) { output.textContent = "Admission number is required for parent/student accounts."; return; }
+          if (role === "teacher" && (!assignedClasses.length || !assignedSubjects.length)) { output.textContent = "Assign at least one class and one subject to a teacher."; return; }
+          output.textContent = "Saving role profile…";
+          try {
+            await setDoc(doc(db,"users",uid),{
+              displayName,role,active:true,admissionNo:admissionNo || "",
+              assignedClasses,assignedSubjects,updatedAt:serverTimestamp()
+            },{merge:true});
+            output.textContent = "Role profile saved and activated.";
+            event.target.reset();
+          } catch(error) { output.textContent = "Could not save role: "+error.message; }
+        });
         document.getElementById("mj-dashboard-refresh").addEventListener("click", refreshDashboard);
         refreshDashboard();
         loadFeeModule();
+        mountFeeManagement({ store, classes: feeClasses, onRefresh: loadFeeModule }).catch(error => {
+          const message = document.getElementById("mj-fee-payment-message");
+          if (message) message.textContent = "Fee module could not start: " + error.message;
+        });
       } else {
-        root.innerHTML = `<section class="mj-auth-card">
-          <h2>Login successful</h2><p>Welcome, <b>${safeName}</b></p>
-          <p class="mj-warning">School modules remain locked while the Firebase migration and role permissions are being verified.</p>
-          <button type="button" class="action" id="mj-logout">Sign out</button>
-        </section>`;
+        await mountRoleDashboard({db,user,profile,root,safeName,signOut:()=>signOut(auth)});
       }
-      document.getElementById("mj-logout").addEventListener("click", () => signOut(auth));
+      const logoutButton = document.getElementById("mj-logout");
+      if (logoutButton) logoutButton.addEventListener("click", () => signOut(auth));
     } catch (error) {
       root.hidden = false;
       root.innerHTML = '<section class="mj-auth-card"><h2>Access not enabled</h2><p>' +
