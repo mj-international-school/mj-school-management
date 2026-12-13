@@ -104,93 +104,71 @@ if (!root || !appRoot) {
           ["uniformPrices","uniformPrices","id"],["bookPrices","bookPrices","id"],
           ["miscBills","miscBills","id"],["discounts","discounts","id"]
         ];
-        root.innerHTML = `<section class="mj-auth-card" style="max-width:760px;max-height:92vh;overflow:auto">
-          <h2>M.J. International School</h2><p>Welcome, <b>${safeName}</b> · Director</p>
-          <h3>Safe Firebase Data Migration</h3>
-          <p class="mj-warning">This screen copies records from this browser to Firestore. It does not delete local records and does not unlock school modules. Use the device/browser that contains your latest school records.</p>
-          <p id="mj-migration-status" role="status">Checking local and cloud record counts…</p>
-          <div id="mj-migration-list"></div>
-          <p class="muted">Object settings such as class fee configuration and number counters are not included in this first migration screen. Photos and document scans also need a separate secure Storage migration.</p>
-          <button type="button" class="action" id="mj-migrate-all">Copy all non-empty collections</button>
-          <button type="button" class="secondary" id="mj-migration-refresh">Refresh counts</button>
-          <button type="button" class="action" id="mj-logout">Sign out</button>
-        </section>`;
-        const status = document.getElementById("mj-migration-status");
-        const list = document.getElementById("mj-migration-list");
-        const esc = value => String(value).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-        async function refreshMigrationCounts() {
-          status.textContent = "Checking local and cloud record counts…";
-          list.innerHTML = "";
-          for (const [label, storageKey] of migrationSets) {
-            let localCount = 0;
+        root.innerHTML = `
+          <section class="mj-auth-card" style="max-width:900px;max-height:94vh;overflow:auto">
+            <h2>M.J. International School</h2>
+            <p>Welcome, <b>${safeName}</b> · Director</p>
+            <h3>School Dashboard</h3>
+            <p class="mj-warning">Read-only preview: these figures are loaded from your existing Firebase records. No records are changed or copied.</p>
+            <p id="mj-dashboard-status" role="status">Loading school records…</p>
+            <div id="mj-dashboard-counts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
+            <h3>Recent student records</h3>
+            <div id="mj-dashboard-students"></div>
+            <button type="button" class="secondary" id="mj-dashboard-refresh">Refresh dashboard</button>
+            <button type="button" class="action" id="mj-logout">Sign out</button>
+          </section>`;
+        const status = document.getElementById("mj-dashboard-status");
+        const counts = document.getElementById("mj-dashboard-counts");
+        const studentsPanel = document.getElementById("mj-dashboard-students");
+        const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+        const dashboardSets = [
+          ["Students","students"],["Fees","fees"],["Charges","charges"],
+          ["Payments","payments"],["Attendance","attendance"],["Exams","exams"],
+          ["Teachers","teachers"],["Homework","homework"],["Assessments","assessments"]
+        ];
+        async function refreshDashboard() {
+          status.textContent = "Loading existing Firebase records…";
+          counts.innerHTML = "";
+          studentsPanel.textContent = "";
+          const loaded = {};
+          const errors = [];
+          for (const [label, key] of dashboardSets) {
             try {
-              const parsed = JSON.parse(localStorage.getItem(storageKey) || "[]");
-              localCount = Array.isArray(parsed) ? parsed.length : 0;
-            } catch { /* malformed local data is reported as zero here; import will show an error */ }
-            let cloudCount = "—", cloudError = "";
-            try { cloudCount = (await store.list(label)).length; }
-            catch (error) { cloudError = error.message; }
-            const row = document.createElement("div");
-            row.style.cssText = "border:1px solid #dce4ee;border-radius:8px;padding:10px;margin:8px 0";
-            row.innerHTML = `<b>${esc(label)}</b><p style="margin:5px 0">This browser: ${localCount} · Firebase: ${esc(cloudCount)}</p>
-              <button type="button" class="action" data-migrate="${esc(label)}" ${localCount ? "" : "disabled"}>Copy to Firebase</button>
-              <span class="muted">${esc(cloudError)}</span>`;
-            list.appendChild(row);
-          }
-          status.textContent = "Counts checked. Review each collection before copying.";
-        }
-        list.addEventListener("click", async event => {
-          const button = event.target.closest("button[data-migrate]");
-          if (!button) return;
-          const name = button.dataset.migrate;
-          const mapping = migrationSets.find(item => item[0] === name);
-          if (!mapping || !confirm("Copy " + name + " from this browser to Firebase? Local records will be kept.")) return;
-          button.disabled = true;
-          status.textContent = "Copying " + name + "…";
-          try {
-            const result = await store.importLocalCollection(mapping[0], mapping[1], mapping[2]);
-            status.textContent = name + ": copied " + result.imported + " record(s); skipped " + result.skipped + ". Local data was not deleted.";
-            await refreshMigrationCounts();
-          } catch (error) {
-            status.textContent = "Could not copy " + name + ": " + error.message;
-            button.disabled = false;
-          }
-        });
-        document.getElementById("mj-migrate-all").addEventListener("click", async event => {
-          const button = event.currentTarget;
-          const nonEmpty = [];
-          for (const mapping of migrationSets) {
-            let rows;
-            try { rows = JSON.parse(localStorage.getItem(mapping[1]) || "[]"); }
-            catch { status.textContent = "Stopped: local data for " + mapping[0] + " is not valid JSON. No further collections were copied."; return; }
-            if (!Array.isArray(rows)) { status.textContent = "Stopped: " + mapping[0] + " is not stored as a list. No further collections were copied."; return; }
-            if (rows.length) nonEmpty.push(mapping);
-          }
-          if (!nonEmpty.length) { status.textContent = "There are no non-empty local collections to copy."; return; }
-          if (!confirm("Copy " + nonEmpty.length + " non-empty collections to Firebase, one by one? Existing local records will remain. Matching Firebase records may be updated. Do not close this page until it finishes.")) return;
-          button.disabled = true;
-          for (const control of list.querySelectorAll("button[data-migrate]")) control.disabled = true;
-          let completed = 0;
-          const failures = [];
-          for (const mapping of nonEmpty) {
-            status.textContent = "Copying " + mapping[0] + " (" + (completed + 1) + " of " + nonEmpty.length + ")…";
-            try {
-              const result = await store.importLocalCollection(mapping[0], mapping[1], mapping[2]);
-              completed++;
-              status.textContent = mapping[0] + ": copied " + result.imported + ", skipped " + result.skipped + ". Continuing…";
+              loaded[key] = await store.list(key);
+              const tile = document.createElement("div");
+              tile.style.cssText = "border:1px solid #dce4ee;border-radius:10px;padding:12px;background:#f8fafc";
+              tile.innerHTML = '<div style="font-size:13px;color:#526174">' + esc(label) +
+                '</div><div style="font-size:26px;font-weight:700">' + loaded[key].length + '</div>';
+              counts.appendChild(tile);
             } catch (error) {
-              failures.push(mapping[0] + ": " + error.message);
-              status.textContent = "Stopped at " + mapping[0] + ". Earlier collections remain copied; later collections were not attempted.";
-              break;
+              errors.push(label + ": " + error.message);
+              const tile = document.createElement("div");
+              tile.style.cssText = "border:1px solid #f2c7c7;border-radius:10px;padding:12px";
+              tile.innerHTML = '<div style="font-size:13px">' + esc(label) +
+                '</div><div style="font-size:13px;color:#a33">Could not load</div>';
+              counts.appendChild(tile);
             }
           }
-          await refreshMigrationCounts();
-          button.disabled = false;
-          if (failures.length) status.textContent = "Migration stopped after " + completed + " collection(s). " + failures.join(" | ") + " Refresh counts to review. No local records were deleted.";
-          else status.textContent = "Migration finished: " + completed + " non-empty collection(s) processed. Review the Firebase counts below. No local records were deleted.";
-        });
-        document.getElementById("mj-migration-refresh").addEventListener("click", refreshMigrationCounts);
-        refreshMigrationCounts();
+          const rows = loaded.students || [];
+          if (!rows.length) {
+            studentsPanel.textContent = "No student documents were returned from schoolData/students/records.";
+          } else {
+            const table = document.createElement("div");
+            table.style.cssText = "overflow:auto;border:1px solid #dce4ee;border-radius:8px";
+            table.innerHTML = '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:9px">Admission No.</th><th style="text-align:left;padding:9px">Student</th><th style="text-align:left;padding:9px">Class</th><th style="text-align:left;padding:9px">Section</th></tr></thead><tbody>' +
+              rows.slice(0,20).map(row => '<tr><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.admissionNo || row.adm || row.id) +
+                '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.studentName || row.name) +
+                '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.class || row.className) +
+                '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.section) + '</td></tr>').join("") +
+              '</tbody></table>';
+            studentsPanel.appendChild(table);
+          }
+          status.textContent = errors.length
+            ? "Dashboard loaded with some access/read errors: " + errors.join(" | ")
+            : "Connected to Firebase. Read-only dashboard loaded successfully.";
+        }
+        document.getElementById("mj-dashboard-refresh").addEventListener("click", refreshDashboard);
+        refreshDashboard();
       } else {
         root.innerHTML = `<section class="mj-auth-card">
           <h2>Login successful</h2><p>Welcome, <b>${safeName}</b></p>
