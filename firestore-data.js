@@ -7,7 +7,7 @@ import {
 // schoolData/{collectionName}/records/{recordId}
 // Keep the older top-level collections untouched.
 const ALLOWED_COLLECTIONS = new Set([
-  "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
+  "students", "classRoster", "fees", "charges", "payments", "ledgerPayments", "discounts",
   "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests",
   "exams", "homework", "assessments", "miscBills", "uniformPrices",
   "bookPrices", "otherChargeDefs", "schoolSettings"
@@ -117,6 +117,30 @@ export function createSchoolDataStore(db, authContext) {
       return recordId;
     },
 
+    // Keep a deliberately minimal roster separate from the confidential student
+    // file so teachers never need access to identity/certificate information.
+    async putStudent(data) {
+      const recordId = safeId(data?.admissionNo);
+      if (!data || typeof data !== "object" || Array.isArray(data)) {
+        throw new Error("Student data must be an object.");
+      }
+      const studentRef = doc(recordsCollection(db, "students"), recordId);
+      const rosterRef = doc(recordsCollection(db, "classRoster"), recordId);
+      const roster = {
+        admissionNo: recordId,
+        studentName: String(data.studentName || ""),
+        className: String(data.className || data.class || ""),
+        section: String(data.section || ""),
+        rollNo: String(data.rollNo || ""),
+        updatedAt: new Date().toISOString()
+      };
+      await runTransaction(db, async transaction => {
+        transaction.set(studentRef, {...data,_migrationUpdatedAt:serverTimestamp()},{merge:true});
+        transaction.set(rosterRef, {...roster,_migrationUpdatedAt:serverTimestamp()},{merge:true});
+      });
+      return recordId;
+    },
+
     async remove(name, id) {
       await deleteDoc(doc(recordsCollection(db, name), safeId(id)));
     },
@@ -205,6 +229,18 @@ export function createSchoolDataStore(db, authContext) {
             _legacyStorageKey: localStorageKey,
             _migrationUpdatedAt: serverTimestamp()
           });
+          if (name === "students") {
+            const rosterRef = doc(recordsCollection(db,"classRoster"),recordId);
+            transaction.set(rosterRef,{
+              admissionNo: recordId,
+              studentName: String(normalized.studentName || ""),
+              className: String(normalized.className || normalized.class || ""),
+              section: String(normalized.section || ""),
+              rollNo: String(normalized.rollNo || ""),
+              updatedAt: new Date().toISOString(),
+              _migrationUpdatedAt: serverTimestamp()
+            },{merge:true});
+          }
           return true;
         });
         if (created) imported++;
