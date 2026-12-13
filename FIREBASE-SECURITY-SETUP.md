@@ -38,7 +38,7 @@ Parent and student profiles must include `admissionNo` equal to the linked stude
 
 Parent/student accounts use Firebase Email/Password with a synthetic login email:
 `ADMISSIONNUMBER@students.mj-school.local`
-The account must be created by the Director and the initial password communicated privately to the parent/student, then changed after first sign-in.
+Create the account in Firebase Authentication first; then the Director assigns the UID and role in the school dashboard. Communicate the initial password privately and ask the user to change it after first sign-in.
 
 ## Important data model requirements
 Each document in `students`, `classRoster`, `fees`, `charges`, `payments`, `attendance`, `homework`, `exams`, and `assessments` must contain `admissionNo` where applicable. Teacher dashboards read only the minimal `classRoster` documents, not the full confidential student file. Student documents must use the admission number as document ID and contain `className`. Teacher-created academic documents must also contain `className` and `subject`.
