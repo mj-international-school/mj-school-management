@@ -112,22 +112,30 @@ if (!root || !appRoot) {
             <p class="mj-warning">Read-only preview: these figures are loaded from your existing Firebase records. No records are changed or copied.</p>
             <p id="mj-dashboard-status" role="status">Loading school records…</p>
             <div id="mj-dashboard-counts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
-            <h3>Student Management</h3>
-            <p>Add a student or select an existing record below to edit it. Saving updates Firebase without removing other fields.</p>
+            <h3>Student Management / छात्र प्रबंधन</h3>
+            <p id="mj-student-intro">Add, view, search and update student admission records. Records are saved to Firebase.</p>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">
+              <label for="mj-student-language">Form language / भाषा</label>
+              <select id="mj-student-language" style="max-width:150px"><option value="en">English</option><option value="hi">हिन्दी</option></select>
+            </div>
             <form id="mj-student-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">
-              <label>Admission Number<input id="mj-student-admission" required maxlength="80"></label>
-              <label>Student Name<input id="mj-student-name" required maxlength="120"></label>
-              <label>Father's Name<input id="mj-student-father" maxlength="120"></label>
-              <label>Class<input id="mj-student-class" maxlength="40"></label>
-              <label>Section<input id="mj-student-section" maxlength="40"></label>
-              <label>Roll Number<input id="mj-student-roll" maxlength="30"></label>
-              <label>Date of Birth<input id="mj-student-dob" type="date"></label>
-              <label>Parent Contact<input id="mj-student-contact" type="tel" maxlength="20"></label>
-              <label style="grid-column:1/-1">Address<input id="mj-student-address" maxlength="500"></label>
+              <label><span data-en="Admission Number *" data-hi="नामांकन संख्या *">Admission Number *</span><input id="mj-student-admission" required maxlength="80" autocomplete="off"></label>
+              <label><span data-en="Student Name *" data-hi="विद्यार्थी का नाम *">Student Name *</span><input id="mj-student-name" required maxlength="120" autocomplete="name"></label>
+              <label><span data-en="Father's Name *" data-hi="पिता का नाम *">Father's Name *</span><input id="mj-student-father" required maxlength="120"></label>
+              <label><span data-en="Mother's Name" data-hi="माता का नाम">Mother's Name</span><input id="mj-student-mother" maxlength="120"></label>
+              <label><span data-en="Class *" data-hi="कक्षा *">Class *</span><select id="mj-student-class" required><option value="">Select class</option><option>Play House</option><option>Nursery</option><option>LKG</option><option>UKG</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option><option>Class 5</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option></select></label>
+              <label><span data-en="Section" data-hi="सेक्शन">Section</span><select id="mj-student-section"><option value="">Select section</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+              <label><span data-en="Roll Number" data-hi="अनुक्रमांक">Roll Number</span><input id="mj-student-roll" maxlength="30"></label>
+              <label><span data-en="Date of Birth" data-hi="जन्म तिथि">Date of Birth</span><input id="mj-student-dob" type="date"></label>
+              <label><span data-en="Gender" data-hi="लिंग">Gender</span><select id="mj-student-gender"><option value="">Select</option><option value="Male">Male / पुरुष</option><option value="Female">Female / महिला</option><option value="Other">Other / अन्य</option></select></label>
+              <label><span data-en="Admission Date" data-hi="प्रवेश तिथि">Admission Date</span><input id="mj-student-admission-date" type="date"></label>
+              <label><span data-en="Parent Contact *" data-hi="अभिभावक का मोबाइल नंबर *">Parent Contact *</span><input id="mj-student-contact" type="tel" inputmode="numeric" pattern="[0-9+() -]{8,18}" required maxlength="18"></label>
+              <label><span data-en="Parent Email" data-hi="अभिभावक का ईमेल">Parent Email</span><input id="mj-student-email" type="email" maxlength="160"></label>
+              <label style="grid-column:1/-1"><span data-en="Address" data-hi="पता">Address</span><textarea id="mj-student-address" maxlength="500" rows="2" style="width:100%;padding:10px;border:1px solid #ccd5e0;border-radius:7px"></textarea></label>
               <div style="grid-column:1/-1">
-                <button type="submit" class="action" id="mj-student-save">Save student</button>
-                <button type="button" class="secondary" id="mj-student-clear">Clear form</button>
-                <span id="mj-student-message" role="status"></span>
+                <button type="submit" class="action" id="mj-student-save">Save student / विद्यार्थी सुरक्षित करें</button>
+                <button type="button" class="secondary" id="mj-student-clear">Clear form / फॉर्म साफ करें</button>
+                <span id="mj-student-message" role="status" aria-live="polite"></span>
               </div>
             </form>
             <label for="mj-student-search">Search students</label>
@@ -153,11 +161,19 @@ if (!root || !appRoot) {
         let editingStudentId = "";
         const fieldIds = {
           admissionNo: "mj-student-admission", studentName: "mj-student-name",
-          fatherName: "mj-student-father", class: "mj-student-class",
-          section: "mj-student-section", rollNo: "mj-student-roll",
-          dateOfBirth: "mj-student-dob", parentContact: "mj-student-contact",
+          fatherName: "mj-student-father", motherName: "mj-student-mother",
+          class: "mj-student-class", section: "mj-student-section",
+          rollNo: "mj-student-roll", dateOfBirth: "mj-student-dob",
+          gender: "mj-student-gender", admissionDate: "mj-student-admission-date",
+          parentContact: "mj-student-contact", parentEmail: "mj-student-email",
           address: "mj-student-address"
         };
+        const languageSelect = document.getElementById("mj-student-language");
+        languageSelect.addEventListener("change", () => {
+          document.querySelectorAll("[data-en][data-hi]").forEach(node => {
+            node.textContent = node.getAttribute(languageSelect.value === "hi" ? "data-hi" : "data-en");
+          });
+        });
         function clearStudentForm() {
           studentForm.reset();
           editingStudentId = "";
@@ -205,8 +221,17 @@ if (!root || !appRoot) {
           event.preventDefault();
           const admissionNo = document.getElementById(fieldIds.admissionNo).value.trim();
           const studentName = document.getElementById(fieldIds.studentName).value.trim();
-          if (!admissionNo || !studentName) {
-            studentMessage.textContent = "Admission number and student name are required.";
+          const fatherName = document.getElementById(fieldIds.fatherName).value.trim();
+          const className = document.getElementById(fieldIds.class).value.trim();
+          const parentContact = document.getElementById(fieldIds.parentContact).value.trim();
+          if (!admissionNo || !studentName || !fatherName || !className || !parentContact) {
+            studentMessage.textContent = languageSelect.value === "hi"
+              ? "नामांकन संख्या, विद्यार्थी का नाम, पिता का नाम, कक्षा और मोबाइल नंबर अनिवार्य हैं।"
+              : "Admission number, student name, father's name, class and parent contact are required.";
+            return;
+          }
+          if (!/^[0-9+() -]{8,18}$/.test(parentContact)) {
+            studentMessage.textContent = "Enter a valid parent contact number.";
             return;
           }
           const duplicate = studentRows.find(row =>
