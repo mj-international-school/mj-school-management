@@ -284,7 +284,7 @@ if (!root || !appRoot) {
           if (!row) return;
           editingStudentId = id;
           for (const [key, inputId] of Object.entries(fieldIds)) {
-            document.getElementById(inputId).value = row[key] ?? (key === "studentName" ? row.name : key === "admissionNo" ? row.adm : "") ?? "";
+            document.getElementById(inputId).value = row[key] ?? (key === "studentName" ? row.name : key === "admissionNo" ? row.adm : key === "class" ? (row.className || row.cls) : "") ?? "";
           }
           document.getElementById("mj-student-admission").disabled = true;
           document.getElementById("mj-student-save").textContent = "Update student";
