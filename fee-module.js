@@ -74,17 +74,18 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
     catch (error) { msg.textContent = "Could not save fee head: " + error.message; }
   });
 
+  // Use the browser's local calendar date (school operations use IST), not UTC.
   const today = () => {
     const d = new Date();
-    return {date:d.toISOString().slice(0,10), month:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"), year:String(d.getFullYear())};
+    const date = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    return {date, month:date.slice(0,7), year:String(d.getFullYear())};
   };
   const recordId = (period, adm, headId) => "INV-" + period.replace(/[^A-Za-z0-9-]/g,"-") + "-" + encodeURIComponent(String(adm)) + "-" + encodeURIComponent(headId);
-  async function createCharge(student, head, period, dueDate, amount) {
+  async function createCharge(student, head, period, dueDate, amount, existingIds) {
     const adm = String(student.admissionNo || student.adm || student.id || "").trim();
     if (!adm) return false;
     const id = recordId(period, adm, head.id);
-    const existing = await store.list("charges");
-    if (existing.some(c => c.id === id)) return false;
+    if (existingIds.has(id)) return false;
     await store.put("charges", id, {
       id, adm, className: student.className || student.sclass || student.class || "",
       studentName: student.studentName || student.name || "",
@@ -93,6 +94,7 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
       period, amount, dueDate, invoiceNo: id, status: "unpaid",
       createdAt: new Date().toISOString()
     });
+    existingIds.add(id);
     return true;
   }
   async function generateMonthly() {
@@ -105,6 +107,7 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
       ]);
       const d = today();
       const dueDate = d.month + "-01";
+      const existingIds = new Set(charges.map(c => String(c.id)));
       const classFees = structure.classFees || {};
       const monthlyHeads = heads.filter(h => h.active !== false && h.frequency === "monthly");
       let made = 0, skipped = 0;
@@ -127,13 +130,13 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
             else amount = Math.max(0, tuition - value);
           }
           if (dueExisting || charges.some(c => c.id === recordId(d.month,adm,tuitionHead.id))) skipped++;
-          else if (amount > 0 && await createCharge(student,tuitionHead,d.month,dueDate,amount)) made++;
+          else if (amount > 0 && await createCharge(student,tuitionHead,d.month,dueDate,amount,existingIds)) made++;
         }
         for (const head of monthlyHeads) {
           if (head.className !== "*" && head.className !== cls) continue;
           if (charges.some(c => String(c.adm || c.admissionNo) === adm && c.month === d.month && c.feeHeadId === head.id) ||
               charges.some(c => c.id === recordId(d.month,adm,head.id))) { skipped++; continue; }
-          if (await createCharge(student,head,d.month,dueDate,Number(head.amount))) made++;
+          if (await createCharge(student,head,d.month,dueDate,Number(head.amount),existingIds)) made++;
         }
       }
       output.textContent = `Completed for ${d.month}: ${made} invoice(s) created; ${skipped} already existed.`;
@@ -152,6 +155,7 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
     try {
       const students = await store.list("students");
       const charges = await store.list("charges");
+      const existingIds = new Set(charges.map(c => String(c.id)));
       let made = 0, skipped = 0;
       for (const student of students) {
         if (student.activeStudent === "no" || student.active === false || student.status === "inactive") continue;
@@ -160,8 +164,9 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
         const adm = String(student.admissionNo || student.adm || student.id || "").trim();
         if (!adm) continue;
         const key = head.frequency === "annual" ? period.replace(/[^0-9]/g,"").slice(0,4) || period : period;
-        if (charges.some(c => c.id === recordId(key,adm,head.id))) { skipped++; continue; }
-        if (await createCharge(student,head,key,today().date,Number(head.amount))) made++;
+        const id = recordId(key,adm,head.id);
+        if (existingIds.has(id)) { skipped++; continue; }
+        if (await createCharge(student,head,key,today().date,Number(head.amount),existingIds)) made++;
       }
       output.textContent = `Completed: ${made} charge(s) created; ${skipped} already existed.`;
       await onRefresh();
