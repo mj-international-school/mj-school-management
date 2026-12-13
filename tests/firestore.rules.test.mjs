@@ -59,6 +59,12 @@ beforeEach(async () => {
     await setDoc(doc(db, "schoolData/students/records/ADM-002"), {
       admissionNo: "ADM-002", studentName: "Other Child", className: "Class 2"
     });
+    await setDoc(doc(db, "schoolData/classRoster/records/ADM-001"), {
+      admissionNo: "ADM-001", studentName: "Own Child", className: "Class 1"
+    });
+    await setDoc(doc(db, "schoolData/classRoster/records/ADM-002"), {
+      admissionNo: "ADM-002", studentName: "Other Child", className: "Class 2"
+    });
     await setDoc(doc(db, "schoolData/attendance/records/ATT-001"), {
       admissionNo: "ADM-001", className: "Class 1", date: "2026-12-13"
     });
@@ -91,7 +97,7 @@ test("Director can access canonical school records", async () => {
 
 test("teacher is limited to assigned-class legacy student records", async () => {
   const db = env.authenticatedContext(teacherUid).firestore();
-  await assertSucceeds(getDoc(doc(db, "students/ADM-001")));
+  await assertFails(getDoc(doc(db, "students/ADM-001")));
   await assertFails(getDoc(doc(db, "students/ADM-002")));
   await assertFails(setDoc(doc(db, "students/ADM-002"), {
     admissionNo: "ADM-002", className: "Class 1"
@@ -103,6 +109,8 @@ test("teacher is limited to assigned-class legacy student records", async () => 
     admissionNo: "ADM-002", className: "Class 2", date: "2026-12-13"
   }));
   await assertFails(getDoc(doc(db, "schoolData/students/records/ADM-001")));
+  await assertSucceeds(getDoc(doc(db, "schoolData/classRoster/records/ADM-001")));
+  await assertFails(getDoc(doc(db, "schoolData/classRoster/records/ADM-002")));
 });
 
 test("parent can read only their own legacy fee record", async () => {
@@ -140,10 +148,12 @@ test("teacher can query only attendance in assigned classes", async () => {
 test("parent can query only canonical records for their own admission number", async () => {
   const db = env.authenticatedContext(parentUid).firestore();
   const ownStudents = query(collection(db, "schoolData", "students", "records"), where("admissionNo", "==", "ADM-001"));
+  const ownRoster = query(collection(db, "schoolData", "classRoster", "records"), where("admissionNo", "==", "ADM-001"));
   const otherStudents = query(collection(db, "schoolData", "students", "records"), where("admissionNo", "==", "ADM-002"));
   const ownCharges = query(collection(db, "schoolData", "charges", "records"), where("admissionNo", "==", "ADM-001"));
   const ownLegacyCharges = query(collection(db, "schoolData", "charges", "records"), where("adm", "==", "ADM-001"));
   await assertSucceeds(getDocs(ownStudents));
+  await assertSucceeds(getDocs(ownRoster));
   await assertFails(getDocs(otherStudents));
   await assertSucceeds(getDocs(ownCharges));
   await assertSucceeds(getDocs(ownLegacyCharges));
@@ -157,7 +167,7 @@ test("accountant can manage fee records but cannot change student profiles", asy
   const db = env.authenticatedContext(accountantUid).firestore();
   await assertSucceeds(getDocs(collection(db, "schoolData", "charges", "records")));
   await assertSucceeds(getDocs(collection(db, "schoolData", "payments", "records")));
-  await assertSucceeds(getDoc(doc(db, "schoolData/students/records/ADM-001")));
+  await assertFails(getDoc(doc(db, "schoolData/students/records/ADM-001")));
   await assertSucceeds(setDoc(doc(db, "schoolData/payments/records/PAY-001"), {
     admissionNo: "ADM-001", amount: 500, chargeId: "CHG-001"
   }));
@@ -178,4 +188,14 @@ test("teacher can create academic work only for assigned classes and subjects", 
   await assertFails(setDoc(doc(db, "schoolData/homework/records/HW-003"), {
     className: "Class 1", subject: "Mathematics", instructions: "Unassigned subject"
   }));
+});
+
+
+test("teacher can query the minimal class roster but not full student profiles", async () => {
+  const db = env.authenticatedContext(teacherUid).firestore();
+  const ownRoster = query(collection(db, "schoolData", "classRoster", "records"), where("className", "==", "Class 1"));
+  const otherRoster = query(collection(db, "schoolData", "classRoster", "records"), where("className", "==", "Class 2"));
+  await assertSucceeds(getDocs(ownRoster));
+  await assertFails(getDocs(otherRoster));
+  await assertFails(getDocs(collection(db, "schoolData", "students", "records")));
 });
