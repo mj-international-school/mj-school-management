@@ -113,6 +113,11 @@ if (!root || !appRoot) {
             <p class="mj-warning">Read-only preview: these figures are loaded from your existing Firebase records. No records are changed or copied.</p>
             <p id="mj-dashboard-status" role="status">Loading school records…</p>
             <div id="mj-dashboard-counts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
+            <h3>Data Migration Safety Check</h3>
+            <p>Run a read-only audit of browser records before any migration. This check does not copy, edit or delete records.</p>
+            <button type="button" class="secondary" id="mj-migration-audit">Run migration audit</button>
+            <p id="mj-migration-status" role="status" aria-live="polite"></p>
+            <div id="mj-migration-results" style="overflow:auto"></div>
             <h3>Student Management / छात्र प्रबंधन</h3>
             <p id="mj-student-intro">Add, view, search and update student admission records. Records are saved to Firebase.</p>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0">
@@ -171,7 +176,48 @@ if (!root || !appRoot) {
         const status = document.getElementById("mj-dashboard-status");
         const counts = document.getElementById("mj-dashboard-counts");
         const studentsPanel = document.getElementById("mj-dashboard-students");
+        const migrationButton = document.getElementById("mj-migration-audit");
+        const migrationStatus = document.getElementById("mj-migration-status");
+        const migrationResults = document.getElementById("mj-migration-results");
         const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+        migrationButton.addEventListener("click", async () => {
+          migrationButton.disabled = true;
+          migrationStatus.textContent = "Checking browser and cloud records. No data will be changed…";
+          migrationResults.replaceChildren();
+          try {
+            const audits = await Promise.all(migrationSets.map(([name,key,idField]) =>
+              store.auditLocalCollection(name,key,idField)));
+            const table = document.createElement("table");
+            table.style.cssText = "width:100%;border-collapse:collapse;min-width:650px";
+            table.innerHTML = "<thead><tr><th>Collection</th><th>Local records</th><th>Ready</th><th>Already in cloud</th><th>Duplicate IDs</th><th>Invalid rows</th></tr></thead>";
+            const body = document.createElement("tbody");
+            audits.forEach(item => {
+              const tr = document.createElement("tr");
+              [item.collection,item.total,item.readyToImport,item.alreadyInCloud.length,item.duplicateIds.length,item.invalid].forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = String(value);
+                td.style.cssText = "padding:8px;border-top:1px solid #e5eaf0";
+                tr.appendChild(td);
+              });
+              body.appendChild(tr);
+            });
+            table.appendChild(body);
+            migrationResults.appendChild(table);
+            const totals = audits.reduce((sum,item) => ({
+              local:sum.local+item.total, ready:sum.ready+item.readyToImport,
+              existing:sum.existing+item.alreadyInCloud.length,
+              duplicates:sum.duplicates+item.duplicateIds.length, invalid:sum.invalid+item.invalid
+            }),{local:0,ready:0,existing:0,duplicates:0,invalid:0});
+            migrationStatus.textContent = "Audit complete — " + totals.local + " local record(s), " +
+              totals.ready + " eligible for a future import, " + totals.existing +
+              " already in cloud, " + totals.duplicates + " duplicate ID(s), " +
+              totals.invalid + " invalid row(s). Nothing was copied or changed.";
+          } catch(error) {
+            migrationStatus.textContent = "Audit could not finish: " + error.message;
+          } finally {
+            migrationButton.disabled = false;
+          }
+        });
         const dashboardSets = [
           ["Students","students"],["Fees","fees"],["Charges","charges"],
           ["Payments","payments"],["Attendance","attendance"],["Exams","exams"],
