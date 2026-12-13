@@ -33,7 +33,7 @@ beforeEach(async () => {
       assignedClasses: ["Class 1"], assignedSubjects: ["English"]
     });
     await setDoc(doc(db, "users", parentUid), {
-      role: "student", active: true, admissionNo: "ADM-001",
+      role: "parent", active: true, admissionNo: "ADM-001",
       assignedClasses: [], assignedSubjects: []
     });
     await setDoc(doc(db, "students", "ADM-001"), {
