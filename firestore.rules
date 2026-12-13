@@ -166,7 +166,8 @@ service cloud.firestore {
         (collectionName in ['homework', 'assessments'] &&
           (principal() || vicePrincipal() || teacherSubject(request.resource.data))) ||
         (collectionName == 'exams' && (principal() || vicePrincipal() || teacherSubject(request.resource.data))) ||
-        (collectionName in ['charges', 'payments', 'fees'] && (principal() || accountant()));
+        (collectionName in ['charges', 'fees'] && (principal() || accountant())) ||
+        (collectionName == 'payments' && principal());
 
       allow update: if director() ||
         (collectionName == 'attendance' && (principal() || vicePrincipal() || teacherClass(resource.data) && teacherClass(request.resource.data))) ||
