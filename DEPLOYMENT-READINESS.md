@@ -1,0 +1,46 @@
+# Deployment readiness — M.J. International School
+
+## Current decision
+
+**Do not deploy this branch to the live school URL yet.** The current application shell in `index.html` still uses browser `localStorage` for its operational modules. The Firebase sign-in gate and Firestore store are an initial migration layer, not a completed conversion of the school application.
+
+The project is being kept on the Firebase Spark (free) plan. No paid services, billing upgrade, Cloud Functions scheduler, or unattended background job is required for the current development phase.
+
+## Verified in the repository
+
+- Firebase web app configuration is present for project `mj-international-sch`.
+- Email/password sign-in and role-profile checks are implemented in `firebase-auth.js`.
+- A Director-only Firestore data-store wrapper exists in `firestore-data.js`, using `schoolData/{collectionName}/records/{recordId}`.
+- Firestore rules include a Director-only boundary for that canonical path and a deny-by-default catch-all.
+- GitHub Actions checks JavaScript syntax and parses the Firebase deployment configuration.
+- Monthly fee catch-up is initiated when the Director opens the app; it is not a server-side scheduled job.
+- Fee generation now validates charge amounts, caps percentage discounts at 100%, caps fixed discounts at the tuition amount, and refuses to post inactive or invalid special fee heads.
+
+## Not yet verified or complete
+
+1. The main dashboard and its modules have not been migrated from browser storage to the canonical Firestore store.
+2. Existing records have not been backed up, reconciled, imported, and verified against the school’s authoritative registers.
+3. Firestore rules have not been exercised in the Firebase Rules Playground or emulator against every role and operation.
+4. Principal, vice-principal, teacher, accountant, student, and parent workflows are not fully implemented and tested. The current canonical store is Director-only.
+5. Fee generation does not yet use an atomic create-if-absent transaction. Two Director sessions generating at the same time could race; do not run concurrent generation sessions.
+6. End-to-end tests on Android and desktop browsers have not been completed.
+7. Firebase Hosting and Firestore rules have not been deployed from this repository.
+
+## Required release gates
+
+- [ ] Migrate every production module to Firestore; do not silently fall back to local-only storage.
+- [ ] Add a tested, reversible data-import procedure with a backup and reconciliation report.
+- [ ] Add Firestore emulator/rules tests for allowed and denied access by each role.
+- [ ] Make fee invoice creation concurrency-safe and test duplicate prevention.
+- [ ] Test login, password reset, fees, payments, attendance, exams, and reports on Android and desktop.
+- [ ] Confirm the school’s data backup and account-recovery process.
+- [ ] Review the exact Hosting output and security rules before any production deployment.
+- [ ] Obtain the Director’s explicit approval for the production deployment.
+
+## Spark-plan operating approach
+
+Keep monthly fee catch-up on Director sign-in/manual action during this phase. A server-side scheduled job is intentionally out of scope because it would require a paid-plan upgrade. Do not enable billing or paid products without the Director’s explicit approval.
+
+## Release principle
+
+A successful GitHub syntax check is not proof that the application is production-ready. Only mark the app launched after the release gates above are completed and the deployed app has been verified against the real school workflows.
