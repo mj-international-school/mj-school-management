@@ -13,8 +13,8 @@ service cloud.firestore {
     function role() { return hasProfile() ? profile().role : ''; }
     // The existing Director Firebase Auth account is trusted for initial bootstrap.
     function director() {
-      return signedIn() && request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' ||
-        (hasProfile() && role() == 'director');
+      return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' ||
+        (hasProfile() && role() == 'director'));
     }
     function principal() { return hasProfile() && role() == 'principal'; }
     function vicePrincipal() { return hasProfile() && role() == 'vice_principal'; }
@@ -39,20 +39,20 @@ service cloud.firestore {
     }
 
     match /students/{admissionNo} {
-      allow read: if schoolAdmin() || (vicePrincipal() && hasProfile()) ||
+      allow read: if director() || schoolAdmin() || (vicePrincipal() && hasProfile()) ||
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(admissionNo);
-      allow create, update: if schoolAdmin() || vicePrincipal();
+      allow create, update: if director() || schoolAdmin() || vicePrincipal();
       allow delete: if director() || principal();
     }
 
     match /attendance/{recordId} {
-      allow read: if schoolAdmin() || vicePrincipal() ||
+      allow read: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(resource.data.admissionNo);
-      allow create: if schoolAdmin() || vicePrincipal() ||
+      allow create: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && request.resource.data.className in profile().assignedClasses);
-      allow update: if schoolAdmin() || vicePrincipal() ||
+      allow update: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses);
       allow delete: if director() || principal();
     }
@@ -61,7 +61,7 @@ service cloud.firestore {
       allow read: if schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(resource.data.admissionNo);
-      allow create, update: if schoolAdmin() || vicePrincipal() ||
+      allow create, update: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && request.resource.data.className in profile().assignedClasses &&
           request.resource.data.subject in profile().assignedSubjects);
       allow delete: if director() || principal();
@@ -78,12 +78,60 @@ service cloud.firestore {
     }
 
     match /fees/{recordId} {
-      allow read: if schoolAdmin() || vicePrincipal() ||
+      allow read: if director() || schoolAdmin() || vicePrincipal() ||
         ownStudent(resource.data.admissionNo);
-      allow create, update: if schoolAdmin() || vicePrincipal();
+      allow create, update: if director() || schoolAdmin() || vicePrincipal();
       allow delete: if director() || principal();
     }
 
+
+
+    // Director-only access to operational collections during the first cloud phase.
+    match /charges/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /payments/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /ledgerPayments/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /discounts/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /teachers/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /teacherProfiles/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /teacherAttendance/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /teacherLeaves/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /leaveRequests/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /exams/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /miscBills/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /uniformPrices/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /bookPrices/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /otherChargeDefs/{recordId} {
+      allow read, create, update, delete: if director();
+    }
+    match /schoolSettings/{recordId} {
+      allow read, create, update, delete: if director();
+    }
 
     // First cloud-migration phase: only an active Director may read or write
     // school records. Expand role permissions only after each module is migrated
