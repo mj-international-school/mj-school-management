@@ -112,7 +112,27 @@ if (!root || !appRoot) {
             <p class="mj-warning">Read-only preview: these figures are loaded from your existing Firebase records. No records are changed or copied.</p>
             <p id="mj-dashboard-status" role="status">Loading school records…</p>
             <div id="mj-dashboard-counts" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px"></div>
-            <h3>Recent student records</h3>
+            <h3>Student Management</h3>
+            <p>Add a student or select an existing record below to edit it. Saving updates Firebase without removing other fields.</p>
+            <form id="mj-student-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">
+              <label>Admission Number<input id="mj-student-admission" required maxlength="80"></label>
+              <label>Student Name<input id="mj-student-name" required maxlength="120"></label>
+              <label>Father's Name<input id="mj-student-father" maxlength="120"></label>
+              <label>Class<input id="mj-student-class" maxlength="40"></label>
+              <label>Section<input id="mj-student-section" maxlength="40"></label>
+              <label>Roll Number<input id="mj-student-roll" maxlength="30"></label>
+              <label>Date of Birth<input id="mj-student-dob" type="date"></label>
+              <label>Parent Contact<input id="mj-student-contact" type="tel" maxlength="20"></label>
+              <label style="grid-column:1/-1">Address<input id="mj-student-address" maxlength="500"></label>
+              <div style="grid-column:1/-1">
+                <button type="submit" class="action" id="mj-student-save">Save student</button>
+                <button type="button" class="secondary" id="mj-student-clear">Clear form</button>
+                <span id="mj-student-message" role="status"></span>
+              </div>
+            </form>
+            <label for="mj-student-search">Search students</label>
+            <input id="mj-student-search" type="search" placeholder="Search admission number, name or class">
+            <h3>Student records</h3>
             <div id="mj-dashboard-students"></div>
             <button type="button" class="secondary" id="mj-dashboard-refresh">Refresh dashboard</button>
             <button type="button" class="action" id="mj-logout">Sign out</button>
@@ -126,6 +146,96 @@ if (!root || !appRoot) {
           ["Payments","payments"],["Attendance","attendance"],["Exams","exams"],
           ["Teachers","teachers"],["Homework","homework"],["Assessments","assessments"]
         ];
+        const studentForm = document.getElementById("mj-student-form");
+        const studentMessage = document.getElementById("mj-student-message");
+        const studentSearch = document.getElementById("mj-student-search");
+        let studentRows = [];
+        let editingStudentId = "";
+        const fieldIds = {
+          admissionNo: "mj-student-admission", studentName: "mj-student-name",
+          fatherName: "mj-student-father", class: "mj-student-class",
+          section: "mj-student-section", rollNo: "mj-student-roll",
+          dateOfBirth: "mj-student-dob", parentContact: "mj-student-contact",
+          address: "mj-student-address"
+        };
+        function clearStudentForm() {
+          studentForm.reset();
+          editingStudentId = "";
+          studentMessage.textContent = "";
+          document.getElementById("mj-student-save").textContent = "Save student";
+          document.getElementById("mj-student-admission").disabled = false;
+        }
+        function editStudent(id) {
+          const row = studentRows.find(item => item.id === id);
+          if (!row) return;
+          editingStudentId = id;
+          for (const [key, inputId] of Object.entries(fieldIds)) {
+            document.getElementById(inputId).value = row[key] ?? (key === "studentName" ? row.name : key === "admissionNo" ? row.adm : "") ?? "";
+          }
+          document.getElementById("mj-student-admission").disabled = true;
+          document.getElementById("mj-student-save").textContent = "Update student";
+          studentMessage.textContent = "Editing " + (row.admissionNo || row.adm || id);
+          studentForm.scrollIntoView({behavior:"smooth",block:"start"});
+        }
+        function renderStudents() {
+          const query = studentSearch.value.trim().toLowerCase();
+          const rows = studentRows.filter(row =>
+            [row.admissionNo,row.adm,row.studentName,row.name,row.class,row.className,row.section]
+              .some(value => String(value ?? "").toLowerCase().includes(query)));
+          if (!rows.length) {
+            studentsPanel.textContent = query ? "No matching students." : "No student records found.";
+            return;
+          }
+          const table = document.createElement("div");
+          table.style.cssText = "overflow:auto;border:1px solid #dce4ee;border-radius:8px";
+          table.innerHTML = '<table style="width:100%;border-collapse:collapse;min-width:620px"><thead><tr><th style="text-align:left;padding:9px">Admission No.</th><th style="text-align:left;padding:9px">Student</th><th style="text-align:left;padding:9px">Class</th><th style="text-align:left;padding:9px">Section</th><th style="text-align:left;padding:9px">Action</th></tr></thead><tbody>' +
+            rows.map(row => '<tr><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.admissionNo || row.adm || row.id) +
+              '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.studentName || row.name) +
+              '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.class || row.className) +
+              '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.section) +
+              '</td><td style="padding:9px;border-top:1px solid #e5eaf0"><button type="button" class="secondary" data-edit-student="' + esc(row.id) + '">Edit</button></td></tr>').join("") +
+            '</tbody></table>';
+          table.querySelectorAll("[data-edit-student]").forEach(button =>
+            button.addEventListener("click", () => editStudent(button.getAttribute("data-edit-student"))));
+          studentsPanel.replaceChildren(table);
+        }
+        studentSearch.addEventListener("input", renderStudents);
+        document.getElementById("mj-student-clear").addEventListener("click", clearStudentForm);
+        studentForm.addEventListener("submit", async event => {
+          event.preventDefault();
+          const admissionNo = document.getElementById(fieldIds.admissionNo).value.trim();
+          const studentName = document.getElementById(fieldIds.studentName).value.trim();
+          if (!admissionNo || !studentName) {
+            studentMessage.textContent = "Admission number and student name are required.";
+            return;
+          }
+          const duplicate = studentRows.find(row =>
+            String(row.admissionNo || row.adm || row.id) === admissionNo && row.id !== editingStudentId);
+          if (duplicate) {
+            studentMessage.textContent = "This admission number already exists. Search and edit that record instead.";
+            return;
+          }
+          const data = {};
+          for (const [key, inputId] of Object.entries(fieldIds)) {
+            const value = document.getElementById(inputId).value.trim();
+            if (value) data[key] = value;
+          }
+          data.updatedAt = new Date().toISOString();
+          studentMessage.textContent = "Saving to Firebase…";
+          document.getElementById("mj-student-save").disabled = true;
+          try {
+            const recordId = editingStudentId || admissionNo;
+            await store.put("students", recordId, data);
+            studentMessage.textContent = "Student saved successfully.";
+            clearStudentForm();
+            studentMessage.textContent = "Student saved successfully.";
+            await refreshDashboard();
+          } catch (error) {
+            studentMessage.textContent = "Could not save: " + error.message;
+          } finally {
+            document.getElementById("mj-student-save").disabled = false;
+          }
+        });
         async function refreshDashboard() {
           status.textContent = "Loading existing Firebase records…";
           counts.innerHTML = "";
@@ -149,20 +259,8 @@ if (!root || !appRoot) {
               counts.appendChild(tile);
             }
           }
-          const rows = loaded.students || [];
-          if (!rows.length) {
-            studentsPanel.textContent = "No student documents were returned from schoolData/students/records.";
-          } else {
-            const table = document.createElement("div");
-            table.style.cssText = "overflow:auto;border:1px solid #dce4ee;border-radius:8px";
-            table.innerHTML = '<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:9px">Admission No.</th><th style="text-align:left;padding:9px">Student</th><th style="text-align:left;padding:9px">Class</th><th style="text-align:left;padding:9px">Section</th></tr></thead><tbody>' +
-              rows.slice(0,20).map(row => '<tr><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.admissionNo || row.adm || row.id) +
-                '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.studentName || row.name) +
-                '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.class || row.className) +
-                '</td><td style="padding:9px;border-top:1px solid #e5eaf0">' + esc(row.section) + '</td></tr>').join("") +
-              '</tbody></table>';
-            studentsPanel.appendChild(table);
-          }
+          studentRows = loaded.students || [];
+          renderStudents();
           status.textContent = errors.length
             ? "Dashboard loaded with some access/read errors: " + errors.join(" | ")
             : "Connected to Firebase. Read-only dashboard loaded successfully.";
