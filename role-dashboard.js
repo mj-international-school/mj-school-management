@@ -39,11 +39,18 @@ export async function mountRoleDashboard({db,user,profile,root,safeName,signOut}
     try {
       if (role === "parent" || role === "student") {
         if (!ownAdmission) throw new Error("Your account is missing its admission number. Please contact the Director.");
-        const [students,charges,payments] = await Promise.all([
+        const [studentsByAdmission,studentsByLegacy,chargesByAdmission,chargesByLegacy,paymentsByAdmission,paymentsByLegacy] = await Promise.all([
           store.listWhere("students","admissionNo","==",ownAdmission),
+          store.listWhere("students","adm","==",ownAdmission),
           store.listWhere("charges","admissionNo","==",ownAdmission),
-          store.listWhere("payments","admissionNo","==",ownAdmission)
+          store.listWhere("charges","adm","==",ownAdmission),
+          store.listWhere("payments","admissionNo","==",ownAdmission),
+          store.listWhere("payments","adm","==",ownAdmission)
         ]);
+        const unique = rows => [...new Map(rows.map(row=>[row.id,row])).values()];
+        const students=unique([...studentsByAdmission,...studentsByLegacy]);
+        const charges=unique([...chargesByAdmission,...chargesByLegacy]);
+        const payments=unique([...paymentsByAdmission,...paymentsByLegacy]);
         const student = students[0];
         if (!student) throw new Error("No student record is linked to admission number "+ownAdmission+". Contact the school office.");
         const paidByCharge = new Map();
