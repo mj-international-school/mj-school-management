@@ -22,7 +22,7 @@ The project is being kept on the Firebase Spark (free) plan. No paid services, b
 2. Existing records have not been backed up, reconciled, imported, and verified against the school’s authoritative registers.
 3. Firestore rules have not been exercised in the Firebase Rules Playground or emulator against every role and operation.
 4. Principal, vice-principal, teacher, accountant, student, and parent workflows are not fully implemented and tested. The current canonical store is Director-only.
-5. Fee generation does not yet use an atomic create-if-absent transaction. Two Director sessions generating at the same time could race; do not run concurrent generation sessions.
+5. Fee invoice creation now uses a Firestore transaction with create-if-absent semantics to prevent two Director sessions from creating the same invoice ID. This has code-level protection but still needs emulator/integration testing.
 6. End-to-end tests on Android and desktop browsers have not been completed.
 7. Firebase Hosting and Firestore rules have not been deployed from this repository.
 
@@ -31,7 +31,7 @@ The project is being kept on the Firebase Spark (free) plan. No paid services, b
 - [ ] Migrate every production module to Firestore; do not silently fall back to local-only storage.
 - [ ] Add a tested, reversible data-import procedure with a backup and reconciliation report.
 - [ ] Add Firestore emulator/rules tests for allowed and denied access by each role.
-- [ ] Make fee invoice creation concurrency-safe and test duplicate prevention.
+- [ ] Test the atomic fee invoice creation and duplicate prevention with the Firestore emulator or a controlled test project.
 - [ ] Test login, password reset, fees, payments, attendance, exams, and reports on Android and desktop.
 - [ ] Confirm the school’s data backup and account-recovery process.
 - [ ] Review the exact Hosting output and security rules before any production deployment.
