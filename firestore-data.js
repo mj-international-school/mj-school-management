@@ -52,7 +52,7 @@ export function createSchoolDataStore(db, authContext) {
 
     async remove(name, id) {
       assertCollection(name);
-      await deleteDoc(doc(db, "schoolData", name, "records", safeId(id)));
+      await deleteDoc(doc(db, name, safeId(id)));
     },
 
     // Copies one selected browser-storage collection to Firestore.
