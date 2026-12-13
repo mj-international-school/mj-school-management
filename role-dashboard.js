@@ -69,7 +69,7 @@ export async function mountRoleDashboard({db,user,profile,root,safeName,signOut}
         const subjects = Array.isArray(profile.assignedSubjects)?profile.assignedSubjects:[];
         if (!assigned.length) throw new Error("No classes are assigned to your account. Please contact the Director.");
         const [students,attendance] = await Promise.all([
-          store.listWhere("students","className",assigned.length===1?"==":"in",assigned.length===1?assigned[0]:assigned),
+          store.listWhere("classRoster","className",assigned.length===1?"==":"in",assigned.length===1?assigned[0]:assigned),
           store.listWhere("attendance","className",assigned.length===1?"==":"in",assigned.length===1?assigned[0]:assigned)
         ]);
         summary.innerHTML = tile("Assigned classes",assigned.length)+tile("Students",students.length)+tile("Attendance entries",attendance.length)+tile("Subjects",subjects.length);
@@ -101,13 +101,14 @@ export async function mountRoleDashboard({db,user,profile,root,safeName,signOut}
         return;
       }
       if (role === "accountant") {
-        const [students,charges,payments] = await Promise.all([
-          store.list("students"),store.list("charges"),store.list("payments")
+        const [charges,payments] = await Promise.all([
+          store.list("charges"),store.list("payments")
         ]);
         const paidByCharge=new Map();
         payments.forEach(p=>paidByCharge.set(p.chargeId,(paidByCharge.get(p.chargeId)||0)+Number(p.amount||0)));
         const outstanding=charges.reduce((sum,c)=>sum+Math.max(0,Number(c.amount||0)-(paidByCharge.get(c.id)||0)),0);
-        summary.innerHTML=tile("Students",students.length)+tile("Invoices",charges.length)+tile("Payments",payments.length)+tile("Outstanding",money(outstanding));
+        const billedStudents = new Set(charges.map(c=>c.admissionNo||c.adm).filter(Boolean)).size;
+        summary.innerHTML=tile("Students with invoices",billedStudents)+tile("Invoices",charges.length)+tile("Payments",payments.length)+tile("Outstanding",money(outstanding));
         const open=charges.filter(c=>Number(c.amount||0)>(paidByCharge.get(c.id)||0));
         workspace.innerHTML='<h3>Collect fee</h3><form id="accountant-payment-form"><label>Invoice<select id="ap-invoice" required><option value="">Select invoice</option>'+open.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.invoiceNo||c.id)+' · '+escapeHtml(c.studentName||c.adm)+' · Balance '+money(Number(c.amount||0)-(paidByCharge.get(c.id)||0))+'</option>').join("")+'</select></label><label>Amount received (₹)<input id="ap-amount" type="number" min="0.01" step="0.01" required></label><label>Payment date<input id="ap-date" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></label><label>Mode<select id="ap-mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Debit Card</option><option>Credit Card</option><option>Cheque</option></select></label><label>Reference<input id="ap-ref" maxlength="100"></label><button class="action">Save payment</button><p id="ap-message" role="status"></p></form><h3>Student directory</h3>'+renderRows(students);
         document.getElementById("accountant-payment-form").addEventListener("submit",async e=>{
