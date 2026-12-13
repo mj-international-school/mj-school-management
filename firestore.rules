@@ -41,9 +41,7 @@ service cloud.firestore {
     }
 
     match /students/{admissionNo} {
-      allow read: if director() || schoolAdmin() || (vicePrincipal() && hasProfile()) ||
-        (teacher() && resource.data.className in profile().assignedClasses) ||
-        ownStudent(admissionNo);
+      allow read: if director() || schoolAdmin() || vicePrincipal() || ownStudent(admissionNo);
       allow create, update: if director() || schoolAdmin() || vicePrincipal();
       allow delete: if director() || principal();
     }
