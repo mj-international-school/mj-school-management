@@ -21,6 +21,7 @@ service cloud.firestore {
     function teacher() { return hasProfile() && role() == 'teacher'; }
     function student() { return hasProfile() && role() == 'student'; }
     function parent() { return hasProfile() && role() == 'parent'; }
+    function accountant() { return hasProfile() && role() == 'accountant'; }
     function schoolAdmin() { return director() || principal(); }
     function academicAdmin() { return schoolAdmin() || vicePrincipal(); }
     function assignedClass(className) {
@@ -134,11 +135,46 @@ service cloud.firestore {
       allow read, create, update, delete: if director();
     }
 
-    // First cloud-migration phase: only an active Director may read or write
-    // school records. Expand role permissions only after each module is migrated
-    // and its access requirements have been tested.
+    // Canonical cloud records. Role permissions are collection- and
+    // document-scoped. Parents must query by their own admissionNo; teachers
+    // must query only their assigned classes/subjects.
+    function teacherClass(data) {
+      return teacher() && data.className in profile().assignedClasses;
+    }
+    function teacherSubject(data) {
+      return teacherClass(data) && data.subject in profile().assignedSubjects;
+    }
+    function ownRecord(data) {
+      return (parent() || student()) && data.admissionNo == profile().admissionNo;
+    }
     match /schoolData/{collectionName}/records/{recordId} {
-      allow read, create, update, delete: if director();
+      allow read: if director() ||
+        (collectionName == 'students' &&
+          (principal() || vicePrincipal() || accountant() || teacherClass(resource.data) || ownRecord(resource.data))) ||
+        (collectionName == 'attendance' &&
+          (principal() || vicePrincipal() || teacherClass(resource.data) || ownRecord(resource.data))) ||
+        (collectionName in ['homework', 'assessments', 'exams'] &&
+          (principal() || vicePrincipal() || teacherSubject(resource.data) || ownRecord(resource.data))) ||
+        (collectionName in ['charges', 'payments', 'fees'] &&
+          (principal() || vicePrincipal() || accountant() || ownRecord(resource.data))) ||
+        (collectionName == 'discounts' && (principal() || vicePrincipal() || accountant())) ||
+        (collectionName == 'schoolSettings' && accountant() && recordId == 'feeStructure');
+
+      allow create: if director() ||
+        (collectionName == 'attendance' && (principal() || vicePrincipal() || teacherClass(request.resource.data))) ||
+        (collectionName in ['homework', 'assessments'] &&
+          (principal() || vicePrincipal() || teacherSubject(request.resource.data))) ||
+        (collectionName == 'exams' && (principal() || vicePrincipal() || teacherSubject(request.resource.data))) ||
+        (collectionName in ['charges', 'payments', 'fees'] && (principal() || accountant()));
+
+      allow update: if director() ||
+        (collectionName == 'attendance' && (principal() || vicePrincipal() || teacherClass(resource.data) && teacherClass(request.resource.data))) ||
+        (collectionName in ['homework', 'assessments', 'exams'] &&
+          (principal() || vicePrincipal() || teacherSubject(resource.data) && teacherSubject(request.resource.data))) ||
+        (collectionName in ['charges', 'payments', 'fees'] && (principal() || accountant()));
+
+      allow delete: if director() ||
+        (collectionName in ['attendance', 'homework', 'assessments', 'exams'] && principal());
     }
 
     // No client access to unrecognised collections or documents.
