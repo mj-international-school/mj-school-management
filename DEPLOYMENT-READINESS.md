@@ -22,13 +22,13 @@ The project is being kept on the Firebase Spark (free) plan. No paid services, b
 - Legacy student, attendance, examination, discount, fee-structure, and invoice-counter data now have explicit ID and field mapping.
 - Migration skips existing cloud records transactionally to prevent overwrites caused by concurrent writes.
 - Embedded photo scans are excluded from Firestore document migration; originals remain in browser storage and require a separate protected-storage workflow.
-- Firestore Emulator role tests have been added to CI for Director, teacher, parent/student, unauthenticated, and unknown-collection access. Their latest run must pass before the rules can be treated as validated.
+- Firestore Emulator role tests have been added to CI for Director, teacher, parent/student, unauthenticated, and unknown-collection access. Latest run `49143995185` on commit `7be10943be5083d49a9c90bcb9166e32cfbde985` completed successfully, including the Firestore security-rules emulator tests. This validates the tested rule cases, not every production workflow.
 
 ## Not yet verified or complete
 
 1. The main dashboard and its modules have not been migrated from browser storage to the canonical Firestore store.
 2. Existing records have not been backed up, reconciled, imported, and verified against the school’s authoritative registers.
-3. Firestore rules have not been exercised in the Firebase Rules Playground or emulator against every role and operation.
+3. Firestore rules passed the current CI emulator suite, but have not been exercised against every production role, query shape, and operation in the deployed project.
 4. Principal, vice-principal, teacher, accountant, student, and parent workflows are not fully implemented and tested. The current canonical store is Director-only.
 5. Fee invoice creation now uses a Firestore transaction with create-if-absent semantics to prevent two Director sessions from creating the same invoice ID. This has code-level protection but still needs emulator/integration testing.
 6. End-to-end tests on Android and desktop browsers have not been completed.
