@@ -81,6 +81,8 @@ test("teacher is limited to assigned-class legacy student records", async () => 
 
 test("parent can read only their own legacy fee record", async () => {
   const db = env.authenticatedContext(parentUid).firestore();
+  await assertSucceeds(getDoc(doc(db, "students/ADM-001")));
+  await assertFails(getDoc(doc(db, "students/ADM-002")));
   await assertSucceeds(getDoc(doc(db, "fees/ADM-001")));
   await assertFails(getDoc(doc(db, "fees/ADM-002")));
   await assertFails(getDoc(doc(db, "fees/OTHER-001")));
