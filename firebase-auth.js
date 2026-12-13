@@ -3,6 +3,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordRe
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { createSchoolDataStore } from "./firestore-data.js?v=20261213-nested-v2";
+import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v1";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -425,6 +426,10 @@ if (!root || !appRoot) {
         document.getElementById("mj-dashboard-refresh").addEventListener("click", refreshDashboard);
         refreshDashboard();
         loadFeeModule();
+        mountFeeManagement({ store, classes: feeClasses, onRefresh: loadFeeModule }).catch(error => {
+          const message = document.getElementById("mj-fee-payment-message");
+          if (message) message.textContent = "Fee module could not start: " + error.message;
+        });
       } else {
         root.innerHTML = `<section class="mj-auth-card">
           <h2>Login successful</h2><p>Welcome, <b>${safeName}</b></p>
