@@ -73,7 +73,9 @@ function normalizeLegacyRecord(name, row) {
     }
     return normalized;
   }
-  if (name === "discounts") return { ...row, admissionNo: row.admissionNo ?? row.adm };
+  if (["charges", "payments", "ledgerPayments", "discounts", "fees"].includes(name)) {
+    return { ...row, admissionNo: row.admissionNo ?? row.adm };
+  }
   if (name === "attendance" || name === "exams") {
     return { ...row, admissionNo: row.admissionNo ?? row.adm, className: row.className ?? row.cls };
   }
