@@ -123,25 +123,26 @@ export function createSchoolDataStore(db, authContext) {
       if (!raw) return { imported: 0, skipped: 0, audit };
       const rows = JSON.parse(raw);
       const target = recordsCollection(db, name);
-      const existing = new Set(audit.alreadyInCloud);
-      let imported = 0, skipped = 0, batch = writeBatch(db), pending = 0;
+      let imported = 0, skipped = 0;
       for (const row of rows) {
         const rawId = row?.[idField] ?? row?.admissionNo ?? row?.adm ?? row?.id;
         const recordId = safeId(rawId);
-        if (existing.has(recordId)) { skipped++; continue; }
-        batch.set(doc(target, recordId), {
-          ...row,
-          _legacyStorageKey: localStorageKey,
-          _migrationUpdatedAt: serverTimestamp()
+        // A transaction closes the audit/import race: a record created after
+        // the audit is skipped rather than overwritten by this migration.
+        const created = await runTransaction(db, async transaction => {
+          const ref = doc(target, recordId);
+          const existing = await transaction.get(ref);
+          if (existing.exists()) return false;
+          transaction.set(ref, {
+            ...row,
+            _legacyStorageKey: localStorageKey,
+            _migrationUpdatedAt: serverTimestamp()
+          });
+          return true;
         });
-        imported++; pending++;
-        if (pending === 400) {
-          await batch.commit();
-          batch = writeBatch(db);
-          pending = 0;
-        }
+        if (created) imported++;
+        else skipped++;
       }
-      if (pending) await batch.commit();
       return { imported, skipped, audit };
     }
   };
