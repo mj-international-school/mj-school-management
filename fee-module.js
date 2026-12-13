@@ -74,11 +74,14 @@ export async function mountFeeManagement({ store, classes, onRefresh = () => {} 
     catch (error) { msg.textContent = "Could not save fee head: " + error.message; }
   });
 
-  // Use the browser's local calendar date (school operations use IST), not UTC.
+  // Use the school's fixed India time zone, regardless of the device's time zone.
   const today = () => {
-    const d = new Date();
-    const date = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-    return {date, month:date.slice(0,7), year:String(d.getFullYear())};
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const date = values.year + "-" + values.month + "-" + values.day;
+    return {date, month:date.slice(0,7), year:values.year};
   };
   const recordId = (period, adm, headId) => "INV-" + period.replace(/[^A-Za-z0-9-]/g,"-") + "-" + encodeURIComponent(String(adm)) + "-" + encodeURIComponent(headId);
   async function createCharge(student, head, period, dueDate, amount, existingIds) {
