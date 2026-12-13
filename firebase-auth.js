@@ -140,6 +140,28 @@ if (!root || !appRoot) {
             </form>
             <label for="mj-student-search">Search students</label>
             <input id="mj-student-search" type="search" placeholder="Search admission number, name or class">
+            <h3>Fees Management / शुल्क प्रबंधन</h3>
+            <p>Set class-wise monthly fees and record payments against existing fee invoices. No fee invoices are generated automatically.</p>
+            <div style="border:1px solid #dce4ee;border-radius:10px;padding:12px;margin:10px 0">
+              <h4>Monthly fee structure</h4>
+              <p>Enter the monthly tuition fee for each class. These rates are saved in Firebase and can be changed later.</p>
+              <div id="mj-fee-rates" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"></div>
+              <button type="button" class="action" id="mj-fee-rates-save">Save fee structure</button>
+              <span id="mj-fee-rates-message" role="status"></span>
+            </div>
+            <div style="border:1px solid #dce4ee;border-radius:10px;padding:12px;margin:10px 0">
+              <h4>Collect fee / शुल्क जमा करें</h4>
+              <label>Fee invoice / विद्यार्थी का बिल<select id="mj-fee-invoice" style="width:100%"><option value="">Select an existing invoice</option></select></label>
+              <label>Payment date<input id="mj-fee-date" type="date"></label>
+              <label>Amount received (₹)<input id="mj-fee-amount" type="number" min="1" step="0.01"></label>
+              <label>Payment mode<select id="mj-fee-mode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Debit Card</option><option>Credit Card</option><option>Cheque</option></select></label>
+              <label>Transaction/reference number<input id="mj-fee-reference" maxlength="100"></label>
+              <button type="button" class="action" id="mj-fee-collect">Save payment &amp; create receipt</button>
+              <p id="mj-fee-payment-message" role="status"></p>
+              <div id="mj-fee-receipt"></div>
+            </div>
+            <h4>Recent fee payments</h4>
+            <div id="mj-fee-payments-list"></div>
             <h3>Student records</h3>
             <div id="mj-dashboard-students"></div>
             <button type="button" class="secondary" id="mj-dashboard-refresh">Refresh dashboard</button>
@@ -260,6 +282,116 @@ if (!root || !appRoot) {
           } finally {
             document.getElementById("mj-student-save").disabled = false;
           }
+        });
+        const feeClasses = ["Play House","Nursery","LKG","UKG",...Array.from({length:10},(_,i)=>"Class "+(i+1))];
+        const feeRatesBox = document.getElementById("mj-fee-rates");
+        const feeInvoiceSelect = document.getElementById("mj-fee-invoice");
+        const feeRatesMessage = document.getElementById("mj-fee-rates-message");
+        const feePaymentMessage = document.getElementById("mj-fee-payment-message");
+        const feeDateInput = document.getElementById("mj-fee-date");
+        feeDateInput.value = new Date().toISOString().slice(0,10);
+        const feeRateInputs = new Map();
+        feeClasses.forEach((className,index) => {
+          const label = document.createElement("label");
+          label.textContent = className + " (₹/month)";
+          const input = document.createElement("input");
+          input.type = "number"; input.min = "0"; input.step = "1";
+          input.id = "mj-fee-rate-" + index;
+          input.placeholder = "Monthly fee";
+          label.appendChild(input); feeRatesBox.appendChild(label);
+          feeRateInputs.set(className,input);
+        });
+        let feeCharges = [], feePayments = [], feeStudents = [];
+        const feeStudentName = adm => {
+          const row = feeStudents.find(x => String(x.admissionNo || x.adm || x.id) === String(adm));
+          return row ? (row.studentName || row.name || "Student") : "Student";
+        };
+        async function loadFeeModule() {
+          feePaymentMessage.textContent = "Loading fee records…";
+          try {
+            const [settings,charges,payments,students] = await Promise.all([
+              store.list("schoolSettings"),store.list("charges"),store.list("payments"),store.list("students")
+            ]);
+            const structure = settings.find(x => x.id === "feeStructure") || {};
+            const rates = structure.classFees || {};
+            feeRateInputs.forEach((input,className) => input.value = rates[className] ?? "");
+            feeCharges = charges; feePayments = payments; feeStudents = students;
+            const dueInvoices = feeCharges.filter(c => {
+              const paid = feePayments.filter(p => p.chargeId === c.id).reduce((sum,p)=>sum+Number(p.amount||0),0);
+              return Number(c.amount||0) - paid > 0;
+            });
+            feeInvoiceSelect.innerHTML = '<option value="">Select an existing invoice</option>' +
+              dueInvoices.map(c => {
+                const paid = feePayments.filter(p => p.chargeId === c.id).reduce((sum,p)=>sum+Number(p.amount||0),0);
+                const remaining = Math.max(0,Number(c.amount||0)-paid);
+                return '<option value="' + esc(c.id) + '">' + esc(c.invoiceNo || c.id) + ' · ' +
+                  esc(feeStudentName(c.adm)) + ' · ' + esc(c.month || "") + ' · Due ₹' + remaining.toFixed(2) + '</option>';
+              }).join("");
+            document.getElementById("mj-fee-payments-list").innerHTML = feePayments.slice().reverse().slice(0,30).map(p =>
+              '<div style="padding:8px;border-bottom:1px solid #e5eaf0">' + esc(p.receiptNo || p.id) +
+              ' · ' + esc(feeStudentName(p.adm)) + ' · ₹' + Number(p.amount||0).toFixed(2) +
+              ' · ' + esc(p.date || "") + ' · ' + esc(p.mode || "") +
+              ' <button type="button" class="secondary" data-print-fee="' + esc(p.id) + '">Print receipt</button></div>'
+            ).join("") || "No payments recorded yet.";
+            document.querySelectorAll("[data-print-fee]").forEach(button => button.addEventListener("click",()=>printFeeReceipt(button.getAttribute("data-print-fee"))));
+            feePaymentMessage.textContent = "Fee records loaded. Existing invoices only; no new dues were generated.";
+          } catch(error) {
+            feePaymentMessage.textContent = "Could not load fee records: " + error.message;
+          }
+        }
+        document.getElementById("mj-fee-rates-save").addEventListener("click",async()=>{
+          const classFees = {};
+          for (const [className,input] of feeRateInputs) {
+            const raw = input.value.trim();
+            if (raw !== "") {
+              const amount = Number(raw);
+              if (!Number.isFinite(amount) || amount < 0 || amount > 1000000) {
+                feeRatesMessage.textContent = "Enter valid monthly fees (₹0 to ₹10,00,000).";
+                return;
+              }
+              classFees[className] = amount;
+            }
+          }
+          feeRatesMessage.textContent = "Saving fee structure…";
+          try {
+            await store.put("schoolSettings","feeStructure",{classFees,updatedAt:new Date().toISOString()});
+            feeRatesMessage.textContent = "Fee structure saved successfully.";
+          } catch(error) { feeRatesMessage.textContent = "Save failed: " + error.message; }
+        });
+        function printFeeReceipt(paymentId) {
+          const p = feePayments.find(x=>x.id===paymentId);
+          if(!p) return;
+          const charge = feeCharges.find(x=>x.id===p.chargeId) || {};
+          const html = '<!doctype html><html><head><title>Fee Receipt</title><style>body{font:16px Arial;padding:28px;color:#182b42}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}td{padding:10px;border:1px solid #bbb}.muted{text-align:center;color:#555}</style></head><body><h1>M.J. International School</h1><p class="muted">Mela Road, Lohia Nagar, Sitamarhi, Bihar</p><h2>Fee Receipt</h2><p>Receipt No.: '+esc(p.receiptNo||p.id)+'</p><p>Date: '+esc(p.date||"")+'</p><table><tr><td>Student</td><td>'+esc(feeStudentName(p.adm))+'</td></tr><tr><td>Admission No.</td><td>'+esc(p.adm)+'</td></tr><tr><td>Fee Month</td><td>'+esc(p.month||charge.month||"")+'</td></tr><tr><td>Invoice</td><td>'+esc(charge.invoiceNo||"")+'</td></tr><tr><td>Amount Paid</td><td>₹'+Number(p.amount||0).toFixed(2)+'</td></tr><tr><td>Mode</td><td>'+esc(p.mode||"")+'</td></tr><tr><td>Reference</td><td>'+esc(p.reference||"")+'</td></tr></table><p style="margin-top:50px;text-align:right">Authorised Signature</p><script>window.onload=()=>window.print()<\/script></body></html>';
+          const win=window.open("","_blank");
+          if(!win){feePaymentMessage.textContent="Allow pop-ups to print the receipt.";return;}
+          win.document.open();win.document.write(html);win.document.close();
+        }
+        document.getElementById("mj-fee-collect").addEventListener("click",async()=>{
+          const chargeId=feeInvoiceSelect.value;
+          const amount=Number(document.getElementById("mj-fee-amount").value);
+          const date=feeDateInput.value;
+          const charge=feeCharges.find(c=>c.id===chargeId);
+          if(!charge){feePaymentMessage.textContent="Select an existing fee invoice first.";return;}
+          const alreadyPaid=feePayments.filter(p=>p.chargeId===chargeId).reduce((sum,p)=>sum+Number(p.amount||0),0);
+          const remaining=Math.max(0,Number(charge.amount||0)-alreadyPaid);
+          if(!Number.isFinite(amount)||amount<=0||amount>remaining){feePaymentMessage.textContent="Enter an amount greater than zero and no more than the remaining balance ₹"+remaining.toFixed(2)+".";return;}
+          if(!date){feePaymentMessage.textContent="Select the payment date.";return;}
+          const id="PAY-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+          const payment={id,chargeId,adm:charge.adm,month:charge.month||"",amount,date,mode:document.getElementById("mj-fee-mode").value,reference:document.getElementById("mj-fee-reference").value.trim(),receiptNo:"RCT-"+new Date().getFullYear()+"-"+Date.now()};
+          feePaymentMessage.textContent="Saving payment to Firebase…";
+          const button=document.getElementById("mj-fee-collect");button.disabled=true;
+          try{
+            await store.put("payments",id,payment);
+            feePaymentMessage.textContent="Payment saved. Receipt is ready to print.";
+            await loadFeeModule();
+            const receipt=document.getElementById("mj-fee-receipt");
+            receipt.innerHTML='<button type="button" class="action" id="mj-print-latest-receipt">Print fee receipt</button>';
+            document.getElementById("mj-print-latest-receipt").addEventListener("click",()=>printFeeReceipt(id));
+            document.getElementById("mj-fee-amount").value="";
+            document.getElementById("mj-fee-reference").value="";
+          }catch(error){feePaymentMessage.textContent="Payment could not be saved: "+error.message;}
+          finally{button.disabled=false;}
         });
         async function refreshDashboard() {
           status.textContent = "Loading existing Firebase records…";
