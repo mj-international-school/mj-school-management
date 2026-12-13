@@ -33,7 +33,7 @@ export function createSchoolDataStore(db, authContext) {
   return {
     async list(name) {
       assertCollection(name);
-      const snap = await getDocs(collection(db, "schoolData", name, "records"));
+      const snap = await getDocs(collection(db, name));
       return snap.docs.map(item => ({ ...item.data(), id: item.id }));
     },
 
@@ -43,7 +43,7 @@ export function createSchoolDataStore(db, authContext) {
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new Error("Record data must be an object.");
       }
-      await setDoc(doc(db, "schoolData", name, "records", recordId), {
+      await setDoc(doc(db, name, recordId), {
         ...data,
         _migrationUpdatedAt: serverTimestamp()
       }, { merge: true });
@@ -70,7 +70,7 @@ export function createSchoolDataStore(db, authContext) {
         if (!row || typeof row !== "object" || Array.isArray(row)) { skipped++; continue; }
         const rawId = row?.[idField] ?? row?.adm ?? row?.id ?? (localStorageKey + "-" + i);
         const recordId = safeId(rawId);
-        batch.set(doc(db, "schoolData", name, "records", recordId), {
+        batch.set(doc(db, name, recordId), {
           ...row,
           _legacyStorageKey: localStorageKey,
           _migrationUpdatedAt: serverTimestamp()
