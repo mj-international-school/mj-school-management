@@ -151,7 +151,9 @@ service cloud.firestore {
     match /schoolData/{collectionName}/records/{recordId} {
       allow read: if director() ||
         (collectionName == 'students' &&
-          (principal() || vicePrincipal() || accountant() || teacherClass(resource.data) || ownRecord(resource.data))) ||
+          (principal() || vicePrincipal() || ownRecord(resource.data))) ||
+        (collectionName == 'classRoster' &&
+          (principal() || vicePrincipal() || teacherClass(resource.data) || ownRecord(resource.data))) ||
         (collectionName == 'attendance' &&
           (principal() || vicePrincipal() || teacherClass(resource.data) || ownRecord(resource.data))) ||
         (collectionName in ['homework', 'assessments', 'exams'] &&
