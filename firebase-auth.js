@@ -190,11 +190,11 @@ if (!root || !appRoot) {
               store.auditLocalCollection(name,key,idField)));
             const table = document.createElement("table");
             table.style.cssText = "width:100%;border-collapse:collapse;min-width:650px";
-            table.innerHTML = "<thead><tr><th>Collection</th><th>Local records</th><th>Ready</th><th>Already in cloud</th><th>Duplicate IDs</th><th>Invalid rows</th></tr></thead>";
+            table.innerHTML = "<thead><tr><th>Collection</th><th>Local records</th><th>Ready</th><th>Already in cloud</th><th>Duplicate IDs</th><th>Photo scans kept local</th><th>Invalid rows</th></tr></thead>";
             const body = document.createElement("tbody");
             audits.forEach(item => {
               const tr = document.createElement("tr");
-              [item.collection,item.total,item.readyToImport,item.alreadyInCloud.length,item.duplicateIds.length,item.invalid].forEach(value => {
+              [item.collection,item.total,item.readyToImport,item.alreadyInCloud.length,item.duplicateIds.length,item.recordsWithPhotos || 0,item.invalid].forEach(value => {
                 const td = document.createElement("td");
                 td.textContent = String(value);
                 td.style.cssText = "padding:8px;border-top:1px solid #e5eaf0";
@@ -207,8 +207,8 @@ if (!root || !appRoot) {
             const totals = audits.reduce((sum,item) => ({
               local:sum.local+item.total, ready:sum.ready+item.readyToImport,
               existing:sum.existing+item.alreadyInCloud.length,
-              duplicates:sum.duplicates+item.duplicateIds.length, invalid:sum.invalid+item.invalid
-            }),{local:0,ready:0,existing:0,duplicates:0,invalid:0});
+              duplicates:sum.duplicates+item.duplicateIds.length, photos:sum.photos+(item.recordsWithPhotos||0), invalid:sum.invalid+item.invalid
+            }),{local:0,ready:0,existing:0,duplicates:0,photos:0,invalid:0});
             migrationStatus.textContent = "Audit complete — " + totals.local + " local record(s), " +
               totals.ready + " eligible for a future import, " + totals.existing +
               " already in cloud, " + totals.duplicates + " duplicate ID(s), " +
