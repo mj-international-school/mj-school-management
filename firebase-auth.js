@@ -2,9 +2,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261213-migration-v4";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261213-migration-v5";
 import { mountFeeManagement } from "./fee-module.js?v=20261213-fees-v3";
-import { mountRoleDashboard } from "./role-dashboard.js?v=20261213-role-v2";
+import { mountRoleDashboard } from "./role-dashboard.js?v=20261213-role-v3";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
