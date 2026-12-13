@@ -1,6 +1,6 @@
 import {
   collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp,
-  runTransaction
+  runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Canonical school records live at:
@@ -81,11 +81,25 @@ function normalizeLegacyRecord(name, row) {
 }
 
 export function createSchoolDataStore(db, authContext) {
-  assertDirector(authContext);
+  if (!authContext?.user || authContext.profile?.active !== true) {
+    throw new Error("An active school account is required.");
+  }
 
   return {
     async list(name) {
       const snap = await getDocs(recordsCollection(db, name));
+      return snap.docs.map(item => ({ ...item.data(), id: item.id }));
+    },
+
+    // Role dashboards must use a constrained query. Firestore rules reject
+    // unfiltered collection reads for teachers and parents.
+    async listWhere(name, field, operator, value) {
+      const allowedOperators = new Set(["==", "in"]);
+      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(field) || !allowedOperators.has(operator)) {
+        throw new Error("Unsupported scoped query.");
+      }
+      const base = recordsCollection(db, name);
+      const snap = await getDocs(query(base, where(field, operator, value)));
       return snap.docs.map(item => ({ ...item.data(), id: item.id }));
     },
 
@@ -127,6 +141,7 @@ export function createSchoolDataStore(db, authContext) {
     // Inspect a browser-storage collection without changing local or cloud data.
     // Existing cloud IDs and duplicate local IDs are reported and never overwritten.
     async auditLocalCollection(name, localStorageKey, idField = "id") {
+      assertDirector(authContext);
       const target = recordsCollection(db, name);
       const raw = localStorage.getItem(localStorageKey);
       if (!raw) return { collection: name, localStorageKey, total: 0, valid: 0, invalid: 0, duplicateIds: [], alreadyInCloud: [], readyToImport: 0, reason: "No local data found." };
@@ -162,6 +177,7 @@ export function createSchoolDataStore(db, authContext) {
     // Import only unambiguous records with stable IDs that do not already exist
     // in cloud. This is additive: it never merges over or deletes existing data.
     async importLocalCollection(name, localStorageKey, idField = "id") {
+      assertDirector(authContext);
       const audit = await this.auditLocalCollection(name, localStorageKey, idField);
       if (audit.duplicateIds.length || audit.invalid) {
         throw new Error("Migration paused: review " + audit.invalid + " invalid row(s) and " +
