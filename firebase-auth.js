@@ -103,7 +103,34 @@ if (!root || !appRoot) {
       const liveStatus = document.getElementById("mj-auth-message");
       if (liveStatus) liveStatus.textContent = "Checking cloud records: " + name + "…";
       const cloudRows = await withTimeout(store.list(name), "Reading " + name);
-      const localRaw = localStorage.getItem(name);
+      let localRaw = localStorage.getItem(name);
+      // Older attendance entries may contain original camera photos larger than
+      // Firestore's per-field/document limit. Keep the attendance records and times,
+      // but drop only oversized legacy image data before the one-time import.
+      if (name === "teacherAttendance" && localRaw) {
+        try {
+          const legacyRows = JSON.parse(localRaw);
+          if (Array.isArray(legacyRows)) {
+            let cleaned = false;
+            for (const row of legacyRows) {
+              if (!row || typeof row !== "object") continue;
+              for (const field of ["inPhoto", "outPhoto"]) {
+                if (typeof row[field] === "string" && row[field].length > 260000) {
+                  row[field] = "";
+                  cleaned = true;
+                }
+              }
+            }
+            if (cleaned) {
+              localRaw = JSON.stringify(legacyRows);
+              localStorage.setItem(name, localRaw);
+              console.warn("Removed oversized legacy teacher attendance photo data; attendance dates and times were preserved.");
+            }
+          }
+        } catch (error) {
+          console.warn("Could not inspect legacy teacher attendance photos.", error);
+        }
+      }
       if (cloudRows.length === 0 && localRaw) {
         const result = await withTimeout(store.importLocalCollection(name, name), "Importing " + name);
         if (result.imported) console.info("Imported", result.imported, "records into", name);
