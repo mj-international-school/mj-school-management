@@ -10,7 +10,7 @@ const DIRECTOR_UID = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
 const COLLECTIONS = [
   "students", "charges", "payments", "attendance", "exams", "ledgerPayments",
   "teachers", "teacherAttendance", "teacherLeaves", "otherChargeDefs",
-  "uniformPrices", "bookPrices", "miscBills", "discounts"
+  "uniformPrices", "bookPrices", "miscBills", "discounts", "homework"
 ];
 const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const withTimeout = (promise, label, ms = 25000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out. Check your internet connection and Firebase status.")), ms))]);
