@@ -156,7 +156,7 @@ if (!root || !appRoot) {
         <button class="action" type="submit">Create Account</button>
         <p id="mj-account-status" role="status"></p>
       </form>
-      <div class="tablewrap"><table><thead><tr><th>Role</th><th>Name</th><th>Login ID</th><th>Status</th></tr></thead><tbody id="mj-account-list"></tbody></table></div>`;
+      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Classes</th><th>Subjects</th><th>Status</th><th>Action</th></tr></thead><tbody id="mj-account-list"></tbody></table></div>`;
     appRoot.insertBefore(panel, appRoot.querySelector("main"));
     const roleField=panel.querySelector("#mj-new-role");
     const toggle=()=>{panel.querySelector("#mj-class-wrap").hidden=roleField.value!=="teacher";panel.querySelector("#mj-subject-wrap").hidden=roleField.value!=="teacher";};
@@ -191,8 +191,38 @@ if (!root || !appRoot) {
       try{
         const snap=await getDocs(collection(db,"users"));
         const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.role!=="director");
-        body.innerHTML=rows.map(p=>"<tr><td>"+esc(ROLE_LABELS[p.role]||p.role)+"</td><td>"+esc(p.displayName||"")+"</td><td>"+esc(p.loginId||p.admissionNo||"")+"</td><td>"+(p.active===true?"Active":"Inactive")+"</td></tr>").join("") || "<tr><td colspan='4'>No accounts created yet.</td></tr>";
-      }catch(error){body.innerHTML="<tr><td colspan='4'>Could not load account list: "+esc(error.message)+"</td></tr>";}
+        body.innerHTML=rows.map(p=>{
+          const classes=Array.isArray(p.assignedClasses)?p.assignedClasses.join(", "):"";
+          const subjects=Array.isArray(p.assignedSubjects)?p.assignedSubjects.join(", "):"";
+          return "<tr data-user-id='"+esc(p.id)+"'>"+
+            "<td><input class='mj-edit-name' value='"+esc(p.displayName||"")+"' aria-label='Name'></td>"+
+            "<td><code>"+esc(p.loginId||p.admissionNo||"")+"</code></td>"+
+            "<td><select class='mj-edit-role' aria-label='Role'>"+Object.entries(ROLE_LABELS).filter(([r])=>r!=="director").map(([r,label])=>"<option value='"+r+"' "+(p.role===r?"selected":"")+">"+label+"</option>").join("")+"</select></td>"+
+            "<td><input class='mj-edit-classes' value='"+esc(classes)+"' placeholder='Assigned classes' aria-label='Assigned classes'></td>"+
+            "<td><input class='mj-edit-subjects' value='"+esc(subjects)+"' placeholder='Assigned subjects' aria-label='Assigned subjects'></td>"+
+            "<td><label><input class='mj-edit-active' type='checkbox' "+(p.active===true?"checked":"")+"> Active</label></td>"+
+            "<td><button type='button' class='secondary mj-save-user'>Save</button></td></tr>";
+        }).join("") || "<tr><td colspan='7'>No accounts created yet.</td></tr>";
+        body.querySelectorAll(".mj-save-user").forEach(button=>button.addEventListener("click",async()=>{
+          const tr=button.closest("tr"), uid=tr.dataset.userId, status=panel.querySelector("#mj-account-status");
+          const role=tr.querySelector(".mj-edit-role").value;
+          const assignedClasses=tr.querySelector(".mj-edit-classes").value.split(",").map(x=>x.trim()).filter(Boolean);
+          const assignedSubjects=tr.querySelector(".mj-edit-subjects").value.split(",").map(x=>x.trim()).filter(Boolean);
+          if(role==="teacher" && (!assignedClasses.length || !assignedSubjects.length)){status.textContent="Teacher accounts need at least one assigned class and subject.";return;}
+          status.textContent="Saving role and permissions…"; button.disabled=true;
+          try{
+            await withTimeout(setDoc(doc(db,"users",uid),{
+              displayName:tr.querySelector(".mj-edit-name").value.trim(),
+              role, active:tr.querySelector(".mj-edit-active").checked,
+              assignedClasses:role==="teacher"?assignedClasses:[],
+              assignedSubjects:role==="teacher"?assignedSubjects:[],
+              updatedAt:serverTimestamp(), updatedBy:user.uid
+            },{merge:true}),"Updating user permissions");
+            status.textContent="Account updated. New permissions apply at the next sign-in.";
+          }catch(error){status.textContent="Could not update account: "+error.message;}
+          finally{button.disabled=false;}
+        }));
+      }catch(error){body.innerHTML="<tr><td colspan='7'>Could not load account list: "+esc(error.message)+"</td></tr>";}
     }
     loadAccountList();
   }
