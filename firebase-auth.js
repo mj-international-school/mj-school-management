@@ -80,8 +80,8 @@ if (!root || !appRoot) {
 
   const ROLE_LABELS = { director:"Director", principal:"Principal", vice_principal:"Vice Principal", teacher:"Teacher", student:"Student" };
   const ROLE_COLLECTIONS = {
-    principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures","otherStaffAttendance"],
-    vice_principal:["attendance","exams","homework","assessments","studentClosures"],
+    principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures","otherStaffAttendance","teacherAttendanceRequests","adminAttendance"],
+    vice_principal:["attendance","exams","homework","assessments","studentClosures","otherStaffAttendance","teacherAttendanceRequests","adminAttendance"],
     teacher:["attendance","exams","homework","assessments","studentClosures"],
     student:["attendance","exams","homework","assessments","charges","payments","studentClosures"]
   };
@@ -97,7 +97,7 @@ if (!root || !appRoot) {
         <h2>M.J. International School</h2>
         <p><b>${esc(profile.displayName || ROLE_LABELS[role] || "School User")}</b> · ${esc(ROLE_LABELS[role] || role)}</p>
         <p class="muted">Signed in securely. Your access is limited by your assigned role.</p>
-        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",otherStaffAttendance:"Non-teaching Staff Attendance"})[n] || n)}</button>`).join("")}</div>
+        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",otherStaffAttendance:"Non-teaching Staff Attendance",teacherAttendanceRequests:"Teacher Attendance (On Behalf)",adminAttendance:"My Daily Attendance"})[n] || n)}</button>`).join("")}</div>
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
@@ -106,7 +106,7 @@ if (!root || !appRoot) {
       const name = button.dataset.module;
       target.textContent = "Loading " + name + "…";
       try {
-        if (role === "principal" && name === "otherStaffAttendance") {
+        if (["principal","vice_principal"].includes(role) && name === "otherStaffAttendance") {
           const [staff, attendance] = await Promise.all([
             withTimeout(store.listScoped("otherStaff"), "Loading non-teaching staff"),
             withTimeout(store.listScoped("otherStaffAttendance"), "Loading staff attendance")
@@ -115,7 +115,7 @@ if (!root || !appRoot) {
           const renderRows = date => {
             const active = staff.filter(x => (x.status || "Active") === "Active");
             const records = new Map(attendance.filter(x => x.date === date).map(x => [x.staffId, x]));
-            target.innerHTML = "<h3>Non-teaching Staff Attendance</h3><p>Principal can mark attendance only for active non-teaching staff. Director, Principal and teachers are excluded.</p><label>Attendance date</label><input id='principal-staff-date' type='date' value='"+esc(date)+"'><div class='tablewrap'><table><thead><tr><th>Employee</th><th>Category</th><th>Status</th></tr></thead><tbody>"+active.map(x => {
+            target.innerHTML = "<h3>Non-teaching Staff Attendance</h3><p>Principal or Vice Principal can mark attendance only for active non-teaching staff. Director, Principal, Vice Principal and teachers are excluded.</p><label>Attendance date</label><input id='principal-staff-date' type='date' value='"+esc(date)+"'><div class='tablewrap'><table><thead><tr><th>Employee</th><th>Category</th><th>Status</th></tr></thead><tbody>"+active.map(x => {
               const old = records.get(x.id);
               const status = old?.status || "Present";
               return "<tr><td>"+esc(x.name)+"</td><td>"+esc(x.category)+"</td><td><select data-staff-attendance='"+esc(x.id)+"'>"+["Present","Absent","Late","Leave"].map(v=>"<option "+(v===status?"selected":"")+">"+v+"</option>").join("")+"</select></td></tr>";
@@ -142,6 +142,15 @@ if (!root || !appRoot) {
           };
           renderRows(today);
           return;
+        }
+        if(name==="adminAttendance"&&["principal","vice_principal"].includes(role)){
+          const rows=await withTimeout(store.listScoped("adminAttendance"),"Loading your attendance"),today=new Date().toLocaleDateString("en-CA");
+          const render=date=>{const old=rows.find(x=>x.employeeUid===user.uid&&x.date===date)||{};target.innerHTML="<h3>My Daily Attendance</h3><label>Date</label><input id='my-date' type='date' value='"+esc(date)+"'><label>Status</label><select id='my-status'>"+["Present","Absent","Late","Leave"].map(v=>"<option "+(old.status===v?"selected":"")+">"+v+"</option>").join("")+"</select><div class='grid'><div><label>In time</label><input id='my-in' type='time' value='"+esc(old.inTime||"")+"'></div><div><label>Out time</label><input id='my-out' type='time' value='"+esc(old.outTime||"")+"'></div></div><button class='action' id='save-my'>Save My Attendance</button><p id='my-msg'></p>";target.querySelector("#my-date").onchange=e=>render(e.target.value);target.querySelector("#save-my").onclick=async()=>{const date=target.querySelector("#my-date").value,inTime=target.querySelector("#my-in").value,outTime=target.querySelector("#my-out").value,msg=target.querySelector("#my-msg");if(!inTime&&!outTime){msg.textContent="Enter in-time or out-time.";return;}try{await store.putAdminSelfAttendance({date,status:target.querySelector("#my-status").value,inTime,outTime});msg.textContent="Attendance saved.";}catch(err){msg.textContent=err.message;}};};render(today);return;
+        }
+        if(name==="teacherAttendanceRequests"&&["principal","vice_principal"].includes(role)){
+          const [teachers,requests]=await Promise.all([store.listScoped("teachers"),store.listScoped("teacherAttendanceRequests")]);
+          target.innerHTML="<h3>Teacher Attendance on Their Behalf</h3><p>Reason and attendance time are required. Director approval is mandatory.</p><form id='proxy-form'><label>Teacher</label><select id='proxy-teacher' required>"+teachers.map(t=>"<option value='"+esc(t.id)+"'>"+esc(t.name)+"</option>").join("")+"</select><label>Date</label><input id='proxy-date' type='date' required value='"+new Date().toLocaleDateString("en-CA")+"'><label>Status</label><select id='proxy-status'><option>Present</option><option>Absent</option><option>Late</option><option>Leave</option></select><div class='grid'><div><label>In time</label><input id='proxy-in' type='time'></div><div><label>Out time</label><input id='proxy-out' type='time'></div></div><label>Reason teacher could not mark own attendance *</label><textarea id='proxy-reason' required minlength='5'></textarea><button class='action'>Submit for Director Approval</button><p id='proxy-msg'></p></form><h4>My Requests</h4><div class='tablewrap'><table><thead><tr><th>Teacher</th><th>Date</th><th>Times</th><th>Reason</th><th>Status</th></tr></thead><tbody>"+requests.filter(r=>r.submittedBy===user.uid).map(r=>"<tr><td>"+esc((teachers.find(t=>t.id===r.teacherId)||{}).name||r.teacherId)+"</td><td>"+esc(r.date)+"</td><td>"+esc(r.inTime||"—")+" / "+esc(r.outTime||"—")+"</td><td>"+esc(r.reason)+"</td><td>"+esc(r.status)+"</td></tr>").join("")+"</tbody></table></div>";
+          target.querySelector("#proxy-form").onsubmit=async e=>{e.preventDefault();const inTime=target.querySelector("#proxy-in").value,outTime=target.querySelector("#proxy-out").value,msg=target.querySelector("#proxy-msg");if(!inTime&&!outTime){msg.textContent="Enter at least one attendance time.";return;}try{await store.putTeacherAttendanceRequest({teacherId:target.querySelector("#proxy-teacher").value,date:target.querySelector("#proxy-date").value,status:target.querySelector("#proxy-status").value,inTime,outTime,reason:target.querySelector("#proxy-reason").value.trim()});msg.textContent="Submitted for Director approval.";}catch(err){msg.textContent=err.message;}};return;
         }
         const rows = await withTimeout(store.listScoped(name), "Loading " + name);
         const fields = role === "student"
@@ -300,6 +309,8 @@ if (!root || !appRoot) {
 
     const profile = profileSnap.data();
     const store = createSchoolDataStore(db, { user, profile });
+    window.mjAttendanceAdmin = { list: () => store.listTeacherAttendanceRequests(), review: (id, decision, reason) => store.reviewTeacherAttendanceRequest(id, decision, reason) };
+    document.dispatchEvent(new CustomEvent("mj-cloud-ready"));
     const status = document.getElementById("mj-cloud-status");
     if (status) status.textContent = "Connecting to secure school records…";
 
