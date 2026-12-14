@@ -43,7 +43,7 @@ service cloud.firestore {
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(admissionNo);
       allow create, update: if director() || schoolAdmin() || vicePrincipal();
-      allow delete: if director() || principal();
+      allow delete: if director() || (principal() && collectionName != 'schoolHolidays');
     }
 
     match /attendance/{recordId} {
@@ -174,16 +174,16 @@ service cloud.firestore {
         request.resource.data.admissionNo == profile().admissionNo;
     }
     match /schoolData/{collectionName}/records/{recordId} {
-      allow get, list: if director() || principal() ||
+      allow get, list: if director() || (principal() && collectionName != 'schoolHolidays') ||
         (vicePrincipal() && academicCollection(collectionName)) ||
         teacherCanReadRecord(collectionName) ||
         (studentReadableCollection(collectionName) && studentOwnsRecord()) ||
         (collectionName == 'homework' && studentCanReadHomework()) ||
         studentCanReadOwnFinance(collectionName);
-      allow create: if director() || principal() ||
+      allow create: if director() || (principal() && collectionName != 'schoolHolidays') ||
         (vicePrincipal() && collectionName == 'attendance') ||
         teacherCanWriteRecord(collectionName);
-      allow update: if director() || principal() ||
+      allow update: if director() || (principal() && collectionName != 'schoolHolidays') ||
         (vicePrincipal() && collectionName == 'attendance') ||
         teacherCanWriteRecord(collectionName);
       allow delete: if director() || principal();
