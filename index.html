@@ -153,7 +153,33 @@ function saveAllExamMarks(){
  });
  saveData('exams',data);refresh();alert(saved+' subject mark(s) saved successfully.');
 }
-function readTeacherPhoto(f){return new Promise(r=>{if(!f)return r('');let x=new FileReader();x.onload=()=>r(x.result);x.onerror=()=>r('');x.readAsDataURL(f);});}
+function readTeacherPhoto(file){
+ return new Promise(resolve=>{
+  if(!file)return resolve('');
+  const reader=new FileReader();
+  reader.onerror=()=>resolve('');
+  reader.onload=()=>{
+   const img=new Image();
+   img.onerror=()=>resolve('');
+   img.onload=()=>{
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    let scale=Math.min(1,480/Math.max(img.width,img.height)),quality=0.58,data='';
+    for(let attempt=0;attempt<7;attempt++){
+     canvas.width=Math.max(1,Math.round(img.width*scale));
+     canvas.height=Math.max(1,Math.round(img.height*scale));
+     ctx.clearRect(0,0,canvas.width,canvas.height);
+     ctx.drawImage(img,0,0,canvas.width,canvas.height);
+     data=canvas.toDataURL('image/jpeg',quality);
+     if(data.length<=220000)break;
+     scale*=0.78;quality=Math.max(0.35,quality-0.04);
+    }
+    resolve(data.length<=260000?data:'');
+   };
+   img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+ });
+}
 function resetTeacherForm(){document.getElementById('teacherForm').reset();document.getElementById('teacherEditId').value='';}
 function renderTeacherModule(){let ts=getData('teachers'),aa=getData('teacherAttendance'),ll=getData('teacherLeaves'),opts=ts.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');['teacherAttSelect','teacherLeaveSelect'].forEach(id=>{let e=document.getElementById(id),v=e.value;e.innerHTML=opts;if(ts.some(t=>t.id===v))e.value=v;});document.getElementById('teacherList').innerHTML=ts.map(t=>'<tr><td>'+(t.photo?'<img src="'+t.photo+'" width="40">':'—')+'</td><td>'+esc(t.name)+'</td><td>'+esc(t.joining)+'</td><td>'+t.leaveAllowance+' days</td><td><button class="secondary" data-edit="'+esc(t.id)+'">Edit</button></td></tr>').join('');document.getElementById('teacherAttendanceList').innerHTML=aa.map(a=>{let t=ts.find(x=>x.id===a.teacherId)||{};return '<tr><td>'+a.date+'</td><td>'+esc(t.name||'')+'</td><td>'+esc(a.inTime||'—')+'</td><td>'+(a.inPhoto?'<img src="'+a.inPhoto+'" width="42">':'—')+'</td><td>'+esc(a.outTime||'—')+'</td><td>'+(a.outPhoto?'<img src="'+a.outPhoto+'" width="42">':'—')+'</td></tr>';}).join('');document.getElementById('teacherLeaveList').innerHTML=ll.map(l=>{let t=ts.find(x=>x.id===l.teacherId)||{};return '<tr><td>'+esc(t.name||'')+'</td><td>'+l.from+' to '+l.to+'</td><td>'+l.days+'</td><td>'+esc(l.type+' - '+l.reason)+'</td><td>'+l.status+'</td><td>'+(l.status==='Pending'?'<button data-leave="'+l.id+'" data-status="Approved">Approve</button> <button data-leave="'+l.id+'" data-status="Rejected">Reject</button>':'')+'</td></tr>';}).join('');document.getElementById('teacherLeaveBalances').innerHTML='<table><tr><th>Teacher</th><th>Leave allowance</th><th>Used</th><th>Left</th></tr>'+ts.map(t=>{let used=ll.filter(l=>l.teacherId===t.id&&l.status==='Approved').reduce((n,l)=>n+l.days,0),max=Number(t.leaveAllowance||0);return '<tr><td>'+esc(t.name)+'</td><td>'+max+'</td><td>'+used+'</td><td>'+Math.max(0,max-used)+'</td></tr>';}).join('')+'</table>';}
 document.getElementById('teacherList').addEventListener('click',e=>{let b=e.target.closest('[data-edit]');if(!b)return;let t=getData('teachers').find(x=>x.id===b.dataset.edit);if(t){teacherEditId.value=t.id;teacherName.value=t.name;teacherJoining.value=t.joining;teacherLeaveAllowance.value=t.leaveAllowance;}});
