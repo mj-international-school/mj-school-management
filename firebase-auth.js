@@ -2,7 +2,7 @@ import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261214-scoped-read-7";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261214-role-data-fix-1";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -80,10 +80,10 @@ if (!root || !appRoot) {
 
   const ROLE_LABELS = { director:"Director", principal:"Principal", vice_principal:"Vice Principal", teacher:"Teacher", student:"Student" };
   const ROLE_COLLECTIONS = {
-    principal:["students","attendance","exams","homework","assessments","fees"],
+    principal:["students","attendance","exams","homework","assessments","charges","payments"],
     vice_principal:["attendance","exams","homework","assessments"],
     teacher:["attendance","exams","homework","assessments"],
-    student:["attendance","exams","homework","assessments","fees"]
+    student:["attendance","exams","homework","assessments","charges","payments"]
   };
   const loginEmail = value => String(value || "").trim().toLowerCase().replace(/\\s+/g,"") + "@students.mj-school.local";
 
@@ -97,7 +97,7 @@ if (!root || !appRoot) {
         <h2>M.J. International School</h2>
         <p><b>${esc(profile.displayName || ROLE_LABELS[role] || "School User")}</b> · ${esc(ROLE_LABELS[role] || role)}</p>
         <p class="muted">Signed in securely. Your access is limited by your assigned role.</p>
-        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",fees:"Fee Records"})[n] || n)}</button>`).join("")}</div>
+        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments"})[n] || n)}</button>`).join("")}</div>
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
@@ -108,7 +108,7 @@ if (!root || !appRoot) {
       try {
         const rows = await withTimeout(store.listScoped(name), "Loading " + name);
         const fields = role === "student"
-          ? ["date","month","className","subject","title","details","status","marks","total","amount","paid","balance","dueDate"]
+          ? ["date","month","className","subject","title","details","status","marks","total","amount","paid","balance","dueDate","category","description","invoiceNo","mode"]
           : ["date","admissionNo","studentName","name","className","section","subject","title","details","status","marks","total","amount","paid","balance","dueDate"];
         const filtered = rows.map(row => Object.fromEntries(fields.filter(k=>row[k]!==undefined && row[k]!==null && typeof row[k]!=="object").map(k=>[k,row[k]])));
         if (!filtered.length) { target.innerHTML = "<p>No records available in this module yet.</p>"; return; }
@@ -126,8 +126,8 @@ if (!root || !appRoot) {
     if (profile.role === "teacher" && (!Array.isArray(profile.assignedClasses) || !profile.assignedClasses.length)) {
       throw new Error("Your teacher account has no assigned classes. Contact the Director.");
     }
-    if (profile.role === "student" && !profile.admissionNo) {
-      throw new Error("Your student account is missing its admission number. Contact the Director.");
+    if (profile.role === "student" && (!profile.admissionNo || !profile.className)) {
+      throw new Error("Your student account needs an admission number and class. Ask the Director to update the account.");
     }
     const store = createSchoolDataStore(db, { user, profile });
     showRolePortal(user, profile, store);
@@ -178,7 +178,14 @@ if (!root || !appRoot) {
         secondaryApp=initializeApp(firebaseConfig,"mj-account-"+Date.now());
         const secondaryAuth=getAuth(secondaryApp);
         const credential=await withTimeout(createUserWithEmailAndPassword(secondaryAuth,email,password),"Account creation");
-        const profile={displayName:name,role,active:true,loginId:login,assignedClasses:role==="teacher"?assignedClasses:[],assignedSubjects:role==="teacher"?assignedSubjects:[],...(role==="student"?{admissionNo:login}:{ }),createdAt:serverTimestamp(),createdBy:user.uid};
+        let studentClassName="";
+        if(role==="student"){
+          const studentSnap=await withTimeout(getDoc(doc(db,"schoolData","students","records",login)),"Finding student class");
+          if(!studentSnap.exists()) throw new Error("Student record not found in cloud. Add/import the student first, then create this login.");
+          const studentData=studentSnap.data(); studentClassName=String(studentData.className||studentData.cls||"").trim();
+          if(!studentClassName) throw new Error("Student class is missing from the student record. Update the student record first.");
+        }
+        const profile={displayName:name,role,active:true,loginId:login,assignedClasses:role==="teacher"?assignedClasses:[],assignedSubjects:role==="teacher"?assignedSubjects:[],...(role==="student"?{admissionNo:login,className:studentClassName}:{}),createdAt:serverTimestamp(),createdBy:user.uid};
         await withTimeout(setDoc(doc(db,"users",credential.user.uid),profile),"Saving account profile");
         await signOut(secondaryAuth);
         status.textContent="Account created. Login ID: "+login;
