@@ -287,8 +287,8 @@ document.getElementById('reportType').onchange=()=>renderReport();document.getEl
   btn.addEventListener('click',()=>{
    if(active){try{active.stop()}catch(e){}active=null;btn.textContent='🎙️';return;}
    const rec=new SpeechRecognition();rec.lang=lang.value;rec.interimResults=true;rec.continuous=false;
-   let finalText='';active=rec;btn.textContent='⏹️';btn.title='Stop voice typing';
-   rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}el.value=(el.value?el.value.replace(/\\s+$/,'')+' ':'')+finalText+interim;el.dispatchEvent(new Event('input',{bubbles:true}));};
+   let finalText='',baseText=el.value?el.value.replace(/\\s+$/,'')+' ':'';active=rec;btn.textContent='⏹️';btn.title='Stop voice typing';
+   rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}el.value=baseText+finalText+interim;el.dispatchEvent(new Event('input',{bubbles:true}));};
    rec.onerror=e=>{btn.title=e.error==='not-allowed'?'Allow microphone permission in browser settings':'Voice typing error: '+e.error;};
    rec.onend=()=>{if(active===rec)active=null;btn.textContent='🎙️';btn.title='Voice typing (Hindi / English)';};
    try{rec.start()}catch(e){active=null;btn.textContent='🎙️';btn.title='Could not start microphone: '+e.message;}
