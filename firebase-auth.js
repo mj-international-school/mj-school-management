@@ -1,6 +1,6 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { createSchoolDataStore } from "./firestore-data.js?v=20261214-scoped-read-7";
 
@@ -54,7 +54,7 @@ if (!root || !appRoot) {
       }
       const login = loginField.value.trim();
       const password = passwordField.value;
-      const email = login.includes("@") ? login : login + "@students.mj-school.local";
+      const email = login.includes("@") ? login : login.toLowerCase() + "@students.mj-school.local";
       status.textContent = "Signing in…";
       try {
         await withTimeout(signInWithEmailAndPassword(auth, email, password), "Sign-in", 30000);
@@ -75,6 +75,126 @@ if (!root || !appRoot) {
       try { await sendPasswordResetEmail(auth, login); status.textContent = "Reset email sent. Check your inbox and spam folder."; }
       catch (error) { status.textContent = "Could not send reset email: " + error.message; }
     });
+  }
+
+
+  const ROLE_LABELS = { director:"Director", principal:"Principal", vice_principal:"Vice Principal", teacher:"Teacher", student:"Student" };
+  const ROLE_COLLECTIONS = {
+    principal:["students","attendance","exams","homework","assessments","fees"],
+    vice_principal:["attendance","exams","homework","assessments"],
+    teacher:["attendance","exams","homework","assessments"],
+    student:["attendance","exams","homework","assessments","fees"]
+  };
+  const loginEmail = value => String(value || "").trim().toLowerCase().replace(/\\s+/g,"") + "@students.mj-school.local";
+
+  function showRolePortal(user, profile, store) {
+    root.hidden = false;
+    appRoot.hidden = true;
+    const role = profile.role;
+    const names = ROLE_COLLECTIONS[role] || [];
+    root.innerHTML = `
+      <section class="mj-auth-card" style="max-width:760px;max-height:90vh;overflow:auto">
+        <h2>M.J. International School</h2>
+        <p><b>${esc(profile.displayName || ROLE_LABELS[role] || "School User")}</b> · ${esc(ROLE_LABELS[role] || role)}</p>
+        <p class="muted">Signed in securely. Your access is limited by your assigned role.</p>
+        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",fees:"Fee Records"})[n] || n)}</button>`).join("")}</div>
+        <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
+        <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
+      </section>`;
+    root.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", async () => {
+      const target = root.querySelector("#mj-role-data");
+      const name = button.dataset.module;
+      target.textContent = "Loading " + name + "…";
+      try {
+        const rows = await withTimeout(store.listScoped(name), "Loading " + name);
+        const fields = role === "student"
+          ? ["date","month","className","subject","title","details","status","marks","total","amount","paid","balance","dueDate"]
+          : ["date","admissionNo","studentName","name","className","section","subject","title","details","status","marks","total","amount","paid","balance","dueDate"];
+        const filtered = rows.map(row => Object.fromEntries(fields.filter(k=>row[k]!==undefined && row[k]!==null && typeof row[k]!=="object").map(k=>[k,row[k]])));
+        if (!filtered.length) { target.innerHTML = "<p>No records available in this module yet.</p>"; return; }
+        const cols = [...new Set(filtered.flatMap(row=>Object.keys(row)))].slice(0,8);
+        target.innerHTML = "<h3>"+esc(name[0].toUpperCase()+name.slice(1))+"</h3><div class='tablewrap'><table><thead><tr>"+cols.map(k=>"<th>"+esc(k)+"</th>").join("")+"</tr></thead><tbody>"+filtered.map(row=>"<tr>"+cols.map(k=>"<td>"+esc(row[k] ?? "—")+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
+      } catch(error) { target.textContent = "Could not load records: " + error.message; }
+    }));
+    root.querySelector("#mj-role-logout").addEventListener("click",()=>signOut(auth));
+  }
+
+  async function bootstrapOtherRole(user, profile) {
+    if (!profile || profile.active !== true || !ROLE_COLLECTIONS[profile.role]) {
+      throw new Error("This account is inactive or its role has not been enabled. Contact the Director.");
+    }
+    if (profile.role === "teacher" && (!Array.isArray(profile.assignedClasses) || !profile.assignedClasses.length)) {
+      throw new Error("Your teacher account has no assigned classes. Contact the Director.");
+    }
+    if (profile.role === "student" && !profile.admissionNo) {
+      throw new Error("Your student account is missing its admission number. Contact the Director.");
+    }
+    const store = createSchoolDataStore(db, { user, profile });
+    showRolePortal(user, profile, store);
+  }
+
+  function addDirectorAccountPanel() {
+    if (document.getElementById("mj-account-admin")) return;
+    const nav = appRoot.querySelector("nav");
+    if (!nav) return;
+    const panel = document.createElement("section");
+    panel.id = "mj-account-admin";
+    panel.className = "panel";
+    panel.style.margin = "14px";
+    panel.innerHTML = `
+      <h3>School User Accounts</h3>
+      <p class="muted">Create individual Principal, Vice Principal, Teacher and Student logins. Login ID is entered at sign-in; password is set by the Director.</p>
+      <form id="mj-create-account">
+        <div class="grid">
+          <div><label>Role</label><select id="mj-new-role" required><option value="principal">Principal</option><option value="vice_principal">Vice Principal</option><option value="teacher">Teacher</option><option value="student">Student</option></select></div>
+          <div><label>Full Name</label><input id="mj-new-name" required maxlength="100"></div>
+          <div><label>Login ID (Employee ID / Admission No.)</label><input id="mj-new-login" required maxlength="60" autocomplete="off"></div>
+          <div><label>Temporary Password (min. 6 characters)</label><input id="mj-new-password" type="password" required minlength="6" autocomplete="new-password"></div>
+          <div id="mj-class-wrap"><label>Assigned Classes (comma separated)</label><input id="mj-new-classes" placeholder="Class 5, Class 6"></div>
+          <div id="mj-subject-wrap"><label>Assigned Subjects (comma separated)</label><input id="mj-new-subjects" placeholder="Mathematics, Science"></div>
+        </div>
+        <button class="action" type="submit">Create Account</button>
+        <p id="mj-account-status" role="status"></p>
+      </form>
+      <div class="tablewrap"><table><thead><tr><th>Role</th><th>Name</th><th>Login ID</th><th>Status</th></tr></thead><tbody id="mj-account-list"></tbody></table></div>`;
+    appRoot.insertBefore(panel, appRoot.querySelector("main"));
+    const roleField=panel.querySelector("#mj-new-role");
+    const toggle=()=>{panel.querySelector("#mj-class-wrap").hidden=roleField.value!=="teacher";panel.querySelector("#mj-subject-wrap").hidden=roleField.value!=="teacher";};
+    roleField.addEventListener("change",toggle); toggle();
+    panel.querySelector("#mj-create-account").addEventListener("submit",async event=>{
+      event.preventDefault();
+      const status=panel.querySelector("#mj-account-status");
+      const role=roleField.value, name=panel.querySelector("#mj-new-name").value.trim();
+      const login=panel.querySelector("#mj-new-login").value.trim();
+      const password=panel.querySelector("#mj-new-password").value;
+      if(!/^[A-Za-z0-9._-]{2,60}$/.test(login)){status.textContent="Login ID must use 2–60 letters, numbers, dots, underscores or hyphens.";return;}
+      const email=loginEmail(login);
+      const assignedClasses=panel.querySelector("#mj-new-classes").value.split(",").map(x=>x.trim()).filter(Boolean);
+      const assignedSubjects=panel.querySelector("#mj-new-subjects").value.split(",").map(x=>x.trim()).filter(Boolean);
+      if(role==="teacher" && (!assignedClasses.length || !assignedSubjects.length)){status.textContent="Teachers must have at least one assigned class and subject.";return;}
+      status.textContent="Creating account…";
+      let secondaryApp;
+      try{
+        secondaryApp=initializeApp(firebaseConfig,"mj-account-"+Date.now());
+        const secondaryAuth=getAuth(secondaryApp);
+        const credential=await withTimeout(createUserWithEmailAndPassword(secondaryAuth,email,password),"Account creation");
+        const profile={displayName:name,role,active:true,loginId:login,assignedClasses:role==="teacher"?assignedClasses:[],assignedSubjects:role==="teacher"?assignedSubjects:[],...(role==="student"?{admissionNo:login}:{ }),createdAt:serverTimestamp(),createdBy:user.uid};
+        await withTimeout(setDoc(doc(db,"users",credential.user.uid),profile),"Saving account profile");
+        await signOut(secondaryAuth);
+        status.textContent="Account created. Login ID: "+login;
+        event.target.reset(); toggle(); await loadAccountList();
+      }catch(error){status.textContent="Account creation failed: "+(error.code==="auth/email-already-in-use"?"This Login ID already exists.":error.message);}
+      finally{if(secondaryApp){try{await deleteApp(secondaryApp);}catch{}}}
+    });
+    async function loadAccountList(){
+      const body=panel.querySelector("#mj-account-list");
+      try{
+        const snap=await getDocs(collection(db,"users"));
+        const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.role!=="director");
+        body.innerHTML=rows.map(p=>"<tr><td>"+esc(ROLE_LABELS[p.role]||p.role)+"</td><td>"+esc(p.displayName||"")+"</td><td>"+esc(p.loginId||p.admissionNo||"")+"</td><td>"+(p.active===true?"Active":"Inactive")+"</td></tr>").join("") || "<tr><td colspan='4'>No accounts created yet.</td></tr>";
+      }catch(error){body.innerHTML="<tr><td colspan='4'>Could not load account list: "+esc(error.message)+"</td></tr>";}
+    }
+    loadAccountList();
   }
 
   async function bootstrapDirector(user) {
@@ -200,6 +320,7 @@ if (!root || !appRoot) {
     root.hidden = true;
     if (status) status.textContent = "Connected · Cloud records loaded.";
     if (typeof window.refresh === "function") window.refresh();
+    addDirectorAccountPanel();
     if (typeof window.renderTeacherModule === "function") window.renderTeacherModule();
   }
 
@@ -213,8 +334,11 @@ if (!root || !appRoot) {
     }
     try {
       const liveStatus = document.getElementById("mj-auth-message");
-      if (liveStatus) liveStatus.textContent = "Signed in. Verifying Director access…";
-      await bootstrapDirector(user);
+      if (liveStatus) liveStatus.textContent = "Signed in. Verifying your school role…";
+      const profileSnap = await withTimeout(getDoc(doc(db, "users", user.uid)), "Account profile check");
+      const profile = profileSnap.exists() ? profileSnap.data() : null;
+      if (user.uid === DIRECTOR_UID || profile?.role === "director") await bootstrapDirector(user);
+      else await bootstrapOtherRole(user, profile);
     } catch (error) {
       appRoot.hidden = true;
       pendingAuthError = error.message;
