@@ -8,7 +8,7 @@ import {
 // Keep the older top-level collections untouched.
 const ALLOWED_COLLECTIONS = new Set([
   "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
-  "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests", "otherStaff", "schoolHolidays",
+  "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests", "otherStaff", "schoolHolidays", "studentClosures",
   "exams", "homework", "assessments", "miscBills", "uniformPrices",
   "bookPrices", "otherChargeDefs", "schoolSettings"
 ]);
@@ -55,12 +55,13 @@ function assertDirector(authContext) {
 // Read-only least-privilege access for the future staff/student portal.
 // Firestore rules must enforce the same filters; this method never falls back
 // to an unfiltered collection read.
-const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments"]);
+const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures"]);
 function scopedConstraints(name, profile) {
   const role = profile.role;
   if (role === "director" || role === "principal") return [];
   if (!STAFF_READ_COLLECTIONS.has(name)) throw new Error("This role cannot read that school module.");
   if (role === "student") {
+    if (name === "studentClosures") return [];
     if (!["attendance", "exams", "homework", "assessments", "charges", "payments"].includes(name) || !profile.admissionNo) {
       throw new Error("Student account is missing its admission number.");
     }
@@ -71,6 +72,7 @@ function scopedConstraints(name, profile) {
     return [where("admissionNo", "==", String(profile.admissionNo))];
   }
   if (role === "teacher") {
+    if (name === "studentClosures") return [];
     if (!["attendance", "exams", "homework", "assessments"].includes(name)) {
       throw new Error("Teachers cannot read this school module.");
     }
@@ -79,11 +81,11 @@ function scopedConstraints(name, profile) {
     return [where("className", "in", classes)];
   }
   if (role === "principal") {
-    if (!["students", "attendance", "exams", "homework", "assessments", "charges", "payments"].includes(name)) throw new Error("This role cannot read that school module.");
+    if (!["students", "attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures"].includes(name)) throw new Error("This role cannot read that school module.");
     return [];
   }
   if (role === "vice_principal") {
-    if (!["attendance", "exams", "homework", "assessments"].includes(name)) throw new Error("Vice Principals can read academic and attendance modules only.");
+    if (!["attendance", "exams", "homework", "assessments", "studentClosures"].includes(name)) throw new Error("Vice Principals can read academic and attendance modules only.");
     return [];
   }
   throw new Error("This role has no scoped read access.");
