@@ -140,6 +140,38 @@ service cloud.firestore {
       allow read, create, update, delete: if director();
     }
 
+
+    // Recruitment applications: public applicants may submit only validated records.
+    // Only active Director/Principal accounts can view and manage candidates.
+    match /jobApplications/{applicationId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'applicantName','applicantPhone','applicantEmail','position','qualification',
+          'experience','expertise','gender','expectedSalary','details','status','adminNotes','createdAt'
+        ]) && request.resource.data.keys().hasAll([
+          'applicantName','applicantPhone','applicantEmail','position','qualification',
+          'experience','expertise','gender','expectedSalary','details','status','adminNotes','createdAt'
+        ]) &&
+        request.resource.data.applicantName is string && request.resource.data.applicantName.size() > 1 && request.resource.data.applicantName.size() <= 100 &&
+        request.resource.data.applicantPhone is string && request.resource.data.applicantPhone.size() >= 8 && request.resource.data.applicantPhone.size() <= 16 &&
+        request.resource.data.applicantEmail is string && request.resource.data.applicantEmail.size() <= 150 &&
+        request.resource.data.position is string && request.resource.data.position.size() > 0 && request.resource.data.position.size() <= 80 &&
+        request.resource.data.qualification is string && request.resource.data.qualification.size() > 0 && request.resource.data.qualification.size() <= 120 &&
+        request.resource.data.experience is string && request.resource.data.experience.size() <= 120 &&
+        request.resource.data.expertise is string && request.resource.data.expertise.size() <= 180 &&
+        request.resource.data.gender in ['Male','Female'] &&
+        request.resource.data.expectedSalary is string && request.resource.data.expectedSalary.size() > 0 && request.resource.data.expectedSalary.size() <= 80 &&
+        request.resource.data.details is string && request.resource.data.details.size() <= 1500 &&
+        request.resource.data.status == 'New' && request.resource.data.adminNotes == '' &&
+        request.resource.data.createdAt == request.time;
+      allow read: if schoolAdmin();
+      allow update: if schoolAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNotes','updatedAt']) &&
+        request.resource.data.status in ['New','Shortlisted','Interview','Selected','Rejected'] &&
+        request.resource.data.adminNotes is string && request.resource.data.adminNotes.size() <= 1500 &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if director();
+    }
+
     // No client access to unrecognised collections or documents.
     match /{document=**} {
       allow read, write: if false;
