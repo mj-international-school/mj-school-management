@@ -177,7 +177,7 @@ service cloud.firestore {
     match /schoolData/{collectionName}/records/{recordId} {
       allow get, list: if director() || (collectionName == 'studentClosures' && hasProfile()) || (principal() && collectionName in ['otherStaff','otherStaffAttendance','teachers','teacherAttendanceRequests','adminAttendance']) || (vicePrincipal() && collectionName in ['teachers','otherStaff','otherStaffAttendance','teacherAttendanceRequests','adminAttendance']) || (principal() && collectionName != 'schoolHolidays') ||
         (vicePrincipal() && academicCollection(collectionName)) ||
-        teacherCanReadRecord(collectionName) ||
+        teacherCanReadRecord(collectionName) || (teacher() && collectionName == 'schoolHolidays') ||
         (studentReadableCollection(collectionName) && studentOwnsRecord()) ||
         (collectionName == 'homework' && studentCanReadHomework()) ||
         studentCanReadOwnFinance(collectionName);
