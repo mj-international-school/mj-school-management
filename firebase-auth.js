@@ -362,6 +362,8 @@ if (!root || !appRoot) {
       return task;
     };
 
+    const signOutButton = document.getElementById("mj-signout");
+    if (signOutButton) signOutButton.onclick = () => signOut(auth);
     window.mjSchoolAuth = { auth, db, user, profile };
     appRoot.hidden = false;
     root.hidden = true;
