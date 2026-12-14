@@ -132,6 +132,7 @@ service cloud.firestore {
     match /otherChargeDefs/{recordId} {
       allow read, create, update, delete: if director();
     }
+    match /payrollRecords/{recordId} { allow read, create, update, delete: if director(); }
     match /schoolSettings/{recordId} {
       allow read, create, update, delete: if director();
     }
