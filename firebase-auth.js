@@ -198,6 +198,16 @@ if (!root || !appRoot) {
       try{
         const snap=await getDocs(collection(db,"users"));
         const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.role!=="director");
+        for(const p of rows){
+          if(p.role==="student" && p.admissionNo && !p.className){
+            const studentSnap=await getDoc(doc(db,"schoolData","students","records",String(p.admissionNo)));
+            if(studentSnap.exists()){
+              const studentData=studentSnap.data();
+              const className=String(studentData.className||studentData.cls||"").trim();
+              if(className){await setDoc(doc(db,"users",p.id),{className,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});p.className=className;}
+            }
+          }
+        }
         body.innerHTML=rows.map(p=>{
           const classes=Array.isArray(p.assignedClasses)?p.assignedClasses.join(", "):"";
           const subjects=Array.isArray(p.assignedSubjects)?p.assignedSubjects.join(", "):"";
