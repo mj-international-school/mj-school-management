@@ -44,12 +44,29 @@ if (!root || !appRoot) {
       </section>`;
     document.getElementById("mj-login-form").addEventListener("submit", async event => {
       event.preventDefault();
-      const status = document.getElementById("mj-auth-message");
-      const login = document.getElementById("mj-email").value.trim();
+      const form = event.currentTarget;
+      const loginField = form.elements.namedItem("mj-email");
+      const passwordField = form.elements.namedItem("mj-password");
+      const status = form.querySelector("#mj-auth-message");
+      if (!loginField || !passwordField || !status) {
+        renderLogin("Login form was refreshed unexpectedly. Please enter your details again.");
+        return;
+      }
+      const login = loginField.value.trim();
+      const password = passwordField.value;
       const email = login.includes("@") ? login : login + "@students.mj-school.local";
       status.textContent = "Signing in…";
-      try { await withTimeout(signInWithEmailAndPassword(auth, email, document.getElementById("mj-password").value), "Sign-in", 30000); status.textContent = "Account verified. Loading school records…"; }
-      catch (error) { status.textContent = error.code === "auth/invalid-credential" ? "Login ID or password is incorrect." : "Sign-in failed: " + error.message; }
+      try {
+        await withTimeout(signInWithEmailAndPassword(auth, email, password), "Sign-in", 30000);
+        const currentStatus = document.getElementById("mj-auth-message");
+        if (currentStatus) currentStatus.textContent = "Account verified. Loading school records…";
+      } catch (error) {
+        const currentStatus = document.getElementById("mj-auth-message");
+        if (currentStatus) currentStatus.textContent = error.code === "auth/invalid-credential"
+          ? "Login ID or password is incorrect."
+          : "Sign-in failed: " + (error?.message || String(error));
+        console.error("Director sign-in error:", error);
+      }
     });
     document.getElementById("mj-forgot-password").addEventListener("click", async () => {
       const login = document.getElementById("mj-email").value.trim();
