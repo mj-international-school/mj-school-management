@@ -133,11 +133,47 @@ service cloud.firestore {
       allow read, create, update, delete: if director();
     }
 
-    // First cloud-migration phase: only an active Director may read or write
-    // school records. Expand role permissions only after each module is migrated
-    // and its access requirements have been tested.
+    // Canonical school records. Role access is constrained by document fields.
+    // The client must use matching where() filters; unfiltered staff queries fail.
+    function academicCollection(name) {
+      return name in ['attendance', 'exams', 'homework', 'assessments'];
+    }
+    function studentReadableCollection(name) {
+      return name in ['attendance', 'exams', 'homework', 'assessments', 'fees'];
+    }
+    function teacherCanReadRecord(name) {
+      return teacher() && academicCollection(name) &&
+        resource.data.className is string &&
+        resource.data.className in profile().assignedClasses;
+    }
+    function teacherCanWriteRecord(name) {
+      return teacher() && academicCollection(name) &&
+        request.resource.data.className is string &&
+        request.resource.data.className in profile().assignedClasses &&
+        (name == 'attendance' ||
+          (request.resource.data.subject is string &&
+           request.resource.data.subject in profile().assignedSubjects));
+    }
+    function studentOwnsRecord() {
+      return student() && profile().admissionNo is string &&
+        resource.data.admissionNo == profile().admissionNo;
+    }
+    function studentOwnsNewRecord() {
+      return student() && profile().admissionNo is string &&
+        request.resource.data.admissionNo == profile().admissionNo;
+    }
     match /schoolData/{collectionName}/records/{recordId} {
-      allow read, create, update, delete: if director();
+      allow get, list: if director() || principal() ||
+        (vicePrincipal() && academicCollection(collectionName)) ||
+        teacherCanReadRecord(collectionName) ||
+        (studentReadableCollection(collectionName) && studentOwnsRecord());
+      allow create: if director() || principal() ||
+        (vicePrincipal() && collectionName == 'attendance') ||
+        teacherCanWriteRecord(collectionName);
+      allow update: if director() || principal() ||
+        (vicePrincipal() && collectionName == 'attendance') ||
+        teacherCanWriteRecord(collectionName);
+      allow delete: if director() || principal();
     }
 
 
