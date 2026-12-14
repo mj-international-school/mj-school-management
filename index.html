@@ -269,5 +269,34 @@ document.getElementById('assignmentForm').onsubmit=e=>{e.preventDefault();let ro
 function initSchoolWorkOptions(){let opts=CLASSES.map(c=>'<option>'+esc(c)+'</option>').join(''),subs=SCHOOL_SUBJECTS.map(s=>'<option>'+esc(s)+'</option>').join('');['bulkAttClass','hwClass'].forEach(id=>document.getElementById(id).innerHTML=opts);document.getElementById('hwSubject').innerHTML=subs;document.getElementById('hwFilterClass').innerHTML='<option value="all">All classes</option>'+opts;document.getElementById('hwFilterSubject').innerHTML='<option value="all">All subjects</option>'+subs;document.getElementById('bulkAttDate').value=today();document.getElementById('hwDate').value=today();loadBulkAttendance();renderAssignments();}
 
 document.getElementById('reportType').onchange=()=>renderReport();document.getElementById('reportPeriod').onchange=()=>renderReport();document.getElementById('duesDate').value=today();document.getElementById('asOfDate').value=today();document.getElementById('paymentDate').value=today();document.getElementById('attDate').value=today();document.getElementById('feeStart').value=monthKey(today());document.getElementById('payMonth').value=monthKey(today());document.getElementById('reportPeriod').value=today();fillExtendedOptions();renderExtended();refresh();renderTeacherModule();initSchoolWorkOptions();
-</script><script type="module" src="./firebase-auth.js?v=20261215-account-panel-fix-1"></script></div></body></html>
+</script><script type="module" src="./firebase-auth.js?v=20261215-account-panel-fix-1">
+/* App-wide voice typing: Hindi and English */
+(function(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){console.warn('Voice typing is not supported by this browser.');return;}
+ let active=null;
+ function addMic(el){
+  if(el.dataset.voiceReady||el.type==='file'||el.type==='password'||el.disabled||el.readOnly)return;
+  if(!(['INPUT','TEXTAREA'].includes(el.tagName))||(['date','time','month','number','checkbox','radio','color','range','hidden'].includes((el.type||'').toLowerCase())))return;
+  el.dataset.voiceReady='1';
+  const wrap=document.createElement('div');wrap.className='voice-input-wrap';wrap.style.cssText='display:flex;align-items:flex-start;gap:6px;width:100%';
+  el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);el.style.flex='1';el.style.minWidth='0';
+  const btn=document.createElement('button');btn.type='button';btn.className='secondary voice-type-btn';btn.textContent='🎙️';btn.title='Voice typing (Hindi / English)';btn.setAttribute('aria-label','Start voice typing');btn.style.cssText='padding:8px 10px;min-width:42px;align-self:flex-start';
+  const lang=document.createElement('select');lang.setAttribute('aria-label','Voice typing language');lang.style.cssText='max-width:92px;padding:7px 3px;border:1px solid #ccd5e0;border-radius:6px;font-size:12px';lang.innerHTML='<option value="hi-IN">हिन्दी</option><option value="en-IN">English</option>';
+  wrap.append(btn,lang);
+  btn.addEventListener('click',()=>{
+   if(active){try{active.stop()}catch(e){}active=null;btn.textContent='🎙️';return;}
+   const rec=new SpeechRecognition();rec.lang=lang.value;rec.interimResults=true;rec.continuous=false;
+   let finalText='';active=rec;btn.textContent='⏹️';btn.title='Stop voice typing';
+   rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}el.value=(el.value?el.value.replace(/\\s+$/,'')+' ':'')+finalText+interim;el.dispatchEvent(new Event('input',{bubbles:true}));};
+   rec.onerror=e=>{btn.title=e.error==='not-allowed'?'Allow microphone permission in browser settings':'Voice typing error: '+e.error;};
+   rec.onend=()=>{if(active===rec)active=null;btn.textContent='🎙️';btn.title='Voice typing (Hindi / English)';};
+   try{rec.start()}catch(e){active=null;btn.textContent='🎙️';btn.title='Could not start microphone: '+e.message;}
+  });
+ }
+ function scan(root){root.querySelectorAll('input,textarea').forEach(addMic);}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>scan(document));else scan(document);
+ new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.('input,textarea'))addMic(n);scan(n);}}))).observe(document.body,{childList:true,subtree:true});
+})();
+</script></div></body></html>
 <!-- Attendance bulk actions and assignment register release: 2026-12-14 -->
