@@ -55,14 +55,18 @@ function assertDirector(authContext) {
 // Read-only least-privilege access for the future staff/student portal.
 // Firestore rules must enforce the same filters; this method never falls back
 // to an unfiltered collection read.
-const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "fees"]);
+const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments"]);
 function scopedConstraints(name, profile) {
   const role = profile.role;
   if (role === "director" || role === "principal") return [];
   if (!STAFF_READ_COLLECTIONS.has(name)) throw new Error("This role cannot read that school module.");
   if (role === "student") {
-    if (!["attendance", "exams", "homework", "assessments", "fees"].includes(name) || !profile.admissionNo) {
+    if (!["attendance", "exams", "homework", "assessments", "charges", "payments"].includes(name) || !profile.admissionNo) {
       throw new Error("Student account is missing its admission number.");
+    }
+    if (name === "homework") {
+      if (!profile.className) throw new Error("Student account is missing its class. Contact the Director.");
+      return [where("className", "==", String(profile.className))];
     }
     return [where("admissionNo", "==", String(profile.admissionNo))];
   }
@@ -73,6 +77,10 @@ function scopedConstraints(name, profile) {
     const classes = Array.isArray(profile.assignedClasses) ? profile.assignedClasses.filter(Boolean) : [];
     if (!classes.length || classes.length > 30) throw new Error("Teacher account needs 1–30 assigned classes.");
     return [where("className", "in", classes)];
+  }
+  if (role === "principal") {
+    if (!["students", "attendance", "exams", "homework", "assessments", "charges", "payments"].includes(name)) throw new Error("This role cannot read that school module.");
+    return [];
   }
   if (role === "vice_principal") {
     if (!["attendance", "exams", "homework", "assessments"].includes(name)) throw new Error("Vice Principals can read academic and attendance modules only.");
