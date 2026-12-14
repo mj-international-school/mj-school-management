@@ -45,7 +45,7 @@ if (!root || !appRoot) {
     document.getElementById("mj-login-form").addEventListener("submit", async event => {
       event.preventDefault();
       const form = event.currentTarget;
-      const loginField = form.elements.namedItem("mj-email");
+      const loginField = form.querySelector("#mj-email");
       const passwordField = form.elements.namedItem("mj-password");
       const status = form.querySelector("#mj-auth-message");
       if (!loginField || !passwordField || !status) {
