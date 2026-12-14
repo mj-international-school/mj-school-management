@@ -10,7 +10,7 @@ const ALLOWED_COLLECTIONS = new Set([
   "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
   "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests", "otherStaff", "schoolHolidays", "studentClosures",
   "exams", "homework", "assessments", "miscBills", "uniformPrices",
-  "bookPrices", "otherChargeDefs", "payrollRecords", "schoolSettings"
+  "bookPrices", "otherChargeDefs", "payrollRecords", "otherStaffAttendance", "schoolSettings"
 ]);
 
 function assertCollection(name) {
@@ -81,7 +81,7 @@ function scopedConstraints(name, profile) {
     return [where("className", "in", classes)];
   }
   if (role === "principal") {
-    if (!["students", "attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures"].includes(name)) throw new Error("This role cannot read that school module.");
+    if (!["students", "attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "otherStaff", "otherStaffAttendance"].includes(name)) throw new Error("This role cannot read that school module.");
     return [];
   }
   if (role === "vice_principal") {
@@ -137,6 +137,23 @@ export function createSchoolDataStore(db, authContext) {
       await setDoc(doc(recordsCollection(db, name), recordId), {
         ...withAccessMetadata(data),
         _migrationUpdatedAt: serverTimestamp()
+      }, { merge: true });
+      return recordId;
+    },
+
+    async putPrincipalStaffAttendance(id, data) {
+      assertActiveProfile(authContext);
+      if (authContext.profile.role !== "principal") throw new Error("Only the Principal can mark non-teaching staff attendance.");
+      if (!data || data.staffId !== id || data.employeeRole !== "other_staff" ||
+          !["Driver","Office Staff","Support Staff","Sweeper","Security","Other"].includes(data.category) ||
+          !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date) ||
+          !["Present","Absent","Late","Leave"].includes(data.status)) {
+        throw new Error("Invalid non-teaching staff attendance record.");
+      }
+      const recordId = safeId(id + "-" + data.date);
+      await setDoc(doc(recordsCollection(db, "otherStaffAttendance"), recordId), {
+        ...data, markedBy: authContext.user.uid, markedByRole: "principal",
+        markedAt: new Date().toISOString(), _migrationUpdatedAt: serverTimestamp()
       }, { merge: true });
       return recordId;
     },
