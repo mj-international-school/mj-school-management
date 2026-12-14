@@ -158,6 +158,14 @@ service cloud.firestore {
       return student() && profile().admissionNo is string &&
         resource.data.admissionNo == profile().admissionNo;
     }
+    function studentCanReadHomework() {
+      return student() && profile().className is string &&
+        resource.data.className == profile().className;
+    }
+    function studentCanReadOwnFinance(collectionName) {
+      return student() && collectionName in ['charges', 'payments'] &&
+        profile().admissionNo is string && resource.data.admissionNo == profile().admissionNo;
+    }
     function studentOwnsNewRecord() {
       return student() && profile().admissionNo is string &&
         request.resource.data.admissionNo == profile().admissionNo;
@@ -166,7 +174,9 @@ service cloud.firestore {
       allow get, list: if director() || principal() ||
         (vicePrincipal() && academicCollection(collectionName)) ||
         teacherCanReadRecord(collectionName) ||
-        (studentReadableCollection(collectionName) && studentOwnsRecord());
+        (studentReadableCollection(collectionName) && studentOwnsRecord()) ||
+        (collectionName == 'homework' && studentCanReadHomework()) ||
+        studentCanReadOwnFinance(collectionName);
       allow create: if director() || principal() ||
         (vicePrincipal() && collectionName == 'attendance') ||
         teacherCanWriteRecord(collectionName);
