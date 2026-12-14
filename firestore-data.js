@@ -1,6 +1,6 @@
 import {
   collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp,
-  writeBatch, updateDoc, deleteField
+  writeBatch, updateDoc, deleteField, query, where
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Canonical school records live at:
@@ -39,11 +39,43 @@ function withAccessMetadata(data) {
   return out;
 }
 
-function assertDirector(authContext) {
+function assertActiveProfile(authContext) {
   if (!authContext?.user || authContext.profile?.active !== true ||
-      authContext.profile?.role !== "director") {
-    throw new Error("Only an active Director can use the initial migration tools.");
+      !["director", "principal", "vice_principal", "teacher", "student"].includes(authContext.profile?.role)) {
+    throw new Error("An active school account is required.");
   }
+}
+function assertDirector(authContext) {
+  assertActiveProfile(authContext);
+  if (authContext.profile.role !== "director") {
+    throw new Error("Only the Director can use full school data management.");
+  }
+}
+
+// Read-only least-privilege access for the future staff/student portal.
+// Firestore rules must enforce the same filters; this method never falls back
+// to an unfiltered collection read.
+const STAFF_READ_COLLECTIONS = new Set(["students", "attendance", "exams", "homework", "assessments", "fees"]);
+function scopedConstraints(name, profile) {
+  const role = profile.role;
+  if (role === "director" || role === "principal") return [];
+  if (!STAFF_READ_COLLECTIONS.has(name)) throw new Error("This role cannot read that school module.");
+  if (role === "student") {
+    if (!["students", "attendance", "exams", "homework", "assessments", "fees"].includes(name) || !profile.admissionNo) {
+      throw new Error("Student account is missing its admission number.");
+    }
+    return [where("admissionNo", "==", String(profile.admissionNo))];
+  }
+  if (role === "teacher") {
+    if (!["attendance", "exams", "homework", "assessments", "students"].includes(name)) {
+      throw new Error("Teachers cannot read this school module.");
+    }
+    const classes = Array.isArray(profile.assignedClasses) ? profile.assignedClasses.filter(Boolean) : [];
+    if (!classes.length || classes.length > 30) throw new Error("Teacher account needs 1–30 assigned classes.");
+    return [where("className", "in", classes)];
+  }
+  if (role === "vice_principal") return [];
+  throw new Error("This role has no scoped read access.");
 }
 
 export function createSchoolDataStore(db, authContext) {
