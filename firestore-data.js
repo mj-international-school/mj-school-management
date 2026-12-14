@@ -8,7 +8,7 @@ import {
 // Keep the older top-level collections untouched.
 const ALLOWED_COLLECTIONS = new Set([
   "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
-  "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests",
+  "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests", "otherStaff",
   "exams", "homework", "assessments", "miscBills", "uniformPrices",
   "bookPrices", "otherChargeDefs", "schoolSettings"
 ]);
