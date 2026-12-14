@@ -10,7 +10,7 @@ const ALLOWED_COLLECTIONS = new Set([
   "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
   "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests", "otherStaff", "schoolHolidays", "studentClosures",
   "exams", "homework", "assessments", "miscBills", "uniformPrices",
-  "bookPrices", "otherChargeDefs", "schoolSettings"
+  "bookPrices", "otherChargeDefs", "payrollRecords", "schoolSettings"
 ]);
 
 function assertCollection(name) {
