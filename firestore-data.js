@@ -74,7 +74,10 @@ function scopedConstraints(name, profile) {
     if (!classes.length || classes.length > 30) throw new Error("Teacher account needs 1–30 assigned classes.");
     return [where("className", "in", classes)];
   }
-  if (role === "vice_principal") {\n    if (!["attendance", "exams", "homework", "assessments"].includes(name)) throw new Error("Vice Principals can read academic and attendance modules only.");\n    return [];\n  }
+  if (role === "vice_principal") {
+    if (!["attendance", "exams", "homework", "assessments"].includes(name)) throw new Error("Vice Principals can read academic and attendance modules only.");
+    return [];
+  }
   throw new Error("This role has no scoped read access.");
 }
 
@@ -106,7 +109,7 @@ export function createSchoolDataStore(db, authContext) {
       return rows;
     },
 
-    async put(name, id, data) {
+    async put(name, id, data) {\n      assertDirector(authContext);
       const recordId = safeId(id);
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new Error("Record data must be an object.");
@@ -118,13 +121,13 @@ export function createSchoolDataStore(db, authContext) {
       return recordId;
     },
 
-    async remove(name, id) {
+    async remove(name, id) {\n      assertDirector(authContext);
       await deleteDoc(doc(recordsCollection(db, name), safeId(id)));
     },
 
     // Copies one selected browser-storage collection into the canonical nested
     // records path. It never deletes the browser copy or the existing cloud data.
-    async importLocalCollection(name, localStorageKey, idField = "id") {
+    async importLocalCollection(name, localStorageKey, idField = "id") {\n      assertDirector(authContext);
       const target = recordsCollection(db, name);
       const raw = localStorage.getItem(localStorageKey);
       if (!raw) return { imported: 0, skipped: 0, reason: "No local data found." };
