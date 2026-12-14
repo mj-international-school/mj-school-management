@@ -10,7 +10,7 @@ const ALLOWED_COLLECTIONS = new Set([
   "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
   "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests", "otherStaff", "schoolHolidays", "studentClosures",
   "exams", "homework", "assessments", "miscBills", "uniformPrices",
-  "bookPrices", "otherChargeDefs", "payrollRecords", "otherStaffAttendance", "schoolSettings"
+  "bookPrices", "otherChargeDefs", "payrollRecords", "otherStaffAttendance", "teacherAttendanceRequests", "adminAttendance", "schoolSettings"
 ]);
 
 function assertCollection(name) {
@@ -55,7 +55,7 @@ function assertDirector(authContext) {
 // Read-only least-privilege access for the future staff/student portal.
 // Firestore rules must enforce the same filters; this method never falls back
 // to an unfiltered collection read.
-const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures"]);
+const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendanceRequests", "adminAttendance"]);
 function scopedConstraints(name, profile) {
   const role = profile.role;
   if (role === "director" || role === "principal") return [];
@@ -81,11 +81,11 @@ function scopedConstraints(name, profile) {
     return [where("className", "in", classes)];
   }
   if (role === "principal") {
-    if (!["students", "attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "otherStaff", "otherStaffAttendance"].includes(name)) throw new Error("This role cannot read that school module.");
+    if (!["students", "attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "otherStaff", "otherStaffAttendance", "teachers", "teacherAttendanceRequests", "adminAttendance"].includes(name)) throw new Error("This role cannot read that school module.");
     return [];
   }
   if (role === "vice_principal") {
-    if (!["attendance", "exams", "homework", "assessments", "studentClosures"].includes(name)) throw new Error("Vice Principals can read academic and attendance modules only.");
+    if (!["attendance", "exams", "homework", "assessments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendanceRequests", "adminAttendance"].includes(name)) throw new Error("Vice Principals cannot read this module.");
     return [];
   }
   throw new Error("This role has no scoped read access.");
@@ -141,21 +141,33 @@ export function createSchoolDataStore(db, authContext) {
       return recordId;
     },
 
-    async putPrincipalStaffAttendance(id, data) {
-      assertActiveProfile(authContext);
-      if (authContext.profile.role !== "principal") throw new Error("Only the Principal can mark non-teaching staff attendance.");
-      if (!data || data.staffId !== id || data.employeeRole !== "other_staff" ||
-          !["Driver","Office Staff","Support Staff","Sweeper","Security","Other"].includes(data.category) ||
-          !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date) ||
-          !["Present","Absent","Late","Leave"].includes(data.status)) {
-        throw new Error("Invalid non-teaching staff attendance record.");
-      }
-      const recordId = safeId(id + "-" + data.date);
-      await setDoc(doc(recordsCollection(db, "otherStaffAttendance"), recordId), {
-        ...data, markedBy: authContext.user.uid, markedByRole: "principal",
-        markedAt: new Date().toISOString(), _migrationUpdatedAt: serverTimestamp()
-      }, { merge: true });
-      return recordId;
+    async putPrincipalStaffAttendance(id,data){
+      assertActiveProfile(authContext);const role=authContext.profile.role;
+      if(!["principal","vice_principal"].includes(role))throw new Error("Only Principal or Vice Principal can mark non-teaching staff attendance.");
+      if(!data||data.staffId!==id||data.employeeRole!=="other_staff"||!["Driver","Office Staff","Support Staff","Sweeper","Security","Other"].includes(data.category)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)||!["Present","Absent","Late","Leave"].includes(data.status))throw new Error("Invalid non-teaching staff attendance record.");
+      const recordId=safeId(id+"-"+data.date);await setDoc(doc(recordsCollection(db,"otherStaffAttendance"),recordId),{...data,markedBy:authContext.user.uid,markedByRole:role,markedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()},{merge:true});return recordId;
+    },
+    async putAdminSelfAttendance(data){
+      assertActiveProfile(authContext);const role=authContext.profile.role;
+      if(!["principal","vice_principal"].includes(role)||!data||!/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)||!["Present","Absent","Late","Leave"].includes(data.status)||(!data.inTime&&!data.outTime))throw new Error("Invalid administrator attendance.");
+      const id=safeId(role.toUpperCase()+"-"+authContext.user.uid+"-"+data.date);
+      await setDoc(doc(recordsCollection(db,"adminAttendance"),id),{...data,employeeUid:authContext.user.uid,employeeRole:role,markedBy:authContext.user.uid,markedByRole:role,markedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()},{merge:true});return id;
+    },
+    async putTeacherAttendanceRequest(data){
+      assertActiveProfile(authContext);const role=authContext.profile.role;
+      if(!["principal","vice_principal"].includes(role)||!data||typeof data.teacherId!=="string"||!data.teacherId||!/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)||!["Present","Absent","Late","Leave"].includes(data.status)||typeof data.reason!=="string"||data.reason.trim().length<5||(!data.inTime&&!data.outTime))throw new Error("Teacher attendance requires a reason and attendance time.");
+      const id=safeId(data.teacherId+"-"+data.date+"-"+Date.now());await setDoc(doc(recordsCollection(db,"teacherAttendanceRequests"),id),{...data,id,status:"Pending",submittedBy:authContext.user.uid,submittedByRole:role,submittedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()});return id;
+    },
+    async listTeacherAttendanceRequests(){
+      assertActiveProfile(authContext);if(authContext.profile.role!=="director")throw new Error("Only Director can review teacher attendance.");
+      const snap=await getDocs(recordsCollection(db,"teacherAttendanceRequests"));return snap.docs.map(x=>({...x.data(),id:x.id}));
+    },
+    async reviewTeacherAttendanceRequest(id,decision,rejectionReason=""){
+      assertActiveProfile(authContext);if(authContext.profile.role!=="director"||!["Approved","Rejected"].includes(decision))throw new Error("Only Director can approve or reject teacher attendance.");
+      const ref=doc(recordsCollection(db,"teacherAttendanceRequests"),safeId(id)),snap=await getDocs(recordsCollection(db,"teacherAttendanceRequests")),req=snap.docs.find(x=>x.id===id)?.data();
+      if(!req||req.status!=="Pending")throw new Error("Request is no longer pending.");if(decision==="Rejected"&&!String(rejectionReason).trim())throw new Error("Enter rejection reason.");
+      await setDoc(ref,{status:decision,reviewedBy:authContext.user.uid,reviewedAt:new Date().toISOString(),rejectionReason:String(rejectionReason||"")},{merge:true});
+      if(decision==="Approved")await setDoc(doc(recordsCollection(db,"teacherAttendance"),safeId(req.teacherId+"-"+req.date)),{teacherId:req.teacherId,date:req.date,status:req.status,inTime:req.inTime||"",outTime:req.outTime||"",enteredBy:req.submittedBy,enteredByRole:req.submittedByRole,entryReason:req.reason,directorApproved:true,approvedBy:authContext.user.uid,approvedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()},{merge:true});return true;
     },
 
     async remove(name, id) {
