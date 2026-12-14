@@ -55,7 +55,7 @@ function assertDirector(authContext) {
 // Read-only least-privilege access for the future staff/student portal.
 // Firestore rules must enforce the same filters; this method never falls back
 // to an unfiltered collection read.
-const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendanceRequests", "adminAttendance"]);
+const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendanceRequests", "adminAttendance", "schoolHolidays"]);
 function scopedConstraints(name, profile) {
   const role = profile.role;
   if (role === "director" || role === "principal") return [];
@@ -72,7 +72,7 @@ function scopedConstraints(name, profile) {
     return [where("admissionNo", "==", String(profile.admissionNo))];
   }
   if (role === "teacher") {
-    if (name === "studentClosures") return [];
+    if (name === "studentClosures" || name === "schoolHolidays") return [];
     if (!["attendance", "exams", "homework", "assessments"].includes(name)) {
       throw new Error("Teachers cannot read this school module.");
     }
