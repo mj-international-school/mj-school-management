@@ -13,6 +13,7 @@ const COLLECTIONS = [
   "uniformPrices", "bookPrices", "miscBills", "discounts"
 ];
 const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const withTimeout = (promise, label, ms = 25000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out. Check your internet connection and Firebase status.")), ms))]);
 
 if (appRoot) appRoot.hidden = true;
 if (!root || !appRoot) {
@@ -46,7 +47,7 @@ if (!root || !appRoot) {
       const login = document.getElementById("mj-email").value.trim();
       const email = login.includes("@") ? login : login + "@students.mj-school.local";
       status.textContent = "Signing in…";
-      try { await signInWithEmailAndPassword(auth, email, document.getElementById("mj-password").value); }
+      try { await withTimeout(signInWithEmailAndPassword(auth, email, document.getElementById("mj-password").value), "Sign-in", 30000); status.textContent = "Account verified. Loading school records…"; }
       catch (error) { status.textContent = error.code === "auth/invalid-credential" ? "Login ID or password is incorrect." : "Sign-in failed: " + error.message; }
     });
     document.getElementById("mj-forgot-password").addEventListener("click", async () => {
@@ -60,15 +61,15 @@ if (!root || !appRoot) {
 
   async function bootstrapDirector(user) {
     const userRef = doc(db, "users", user.uid);
-    let profileSnap = await getDoc(userRef);
+    let profileSnap = await withTimeout(getDoc(userRef), "Director profile check");
     if (user.uid === DIRECTOR_UID &&
         (!profileSnap.exists() || profileSnap.data().active !== true || profileSnap.data().role !== "director")) {
-      await setDoc(userRef, {
+      await withTimeout(setDoc(userRef, {
         displayName: "School Director", role: "director", active: true,
         assignedClasses: [], assignedSubjects: [],
         createdAt: profileSnap.exists() && profileSnap.data().createdAt ? profileSnap.data().createdAt : serverTimestamp()
-      }, { merge: true });
-      profileSnap = await getDoc(userRef);
+      }, { merge: true }), "Director profile setup");
+      profileSnap = await withTimeout(getDoc(userRef), "Director profile reload");
     }
     if (!profileSnap.exists() || profileSnap.data().active !== true || profileSnap.data().role !== "director") {
       throw new Error("This account is not an active Director account. School staff access will be enabled after role permissions are completed.");
@@ -81,17 +82,21 @@ if (!root || !appRoot) {
 
     // Import existing browser records only when the matching cloud collection is empty.
     for (const name of COLLECTIONS) {
-      const cloudRows = await store.list(name);
+      const liveStatus = document.getElementById("mj-auth-message");
+      if (liveStatus) liveStatus.textContent = "Checking cloud records: " + name + "…";
+      const cloudRows = await withTimeout(store.list(name), "Reading " + name);
       const localRaw = localStorage.getItem(name);
       if (cloudRows.length === 0 && localRaw) {
-        const result = await store.importLocalCollection(name, name);
+        const result = await withTimeout(store.importLocalCollection(name, name), "Importing " + name);
         if (result.imported) console.info("Imported", result.imported, "records into", name);
       }
     }
 
     // Load the cloud copy before the school application becomes visible.
     for (const name of COLLECTIONS) {
-      const rows = await store.list(name);
+      const liveStatus = document.getElementById("mj-auth-message");
+      if (liveStatus) liveStatus.textContent = "Loading school records: " + name + "…";
+      const rows = await withTimeout(store.list(name), "Loading " + name);
       localStorage.setItem(name, JSON.stringify(rows));
     }
     let cloudSettings = await store.list("schoolSettings");
@@ -148,6 +153,8 @@ if (!root || !appRoot) {
       return;
     }
     try {
+      const liveStatus = document.getElementById("mj-auth-message");
+      if (liveStatus) liveStatus.textContent = "Signed in. Verifying Director access…";
       await bootstrapDirector(user);
     } catch (error) {
       appRoot.hidden = true;
