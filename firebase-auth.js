@@ -94,10 +94,21 @@ if (!root || !appRoot) {
       const rows = await store.list(name);
       localStorage.setItem(name, JSON.stringify(rows));
     }
+    let cloudSettings = await store.list("schoolSettings");
     for (const key of ["classFees", "numberCounters"]) {
-      const rows = await store.list("schoolSettings");
-      const setting = rows.find(row => row.id === "legacy_" + key);
-      if (setting && setting.value && typeof setting.value === "object") localStorage.setItem(key, JSON.stringify(setting.value));
+      const setting = cloudSettings.find(row => row.id === "legacy_" + key);
+      if (setting && setting.value && typeof setting.value === "object") {
+        localStorage.setItem(key, JSON.stringify(setting.value));
+      } else {
+        const localValue = localStorage.getItem(key);
+        if (localValue) {
+          let parsed;
+          try { parsed = JSON.parse(localValue); } catch { parsed = null; }
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            await store.put("schoolSettings", "legacy_" + key, { value: parsed, updatedAt: new Date().toISOString() });
+          }
+        }
+      }
     }
 
     // The existing application uses synchronous browser reads. Keep its local cache
