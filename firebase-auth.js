@@ -9,7 +9,7 @@ const appRoot = document.getElementById("mj-school-app");
 const DIRECTOR_UID = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
 const COLLECTIONS = [
   "students", "charges", "payments", "attendance", "exams", "ledgerPayments",
-  "teachers", "teacherAttendance", "teacherLeaves", "otherStaff", "schoolHolidays", "otherChargeDefs",
+  "teachers", "teacherAttendance", "teacherLeaves", "otherStaff", "schoolHolidays", "studentClosures", "otherChargeDefs",
   "uniformPrices", "bookPrices", "miscBills", "discounts", "homework"
 ];
 const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -80,10 +80,10 @@ if (!root || !appRoot) {
 
   const ROLE_LABELS = { director:"Director", principal:"Principal", vice_principal:"Vice Principal", teacher:"Teacher", student:"Student" };
   const ROLE_COLLECTIONS = {
-    principal:["students","attendance","exams","homework","assessments","charges","payments"],
-    vice_principal:["attendance","exams","homework","assessments"],
-    teacher:["attendance","exams","homework","assessments"],
-    student:["attendance","exams","homework","assessments","charges","payments"]
+    principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures"],
+    vice_principal:["attendance","exams","homework","assessments","studentClosures"],
+    teacher:["attendance","exams","homework","assessments","studentClosures"],
+    student:["attendance","exams","homework","assessments","charges","payments","studentClosures"]
   };
   const loginEmail = value => String(value || "").trim().toLowerCase().replace(/\\s+/g,"") + "@students.mj-school.local";
 
@@ -97,7 +97,7 @@ if (!root || !appRoot) {
         <h2>M.J. International School</h2>
         <p><b>${esc(profile.displayName || ROLE_LABELS[role] || "School User")}</b> · ${esc(ROLE_LABELS[role] || role)}</p>
         <p class="muted">Signed in securely. Your access is limited by your assigned role.</p>
-        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments"})[n] || n)}</button>`).join("")}</div>
+        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices"})[n] || n)}</button>`).join("")}</div>
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
@@ -108,7 +108,7 @@ if (!root || !appRoot) {
       try {
         const rows = await withTimeout(store.listScoped(name), "Loading " + name);
         const fields = role === "student"
-          ? ["date","month","className","subject","title","details","status","marks","total","amount","paid","balance","dueDate","category","description","invoiceNo","mode"]
+          ? ["date","month","className","subject","title","details","status","marks","total","amount","paid","balance","dueDate","category","description","invoiceNo","mode","reason","reopenDate"]
           : ["date","admissionNo","studentName","name","className","section","subject","title","details","status","marks","total","amount","paid","balance","dueDate"];
         const filtered = rows.map(row => Object.fromEntries(fields.filter(k=>row[k]!==undefined && row[k]!==null && typeof row[k]!=="object").map(k=>[k,row[k]])));
         if (!filtered.length) { target.innerHTML = "<p>No records available in this module yet.</p>"; return; }
