@@ -1,6 +1,6 @@
 import {
   collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp,
-  writeBatch
+  writeBatch, updateDoc, deleteField
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Canonical school records live at:
@@ -38,7 +38,26 @@ export function createSchoolDataStore(db, authContext) {
   return {
     async list(name) {
       const snap = await getDocs(recordsCollection(db, name));
-      return snap.docs.map(item => ({ ...item.data(), id: item.id }));
+      const rows = snap.docs.map(item => ({ ...item.data(), id: item.id }));
+      // Repair previously uploaded attendance records too: Firestore rejects
+      // oversized string fields on later writes even if the local copy is cleaned.
+      if (name === "teacherAttendance") {
+        await Promise.all(snap.docs.map(async item => {
+          const data = item.data();
+          const patch = {};
+          for (const field of ["inPhoto", "outPhoto"]) {
+            if (typeof data[field] === "string" && data[field].length > 260000) {
+              patch[field] = deleteField();
+            }
+          }
+          if (Object.keys(patch).length) {
+            await updateDoc(doc(recordsCollection(db, name), item.id), patch);
+            const row = rows.find(value => value.id === item.id);
+            if (row) for (const field of Object.keys(patch)) delete row[field];
+          }
+        }));
+      }
+      return rows;
     },
 
     async put(name, id, data) {
