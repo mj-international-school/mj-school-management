@@ -55,26 +55,26 @@ function assertDirector(authContext) {
 // Read-only least-privilege access for the future staff/student portal.
 // Firestore rules must enforce the same filters; this method never falls back
 // to an unfiltered collection read.
-const STAFF_READ_COLLECTIONS = new Set(["students", "attendance", "exams", "homework", "assessments", "fees"]);
+const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "fees"]);
 function scopedConstraints(name, profile) {
   const role = profile.role;
   if (role === "director" || role === "principal") return [];
   if (!STAFF_READ_COLLECTIONS.has(name)) throw new Error("This role cannot read that school module.");
   if (role === "student") {
-    if (!["students", "attendance", "exams", "homework", "assessments", "fees"].includes(name) || !profile.admissionNo) {
+    if (!["attendance", "exams", "homework", "assessments", "fees"].includes(name) || !profile.admissionNo) {
       throw new Error("Student account is missing its admission number.");
     }
     return [where("admissionNo", "==", String(profile.admissionNo))];
   }
   if (role === "teacher") {
-    if (!["attendance", "exams", "homework", "assessments", "students"].includes(name)) {
+    if (!["attendance", "exams", "homework", "assessments"].includes(name)) {
       throw new Error("Teachers cannot read this school module.");
     }
     const classes = Array.isArray(profile.assignedClasses) ? profile.assignedClasses.filter(Boolean) : [];
     if (!classes.length || classes.length > 30) throw new Error("Teacher account needs 1–30 assigned classes.");
     return [where("className", "in", classes)];
   }
-  if (role === "vice_principal") return [];
+  if (role === "vice_principal") {\n    if (!["attendance", "exams", "homework", "assessments"].includes(name)) throw new Error("Vice Principals can read academic and attendance modules only.");\n    return [];\n  }
   throw new Error("This role has no scoped read access.");
 }
 
