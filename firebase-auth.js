@@ -161,25 +161,38 @@ if (!root || !appRoot) {
       }
     }
 
-    // The existing application uses synchronous browser reads. Keep its local cache
-    // current while every save is also written to the Director-only Firestore path.
-    window.mjCloudSave = async (key, value, isObject = false) => {
-      if (isObject) {
-        await store.put("schoolSettings", "legacy_" + key, { value, updatedAt: new Date().toISOString() });
-        return;
-      }
-      if (!COLLECTIONS.includes(key) || !Array.isArray(value)) return;
-      const existing = await store.list(key);
-      const nextIds = new Set(value.map((row, index) => String(row?.id ?? row?.admissionNo ?? row?.adm ?? key + "-" + index)));
-      const stale = existing.filter(row => !nextIds.has(String(row.id)));
-      for (const row of stale) await store.remove(key, row.id);
-      for (let i = 0; i < value.length; i++) {
-        const row = value[i];
-        if (!row || typeof row !== "object" || Array.isArray(row)) continue;
-        const id = String(row.id ?? row.admissionNo ?? row.adm ?? key + "-" + i);
-        await store.put(key, id, row);
-      }
-      if (status) status.textContent = "All changes saved to secure cloud storage.";
+    // Serialize writes per collection. The UI keeps a synchronous local cache,
+    // so multiple quick edits can otherwise start overlapping full-collection syncs.
+    // A later save waits for the earlier one and then writes the newest snapshot.
+    const cloudSaveQueues = new Map();
+    window.mjCloudSave = (key, value, isObject = false) => {
+      const queueKey = isObject ? "schoolSettings:" + key : key;
+      const previous = cloudSaveQueues.get(queueKey) || Promise.resolve();
+      const task = previous.catch(() => {}).then(async () => {
+        if (isObject) {
+          await store.put("schoolSettings", "legacy_" + key, { value, updatedAt: new Date().toISOString() });
+          if (status) status.textContent = "School settings saved to secure cloud storage.";
+          return;
+        }
+        if (!COLLECTIONS.includes(key) || !Array.isArray(value)) return;
+        const existing = await store.list(key);
+        const nextIds = new Set(value.map((row, index) => String(row?.id ?? row?.admissionNo ?? row?.adm ?? key + "-" + index)));
+        const stale = existing.filter(row => !nextIds.has(String(row.id)));
+        for (const row of stale) await store.remove(key, row.id);
+        for (let i = 0; i < value.length; i++) {
+          const row = value[i];
+          if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+          const id = String(row.id ?? row.admissionNo ?? row.adm ?? key + "-" + i);
+          await store.put(key, id, row);
+        }
+        if (status) status.textContent = "All changes saved to secure cloud storage.";
+      });
+      cloudSaveQueues.set(queueKey, task);
+      task.then(
+        () => { if (cloudSaveQueues.get(queueKey) === task) cloudSaveQueues.delete(queueKey); },
+        () => { if (cloudSaveQueues.get(queueKey) === task) cloudSaveQueues.delete(queueKey); }
+      );
+      return task;
     };
 
     window.mjSchoolAuth = { auth, db, user, profile };
