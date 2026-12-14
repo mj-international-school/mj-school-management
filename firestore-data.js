@@ -82,14 +82,23 @@ function scopedConstraints(name, profile) {
 }
 
 export function createSchoolDataStore(db, authContext) {
-  assertDirector(authContext);
+  assertActiveProfile(authContext);
 
   return {
+    // Scoped, read-only path for staff and student portals. No unfiltered fallback.
+    async listScoped(name) {
+      const constraints = scopedConstraints(name, authContext.profile);
+      const base = recordsCollection(db, name);
+      const scopedQuery = constraints.length ? query(base, ...constraints) : query(base);
+      const snap = await getDocs(scopedQuery);
+      return snap.docs.map(item => ({ ...item.data(), id: item.id }));
+    },
+
+    // Full collection access is intentionally Director-only.
     async list(name) {
+      assertDirector(authContext);
       const snap = await getDocs(recordsCollection(db, name));
       const rows = snap.docs.map(item => ({ ...item.data(), id: item.id }));
-      // Repair previously uploaded attendance records too: Firestore rejects
-      // oversized string fields on later writes even if the local copy is cleaned.
       if (name === "teacherAttendance") {
         await Promise.all(snap.docs.map(async item => {
           const data = item.data();
@@ -109,7 +118,8 @@ export function createSchoolDataStore(db, authContext) {
       return rows;
     },
 
-    async put(name, id, data) {\n      assertDirector(authContext);
+    async put(name, id, data) {
+      assertDirector(authContext);
       const recordId = safeId(id);
       if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw new Error("Record data must be an object.");
@@ -121,13 +131,13 @@ export function createSchoolDataStore(db, authContext) {
       return recordId;
     },
 
-    async remove(name, id) {\n      assertDirector(authContext);
+    async remove(name, id) {
+      assertDirector(authContext);
       await deleteDoc(doc(recordsCollection(db, name), safeId(id)));
     },
 
-    // Copies one selected browser-storage collection into the canonical nested
-    // records path. It never deletes the browser copy or the existing cloud data.
-    async importLocalCollection(name, localStorageKey, idField = "id") {\n      assertDirector(authContext);
+    async importLocalCollection(name, localStorageKey, idField = "id") {
+      assertDirector(authContext);
       const target = recordsCollection(db, name);
       const raw = localStorage.getItem(localStorageKey);
       if (!raw) return { imported: 0, skipped: 0, reason: "No local data found." };
