@@ -25,6 +25,20 @@ function recordsCollection(db, name) {
   assertCollection(name);
   return collection(db, "schoolData", name, "records");
 }
+// Keep the original app field names (cls/adm) intact while adding stable,
+// queryable access fields for the future least-privilege staff portal.
+// These fields are metadata only; Firestore rules remain Director-only until
+// every client query has been migrated to matching scoped queries.
+function withAccessMetadata(data) {
+  const out = { ...data };
+  const className = out.className ?? out.cls;
+  const admissionNo = out.admissionNo ?? out.adm;
+  if (typeof className === "string" && className.trim()) out.className = className.trim();
+  if (typeof admissionNo === "string" && admissionNo.trim()) out.admissionNo = admissionNo.trim();
+  if (typeof out.subject === "string") out.subject = out.subject.trim();
+  return out;
+}
+
 function assertDirector(authContext) {
   if (!authContext?.user || authContext.profile?.active !== true ||
       authContext.profile?.role !== "director") {
@@ -66,7 +80,7 @@ export function createSchoolDataStore(db, authContext) {
         throw new Error("Record data must be an object.");
       }
       await setDoc(doc(recordsCollection(db, name), recordId), {
-        ...data,
+        ...withAccessMetadata(data),
         _migrationUpdatedAt: serverTimestamp()
       }, { merge: true });
       return recordId;
@@ -92,7 +106,7 @@ export function createSchoolDataStore(db, authContext) {
         const rawId = row?.[idField] ?? row?.admissionNo ?? row?.adm ?? row?.id ?? (localStorageKey + "-" + i);
         const recordId = safeId(rawId);
         batch.set(doc(target, recordId), {
-          ...row,
+          ...withAccessMetadata(row),
           _legacyStorageKey: localStorageKey,
           _migrationUpdatedAt: serverTimestamp()
         }, { merge: true });
