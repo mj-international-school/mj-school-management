@@ -97,7 +97,7 @@ if (!root || !appRoot) {
         <h2>M.J. International School</h2>
         <p><b>${esc(profile.displayName || ROLE_LABELS[role] || "School User")}</b> · ${esc(ROLE_LABELS[role] || role)}</p>
         <p class="muted">Signed in securely. Your access is limited by your assigned role.</p>
-        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices"})[n] || n)}</button>`).join("")}</div>
+        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",otherStaffAttendance:"Non-teaching Staff Attendance"})[n] || n)}</button>`).join("")}</div>
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
@@ -106,6 +106,43 @@ if (!root || !appRoot) {
       const name = button.dataset.module;
       target.textContent = "Loading " + name + "…";
       try {
+        if (role === "principal" && name === "otherStaffAttendance") {
+          const [staff, attendance] = await Promise.all([
+            withTimeout(store.listScoped("otherStaff"), "Loading non-teaching staff"),
+            withTimeout(store.listScoped("otherStaffAttendance"), "Loading staff attendance")
+          ]);
+          const today = new Date().toLocaleDateString("en-CA");
+          const renderRows = date => {
+            const active = staff.filter(x => (x.status || "Active") === "Active");
+            const records = new Map(attendance.filter(x => x.date === date).map(x => [x.staffId, x]));
+            target.innerHTML = "<h3>Non-teaching Staff Attendance</h3><p>Principal can mark attendance only for active non-teaching staff. Director, Principal and teachers are excluded.</p><label>Attendance date</label><input id='principal-staff-date' type='date' value='"+esc(date)+"'><div class='tablewrap'><table><thead><tr><th>Employee</th><th>Category</th><th>Status</th></tr></thead><tbody>"+active.map(x => {
+              const old = records.get(x.id);
+              const status = old?.status || "Present";
+              return "<tr><td>"+esc(x.name)+"</td><td>"+esc(x.category)+"</td><td><select data-staff-attendance='"+esc(x.id)+"'>"+["Present","Absent","Late","Leave"].map(v=>"<option "+(v===status?"selected":"")+">"+v+"</option>").join("")+"</select></td></tr>";
+            }).join("")+"</tbody></table></div><button class='action' id='save-principal-staff-attendance' type='button'>Save Attendance</button><p id='principal-staff-attendance-status' role='status'></p>";
+            target.querySelector("#principal-staff-date").addEventListener("change", e => renderRows(e.target.value));
+            target.querySelector("#save-principal-staff-attendance").addEventListener("click", async () => {
+              const date = target.querySelector("#principal-staff-date").value;
+              const status = target.querySelector("#principal-staff-attendance-status");
+              if (!date) { status.textContent = "Select an attendance date."; return; }
+              status.textContent = "Saving attendance…";
+              try {
+                const selects = [...target.querySelectorAll("[data-staff-attendance]")];
+                for (const select of selects) {
+                  const person = active.find(x => x.id === select.dataset.staffAttendance);
+                  if (!person) continue;
+                  await store.putPrincipalStaffAttendance(person.id, {
+                    staffId: person.id, employeeName: person.name, category: person.category,
+                    employeeRole: "other_staff", date, status: select.value
+                  });
+                }
+                status.textContent = "Attendance saved for "+selects.length+" non-teaching staff member(s).";
+              } catch (error) { status.textContent = "Could not save attendance: "+error.message; }
+            });
+          };
+          renderRows(today);
+          return;
+        }
         const rows = await withTimeout(store.listScoped(name), "Loading " + name);
         const fields = role === "student"
           ? ["date","month","className","subject","title","details","status","marks","total","amount","paid","balance","dueDate","category","description","invoiceNo","mode","reason","reopenDate"]
