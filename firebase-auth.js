@@ -82,7 +82,7 @@ if (!root || !appRoot) {
   const ROLE_COLLECTIONS = {
     principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures","otherStaffAttendance","teacherAttendanceRequests","adminAttendance"],
     vice_principal:["attendance","exams","homework","assessments","studentClosures","otherStaffAttendance","teacherAttendanceRequests","adminAttendance"],
-    teacher:["attendance","exams","homework","assessments","studentClosures"],
+    teacher:["attendance","exams","homework","assessments","studentClosures","schoolHolidays"],
     student:["attendance","exams","homework","assessments","charges","payments","studentClosures"]
   };
   const loginEmail = value => String(value || "").trim().toLowerCase().replace(/\\s+/g,"") + "@students.mj-school.local";
@@ -97,7 +97,7 @@ if (!root || !appRoot) {
         <h2>M.J. International School</h2>
         <p><b>${esc(profile.displayName || ROLE_LABELS[role] || "School User")}</b> · ${esc(ROLE_LABELS[role] || role)}</p>
         <p class="muted">Signed in securely. Your access is limited by your assigned role.</p>
-        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",otherStaffAttendance:"Non-teaching Staff Attendance",teacherAttendanceRequests:"Teacher Attendance (On Behalf)",adminAttendance:"My Daily Attendance"})[n] || n)}</button>`).join("")}</div>
+        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",schoolHolidays:"Teacher Holiday Calendar",otherStaffAttendance:"Non-teaching Staff Attendance",teacherAttendanceRequests:"Teacher Attendance (On Behalf)",adminAttendance:"My Daily Attendance"})[n] || n)}</button>`).join("")}</div>
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
@@ -106,6 +106,20 @@ if (!root || !appRoot) {
       const name = button.dataset.module;
       target.textContent = "Loading " + name + "…";
       try {
+        if(role==="teacher"&&name==="schoolHolidays"){
+          const holidays=await withTimeout(store.listScoped("schoolHolidays"),"Loading teacher holidays");
+          const now=new Date(),monthInput=now.toLocaleDateString("en-CA").slice(0,7);
+          const draw=month=>{
+            if(!/^\\d{4}-\\d{2}$/.test(month))return;
+            const [yy,mm]=month.split("-").map(Number),first=new Date(yy,mm-1,1),days=new Date(yy,mm,0).getDate(),offset=(first.getDay()+6)%7;
+            const byDate=new Map(holidays.map(h=>[h.date,h]));
+            let cells="";
+            for(let i=0;i<offset;i++)cells+="<div class='calendar-day muted'></div>";
+            for(let day=1;day<=days;day++){const date=month+"-"+String(day).padStart(2,"0"),h=byDate.get(date),sunday=new Date(yy,mm-1,day).getDay()===0;cells+="<div class='calendar-day' style='min-height:76px;padding:6px;border:1px solid #dbe2ea;border-radius:7px;background:"+(h?"#fff0d9":sunday?"#f1f4f8":"#fff")+"'><b>"+day+"</b>"+(h?"<div style='font-size:12px;color:#9a5300'>"+esc(h.name)+"</div>":sunday?"<div style='font-size:11px;color:#667085'>Sunday</div>":"")+"</div>";}
+            target.innerHTML="<h3>Teacher Holiday Calendar</h3><p>Official school holidays and Sundays are shown here. The Director maintains the official holiday list.</p><label>Select month</label><input id='teacher-holiday-month' type='month' value='"+month+"'><div class='grid' style='grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px'>"+["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>"<b style='text-align:center'>"+x+"</b>").join("")+cells+"</div><h4>Holiday list</h4><div class='tablewrap'><table><thead><tr><th>Date</th><th>Holiday</th><th>Type</th></tr></thead><tbody>"+holidays.filter(h=>h.date&&h.date.startsWith(month)).sort((x,y)=>x.date.localeCompare(y.date)).map(h=>"<tr><td>"+esc(h.date)+"</td><td>"+esc(h.name)+"</td><td>"+esc(h.type||"Other")+"</td></tr>").join("")+"</tbody></table></div>";
+            target.querySelector("#teacher-holiday-month").addEventListener("change",e=>draw(e.target.value));
+          };draw(monthInput);return;
+        }
         if (["principal","vice_principal"].includes(role) && name === "otherStaffAttendance") {
           const [staff, attendance] = await Promise.all([
             withTimeout(store.listScoped("otherStaff"), "Loading non-teaching staff"),
