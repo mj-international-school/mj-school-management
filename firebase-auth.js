@@ -133,7 +133,7 @@ if (!root || !appRoot) {
     showRolePortal(user, profile, store);
   }
 
-  function addDirectorAccountPanel() {
+  function addDirectorAccountPanel(user) {
     if (document.getElementById("mj-account-admin")) return;
     const nav = appRoot.querySelector("nav");
     if (!nav) return;
@@ -370,7 +370,7 @@ if (!root || !appRoot) {
     root.hidden = true;
     if (status) status.textContent = "Connected · Cloud records loaded.";
     if (typeof window.refresh === "function") window.refresh();
-    addDirectorAccountPanel();
+    addDirectorAccountPanel(user);
     if (typeof window.renderTeacherModule === "function") window.renderTeacherModule();
   }
 
