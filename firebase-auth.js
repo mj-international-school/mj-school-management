@@ -31,7 +31,7 @@ if (!root || !appRoot) {
     root.innerHTML = `
       <section class="mj-auth-card">
         <h2>M.J. International School</h2>
-        <p>School Management System · Secure Director sign in</p>
+        <p>School Management System · Secure school sign in</p>
         <form id="mj-login-form">
           <label for="mj-email">Email / Login ID</label>
           <input id="mj-email" type="text" autocomplete="username" required>
@@ -65,7 +65,7 @@ if (!root || !appRoot) {
         if (currentStatus) currentStatus.textContent = error.code === "auth/invalid-credential"
           ? "Login ID or password is incorrect."
           : "Sign-in failed: " + (error?.message || String(error));
-        console.error("Director sign-in error:", error);
+        console.error("School sign-in error:", error);
       }
     });
     document.getElementById("mj-forgot-password").addEventListener("click", async () => {
