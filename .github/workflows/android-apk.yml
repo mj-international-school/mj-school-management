@@ -44,6 +44,78 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Add native Android printing bridge
+        run: |
+          mkdir -p android/app/src/main/java/com/mjinternational/school
+          cat > android/app/src/main/java/com/mjinternational/school/MainActivity.java <<'EOF'
+          package com.mjinternational.school;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(NativePrintPlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          EOF
+          cat > android/app/src/main/java/com/mjinternational/school/NativePrintPlugin.java <<'EOF'
+          package com.mjinternational.school;
+          import android.content.Context;
+          import android.print.PrintAttributes;
+          import android.print.PrintManager;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          import org.json.JSONObject;
+          @CapacitorPlugin(name = "NativePrint")
+          public class NativePrintPlugin extends Plugin {
+            private WebView printWebView;
+            @PluginMethod
+            public void print(PluginCall call) {
+              String content = call.getString("html", "");
+              if (content == null || content.trim().isEmpty()) {
+                call.reject("Nothing to print");
+                return;
+              }
+              getActivity().runOnUiThread(() -> {
+                try {
+                  printWebView = new WebView(getContext());
+                  printWebView.getSettings().setJavaScriptEnabled(false);
+                  printWebView.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView view, String url) {
+                      try {
+                        PrintManager manager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
+                        if (manager == null) {
+                          call.reject("Android print service is unavailable");
+                          return;
+                        }
+                        String jobName = "M.J. International School Report";
+                        manager.print(jobName, view.createPrintDocumentAdapter(jobName),
+                          new PrintAttributes.Builder()
+                            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                            .setResolution(new PrintAttributes.Resolution("school_print", "School Printer", 300, 300))
+                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                            .build());
+                        call.resolve();
+                      } catch (Exception e) {
+                        call.reject("Could not start printing: " + e.getMessage(), e);
+                      }
+                    }
+                  });
+                  String page = "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><style>body{font-family:Arial,sans-serif;color:#222;font-size:12px} .invoice{width:100%;max-width:100%;margin:0;padding:12px;box-sizing:border-box}h2,h3{text-align:center}table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #bbb;padding:6px;text-align:left;vertical-align:top}img{max-width:100%;height:auto} .no-print{display:none!important}</style></head><body>" + content + "</body></html>";
+                  printWebView.loadDataWithBaseURL(null, page, "text/html", "UTF-8", null);
+                } catch (Exception e) {
+                  call.reject("Could not prepare print document: " + e.getMessage(), e);
+                }
+              });
+            }
+          }
+          EOF
       - name: Sync Capacitor
         run: npx cap sync android
 
