@@ -8,9 +8,12 @@ const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
 const DIRECTOR_UID = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
 const COLLECTIONS = [
-  "students", "charges", "payments", "attendance", "exams", "ledgerPayments",
-  "teachers", "teacherAttendance", "teacherLeaves", "otherStaff", "schoolHolidays", "studentClosures", "payrollRecords", "otherChargeDefs",
-  "uniformPrices", "bookPrices", "miscBills", "discounts", "homework"
+  "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
+  "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves",
+  "leaveRequests", "otherStaff", "schoolHolidays", "studentClosures", "exams",
+  "homework", "assessments", "miscBills", "uniformPrices", "bookPrices",
+  "otherChargeDefs", "payrollRecords", "otherStaffAttendance",
+  "teacherAttendanceRequests", "adminAttendance", "schoolSettings"
 ];
 const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const withTimeout = (promise, label, ms = 25000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out. Check your internet connection and Firebase status.")), ms))]);
