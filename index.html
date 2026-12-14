@@ -358,7 +358,20 @@ document.getElementById('uniformForm').onsubmit=e=>{e.preventDefault();let a=get
 document.getElementById('bookForm').onsubmit=e=>{e.preventDefault();let a=getData('bookPrices'),cls=document.getElementById('bookClass').value,item=document.getElementById('bookItem').value;a=a.filter(x=>!(x.cls===cls&&x.item===item));a.push({id:'BOK-'+Date.now(),cls,item,price:Number(document.getElementById('bookPrice').value)});saveData('bookPrices',a);renderExtended();};
 document.getElementById('otherBillForm').onsubmit=e=>{e.preventDefault();let [kind,id]=document.getElementById('billItem').value.split(':'),item=(kind==='other'?getData('otherChargeDefs'):kind==='uniform'?getData('uniformPrices'):getData('bookPrices')).find(x=>x.id===id);if(!item){alert('Please add a charge or catalogue item first.');return;}let qty=Number(document.getElementById('billQty').value),amount=Number(item.amount??item.price)*qty,adm=document.getElementById('billStudent').value,bill={id:'BILL-'+Date.now(),no:nextNumber('BILL'),adm,date:document.getElementById('billDate').value,description:item.item||item.item,qty,amount};let a=getData('miscBills');a.push(bill);saveData('miscBills',a);printGenericBill(bill);};
 function printGenericBill(b){let s=getData('students').find(x=>x.adm===b.adm)||{};printHtml(`<div class="invoice"><h2 style="text-align:center">M.J. INTERNATIONAL SCHOOL</h2><p style="text-align:center">Mela Road, Lohia Nagar, Sitamarhi, Bihar</p><hr><h3>FEE / OTHER CHARGES BILL</h3><p>Bill No.: ${esc(b.no)} | Date: ${esc(b.date)}</p><p>Student: ${esc(s.name)} | Admission No.: ${esc(b.adm)} | Class: ${esc(s.cls)}</p><table><tr><th>Description</th><th>Qty</th><th>Amount</th></tr><tr><td>${esc(b.description)}</td><td>${b.qty}</td><td>${money(b.amount)}</td></tr></table><h3 class="right">Total: ${money(b.amount)}</h3><p>Authorized Signatory</p></div>`);}
-function printHtml(html){let el=document.getElementById('printArea');el.innerHTML=html;el.classList.remove('hidden');window.print();el.classList.add('hidden');}
+function printHtml(html){
+  const capacitor=window.Capacitor;
+  const nativePrint=capacitor?.Plugins?.NativePrint;
+  if(capacitor?.isNativePlatform?.()){
+    if(!nativePrint?.print){alert('Android print service is unavailable. Please install the updated school APK.');return;}
+    nativePrint.print({html:String(html)}).catch(error=>alert('Unable to open Android print dialog: '+(error?.message||error)));
+    return;
+  }
+  const el=document.getElementById('printArea');
+  el.innerHTML=html;
+  el.classList.remove('hidden');
+  window.print();
+  el.classList.add('hidden');
+}
 function printIDCard(adm){let s=getData('students').find(x=>x.adm===adm);if(!s)return;printHtml(`<div class="invoice" style="width:340px;border:2px solid #173b69;border-radius:12px;text-align:center"><h3>M.J. INTERNATIONAL SCHOOL</h3><p>Mela Road, Sitamarhi</p>${s.studentPhoto?`<img src="${s.studentPhoto}" style="width:90px;height:100px;object-fit:cover">`:''}<h3>${esc(s.name)}</h3><p>Adm. No.: ${esc(s.adm)}</p><p>Class: ${esc(s.cls)} ${esc(s.section||'')}</p><p>DOB: ${esc(s.dob||'')} | Blood: ${esc(s.bloodGroup||'')}</p><p>Phone: ${esc(s.phone||'')}</p></div>`);}
 function printIDCardSelected(){let a=document.getElementById('miscStudent').value;if(a)printIDCard(a);}
 function printAdmissionForm(){let s=getData('students').find(x=>x.adm===document.getElementById('miscStudent').value);if(!s)return;printHtml(`<div class="invoice"><h2 style="text-align:center">M.J. INTERNATIONAL SCHOOL</h2><h3 style="text-align:center">ADMISSION FORM</h3><p>Admission No.: ${esc(s.adm)} | Date: ${esc(s.admissionDate||'')}</p>${s.studentPhoto?`<img src="${s.studentPhoto}" style="width:90px;float:right">`:''}<p>Name: ${esc(s.name)} | Gender: ${esc(s.gender||'')}</p><p>Father: ${esc(s.fatherName||'')} | Mother: ${esc(s.motherName||'')}</p><p>DOB: ${esc(s.dob||'')} | Class: ${esc(s.cls)} | Section: ${esc(s.section||'')}</p><p>Address: ${esc(s.address||'')}</p><p>Phone: ${esc(s.phone||'')} | WhatsApp: ${esc(s.whatsapp||'')}</p><p>Blood Group: ${esc(s.bloodGroup||'')} | Transport: ${esc(s.transport||'')}</p><br><p>Parent Signature: ____________________</p><p>Office Signature: ____________________</p></div>`);}
