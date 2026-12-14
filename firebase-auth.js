@@ -439,6 +439,52 @@ if (!root || !appRoot) {
 
     const signOutButton = document.getElementById("mj-signout");
     if (signOutButton) signOutButton.onclick = () => signOut(auth);
+    window.mjRecordAdmin = {
+      collections: COLLECTIONS.slice(),
+      list: name => store.list(name),
+      put: (name,id,data) => store.put(name,id,data),
+      remove: (name,id) => store.remove(name,id)
+    };
+    const adminPanel=document.getElementById("directorRecordAdmin");
+    if(adminPanel){
+      const collectionSelect=adminPanel.querySelector("#directorRecordCollection");
+      const searchInput=adminPanel.querySelector("#directorRecordSearch");
+      const listBox=adminPanel.querySelector("#directorRecordList");
+      const idInput=adminPanel.querySelector("#directorRecordId");
+      const jsonInput=adminPanel.querySelector("#directorRecordJson");
+      const status=adminPanel.querySelector("#directorRecordStatus");
+      collectionSelect.innerHTML=COLLECTIONS.map(n=>"<option value='"+esc(n)+"'>"+esc(n)+"</option>").join("");
+      let loaded=[];
+      const render=()=>{
+        const q=searchInput.value.trim().toLowerCase();
+        const rows=loaded.filter(x=>!q||(String(x.id||"")+" "+JSON.stringify(x)).toLowerCase().includes(q));
+        listBox.innerHTML="<table><thead><tr><th>Record ID</th><th>Record preview</th><th>Actions</th></tr></thead><tbody>"+rows.map(x=>"<tr><td><code>"+esc(x.id)+"</code></td><td>"+esc(JSON.stringify(x).slice(0,220))+"</td><td><button type='button' class='secondary' data-record-edit='"+esc(x.id)+"'>Edit</button> <button type='button' class='danger' data-record-delete='"+esc(x.id)+"'>Delete</button></td></tr>").join("")+"</tbody></table><p>"+rows.length+" of "+loaded.length+" records</p>";
+      };
+      const load=async()=>{status.textContent="Loading records…";try{loaded=await withTimeout(store.list(collectionSelect.value),"Loading records");render();status.textContent="Loaded "+loaded.length+" records from "+collectionSelect.value+".";}catch(e){status.textContent="Could not load records: "+e.message;}};
+      adminPanel.querySelector("#directorLoadRecords").addEventListener("click",load);
+      searchInput.addEventListener("input",render);
+      collectionSelect.addEventListener("change",()=>{loaded=[];listBox.innerHTML="";status.textContent="Select Load Records to view this collection.";});
+      listBox.addEventListener("click",async event=>{
+        const edit=event.target.closest("[data-record-edit]");
+        if(edit){const row=loaded.find(x=>String(x.id)===edit.dataset.recordEdit);if(row){idInput.value=row.id;const copy={...row};delete copy.id;jsonInput.value=JSON.stringify(copy,null,2);status.textContent="Record loaded for editing. Save / Update Record to apply changes.";}return;}
+        const del=event.target.closest("[data-record-delete]");if(!del)return;
+        const id=del.dataset.recordDelete,collection=collectionSelect.value,row=loaded.find(x=>String(x.id)===id);if(!row)return;
+        if(!confirm("DELETE VERIFICATION 1 OF 2\n\nCollection: "+collection+"\nRecord ID: "+id+"\n\nThis permanently deletes this record. Continue?"))return;
+        const typed=prompt("DELETE VERIFICATION 2 OF 2\n\nType DELETE to permanently remove record "+id+".");
+        if(typed!=="DELETE"){status.textContent="Deletion cancelled. Confirmation text did not match.";return;}
+        if(!confirm("Final confirmation: permanently delete "+id+" from "+collection+"?")){status.textContent="Deletion cancelled.";return;}
+        try{await withTimeout(store.remove(collection,id),"Deleting record");loaded=loaded.filter(x=>String(x.id)!==id);render();status.textContent="Record "+id+" deleted from "+collection+".";}catch(e){status.textContent="Delete failed: "+e.message;}
+      });
+      adminPanel.querySelector("#directorSaveRecord").addEventListener("click",async()=>{
+        const collection=collectionSelect.value,id=idInput.value.trim();if(!id){status.textContent="Enter a unique record ID.";return;}
+        let data;try{data=JSON.parse(jsonInput.value);}catch(e){status.textContent="Invalid JSON: "+e.message;return;}
+        if(!data||typeof data!=="object"||Array.isArray(data)){status.textContent="Record data must be a JSON object.";return;}
+        delete data.id;
+        const exists=loaded.some(x=>String(x.id)===id);if(exists&&!confirm("Update existing "+collection+" record "+id+"?"))return;
+        try{await withTimeout(store.put(collection,id,data),"Saving record");await load();status.textContent="Record "+id+" saved successfully to "+collection+".";}catch(e){status.textContent="Save failed: "+e.message;}
+      });
+      adminPanel.querySelector("#directorClearRecord").addEventListener("click",()=>{idInput.value="";jsonInput.value="";status.textContent="Editor cleared.";});
+    }
     window.mjSchoolAuth = { auth, db, user, profile };
     appRoot.hidden = false;
     root.hidden = true;
