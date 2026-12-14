@@ -157,7 +157,8 @@ if (!root || !appRoot) {
         <p id="mj-account-status" role="status"></p>
       </form>
       <div class="tablewrap"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Classes</th><th>Subjects</th><th>Status</th><th>Action</th></tr></thead><tbody id="mj-account-list"></tbody></table></div>`;
-    appRoot.insertBefore(panel, appRoot.querySelector("main"));
+    const dashboard = appRoot.querySelector("#dashboard");
+    if (dashboard) dashboard.appendChild(panel);
     const roleField=panel.querySelector("#mj-new-role");
     const toggle=()=>{panel.querySelector("#mj-class-wrap").hidden=roleField.value!=="teacher";panel.querySelector("#mj-subject-wrap").hidden=roleField.value!=="teacher";};
     roleField.addEventListener("change",toggle); toggle();
