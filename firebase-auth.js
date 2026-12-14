@@ -14,6 +14,7 @@ const COLLECTIONS = [
 ];
 const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const withTimeout = (promise, label, ms = 25000) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + " timed out. Check your internet connection and Firebase status.")), ms))]);
+let pendingAuthError = "";
 
 if (appRoot) appRoot.hidden = true;
 if (!root || !appRoot) {
@@ -149,7 +150,8 @@ if (!root || !appRoot) {
   onAuthStateChanged(auth, async user => {
     if (!user) {
       appRoot.hidden = true;
-      renderLogin();
+      renderLogin(pendingAuthError);
+      pendingAuthError = "";
       return;
     }
     try {
@@ -158,8 +160,9 @@ if (!root || !appRoot) {
       await bootstrapDirector(user);
     } catch (error) {
       appRoot.hidden = true;
-      renderLogin(error.message);
+      pendingAuthError = error.message;
       if (auth.currentUser) await signOut(auth);
+      else renderLogin(pendingAuthError);
     }
   });
 }
