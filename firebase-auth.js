@@ -9,7 +9,7 @@ const appRoot = document.getElementById("mj-school-app");
 const DIRECTOR_UID = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
 const COLLECTIONS = [
   "students", "charges", "payments", "attendance", "exams", "ledgerPayments",
-  "teachers", "teacherAttendance", "teacherLeaves", "otherChargeDefs",
+  "teachers", "teacherAttendance", "teacherLeaves", "otherStaff", "otherChargeDefs",
   "uniformPrices", "bookPrices", "miscBills", "discounts", "homework"
 ];
 const esc = value => String(value ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
