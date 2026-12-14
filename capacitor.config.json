@@ -1,0 +1,9 @@
+{
+  "appId": "com.mjinternational.school",
+  "appName": "M.J. International School",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
