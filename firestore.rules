@@ -108,6 +108,9 @@ service cloud.firestore {
     match /teacherAttendance/{recordId} {
       allow read, create, update, delete: if director();
     }
+    match /otherStaff/{recordId} {
+      allow read, create, update, delete: if director();
+    }
     match /teacherLeaves/{recordId} {
       allow read, create, update, delete: if director();
     }
