@@ -1,5 +1,5 @@
 import {
-  collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp,
+  collection, doc, getDoc, getDocs, setDoc, deleteDoc, serverTimestamp,
   writeBatch, updateDoc, deleteField, query, where
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -96,6 +96,8 @@ export function createSchoolDataStore(db, authContext) {
   assertActiveProfile(authContext);
 
   return {
+    async getRolePermissions(role) { const snap = await getDoc(doc(db, "schoolData", "rolePermissions", "records", String(role))); return snap.exists() && Array.isArray(snap.data().modules) ? snap.data().modules : null; },
+    async putRolePermissions(role, modules) { assertDirector(authContext); const roles = new Set(["principal","vice_principal","teacher","student"]); const allowed = new Set(["students","attendance","exams","homework","assessments","charges","payments","studentClosures","schoolHolidays","otherStaffAttendance","teacherAttendance","adminAttendance"]); if (!roles.has(role) || !Array.isArray(modules) || modules.some(x => !allowed.has(x))) throw new Error("Invalid role permissions."); await setDoc(doc(db,"schoolData","rolePermissions","records",role),{role,modules:[...new Set(modules)],updatedAt:new Date().toISOString(),updatedBy:authContext.user.uid}); return true; },
     // Scoped, read-only path for staff and student portals. No unfiltered fallback.
     async listScoped(name) {
       const constraints = scopedConstraints(name, authContext.profile, authContext.user.uid);
