@@ -289,6 +289,67 @@ if (!root || !appRoot) {
     root.querySelector("#mj-role-logout").addEventListener("click",()=>signOut(auth));
   }
 
+  async function bootstrapPrincipalStudentWorkspace(user, profile) {
+    const role = profile.role;
+    const store = createSchoolDataStore(db, { user, profile });
+    const coreCollections = ["students","payments","attendance","exams","charges","ledgerPayments"];
+    for (const name of COLLECTIONS) localStorage.setItem(name, "[]");
+    for (const name of coreCollections) {
+      const rows = await withTimeout(store.listScoped(name), "Loading " + name);
+      localStorage.setItem(name, JSON.stringify(rows));
+    }
+    let saveQueue = Promise.resolve();
+    window.mjCloudSave = (name, value, isObject = false) => {
+      if (isObject) return Promise.resolve();
+      if (name !== "students" || !Array.isArray(value)) {
+        return Promise.reject(new Error("This account can save student records only."));
+      }
+      const snapshot = JSON.parse(JSON.stringify(value));
+      const task = saveQueue.catch(() => {}).then(async () => {
+        const existing = await store.listScoped("students");
+        const nextIds = new Set(snapshot.map((row, index) => String(row?.id ?? row?.admissionNo ?? row?.adm ?? "students-" + index)));
+        for (const row of existing) {
+          if (!nextIds.has(String(row.id ?? row.admissionNo ?? row.adm))) {
+            await store.removePrincipalRecord("students", row.id ?? row.admissionNo ?? row.adm);
+          }
+        }
+        for (let i = 0; i < snapshot.length; i++) {
+          const row = snapshot[i];
+          if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+          const id = String(row.id ?? row.admissionNo ?? row.adm ?? "students-" + i);
+          const data = { ...row }; delete data.id;
+          await store.putPrincipalRecord("students", id, data);
+        }
+        const status = document.getElementById("mj-cloud-status");
+        if (status) status.textContent = "Connected · Student records saved securely.";
+      });
+      saveQueue = task;
+      task.catch(error => {
+        const status = document.getElementById("mj-cloud-status");
+        if (status) { status.textContent = "Cloud save failed: " + error.message; status.style.color = "#ffd2d2"; }
+      });
+      return task;
+    };
+    root.hidden = true;
+    appRoot.hidden = false;
+    appRoot.querySelectorAll("nav button[data-page]").forEach(button => {
+      const allowed = button.dataset.page === "students";
+      button.hidden = !allowed;
+      button.classList.toggle("active", allowed);
+    });
+    appRoot.querySelectorAll("main > .page").forEach(page => {
+      page.classList.toggle("active", page.id === "students");
+      page.hidden = page.id !== "students";
+    });
+    const status = document.getElementById("mj-cloud-status");
+    if (status) status.textContent = "Connected · " + (role === "principal" ? "Principal" : "Vice Principal") + " · Full Students tab access.";
+    const signOutButton = document.getElementById("mj-signout");
+    if (signOutButton) signOutButton.onclick = () => signOut(auth);
+    window.mjSchoolAuth = { auth, db, user, profile };
+    if (typeof window.refresh === "function") window.refresh();
+    document.dispatchEvent(new CustomEvent("mj-cloud-ready"));
+  }
+
   async function bootstrapOtherRole(user, profile) {
     if (!profile || profile.active !== true || !ROLE_COLLECTIONS[profile.role]) {
       throw new Error("This account is inactive or its role has not been enabled. Contact the Director.");
@@ -298,6 +359,10 @@ if (!root || !appRoot) {
     }
     if (profile.role === "student" && (!profile.admissionNo || !profile.className)) {
       throw new Error("Your student account needs an admission number and class. Ask the Director to update the account.");
+    }
+    if (["principal","vice_principal"].includes(profile.role)) {
+      await bootstrapPrincipalStudentWorkspace(user, profile);
+      return;
     }
     const store = createSchoolDataStore(db, { user, profile });
     showRolePortal(user, profile, store);
