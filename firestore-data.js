@@ -72,7 +72,7 @@ function scopedConstraints(name, profile) {
     return [where("admissionNo", "==", String(profile.admissionNo))];
   }
   if (role === "teacher") {
-    if (name === "studentClosures" || name === "schoolHolidays") return [];
+    if (name === "studentClosures" || name === "schoolHolidays" || name === "adminAttendance") return [];
     if (!["attendance", "exams", "homework", "assessments"].includes(name)) {
       throw new Error("Teachers cannot read this school module.");
     }
@@ -163,7 +163,7 @@ export function createSchoolDataStore(db, authContext) {
     },
     async putAdminSelfAttendance(data){
       assertActiveProfile(authContext);const role=authContext.profile.role;
-      if(!["principal","vice_principal"].includes(role)||!data||!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!["Present","Absent","Late","Leave"].includes(data.status)||(!data.inTime&&!data.outTime))throw new Error("Invalid administrator attendance.");
+      if(!["principal","vice_principal","teacher"].includes(role)||!data||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(data.date)||data.status!=="Present"||(!data.inTime&&!data.outTime)||(data.inTime&&!data.inPhoto)||(data.outTime&&!data.outPhoto))throw new Error("Attendance requires a valid date, time and matching photo.");
       const id=safeId(role.toUpperCase()+"-"+authContext.user.uid+"-"+data.date);
       await setDoc(doc(recordsCollection(db,"adminAttendance"),id),{...data,employeeUid:authContext.user.uid,employeeRole:role,markedBy:authContext.user.uid,markedByRole:role,markedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()},{merge:true});return id;
     },
