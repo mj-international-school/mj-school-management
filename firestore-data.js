@@ -72,7 +72,8 @@ function scopedConstraints(name, profile, userUid) {
     return [where("admissionNo", "==", String(profile.admissionNo))];
   }
   if (role === "teacher") {
-    if (name === "studentClosures" || name === "schoolHolidays") return [];\n    if (name === "adminAttendance") return [where("employeeUid", "==", authContext.user.uid)];
+    if (name === "studentClosures" || name === "schoolHolidays") return [];
+    if (name === "adminAttendance") return [where("employeeUid", "==", userUid)];
     if (!["attendance", "exams", "homework", "assessments"].includes(name)) {
       throw new Error("Teachers cannot read this school module.");
     }
