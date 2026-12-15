@@ -86,7 +86,7 @@ function scopedConstraints(name, profile, userUid) {
     return [];
   }
   if (role === "vice_principal") {
-    if (!["attendance", "exams", "homework", "assessments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendance", "teacherAttendanceRequests", "adminAttendance"].includes(name)) throw new Error("Vice Principals cannot read this module.");
+    if (!["students","attendance","exams","homework","assessments","charges","payments","studentClosures","teachers","otherStaff","otherStaffAttendance","teacherAttendance","teacherAttendanceRequests","adminAttendance"].includes(name)) throw new Error("Vice Principals cannot read this module.");
     return [];
   }
   throw new Error("This role has no scoped read access.");
