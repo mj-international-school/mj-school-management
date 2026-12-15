@@ -292,7 +292,7 @@ if (!root || !appRoot) {
   async function bootstrapPrincipalStudentWorkspace(user, profile) {
     const role = profile.role;
     const store = createSchoolDataStore(db, { user, profile });
-    const coreCollections = ["students","payments","attendance","exams","charges","ledgerPayments"];
+    const coreCollections = ["students","payments","attendance","exams","charges"];
     for (const name of COLLECTIONS) localStorage.setItem(name, "[]");
     for (const name of coreCollections) {
       const rows = await withTimeout(store.listScoped(name), "Loading " + name);
