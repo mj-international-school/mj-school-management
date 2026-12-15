@@ -83,7 +83,7 @@ if (!root || !appRoot) {
 
   const ROLE_LABELS = { director:"Director", principal:"Principal", vice_principal:"Vice Principal", teacher:"Teacher", student:"Student" };
   const ROLE_COLLECTIONS = {
-    principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures","otherStaffAttendance","teacherAttendance","adminAttendance"],
+    principal:["students","attendance","exams","homework","assessments","charges","payments","fees","discounts","ledgerPayments","miscBills","uniformPrices","bookPrices","otherChargeDefs","studentClosures","otherStaffAttendance","teacherAttendance","adminAttendance"],
     vice_principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures","otherStaffAttendance","teacherAttendance","adminAttendance"],
     teacher:["attendance","exams","homework","assessments","studentClosures","schoolHolidays","adminAttendance"],
     student:["attendance","exams","homework","assessments","charges","payments","studentClosures"]
@@ -100,7 +100,7 @@ if (!root || !appRoot) {
         <h2>M.J. International School</h2>
         <p><b>${esc(profile.displayName || ROLE_LABELS[role] || "School User")}</b> · ${esc(ROLE_LABELS[role] || role)}</p>
         <p class="muted">Signed in securely. Your access is limited by your assigned role.</p>
-        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",schoolHolidays:"Teacher Holiday Calendar",otherStaffAttendance:"Non-teaching Staff Attendance",teacherAttendance:"Teacher Attendance (On Behalf)",adminAttendance:"My Daily Attendance"})[n] || n)}</button>`).join("")}</div>
+        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",fees:"Complete Fee Management",discounts:"Fee Discounts",ledgerPayments:"Ledger Payments",miscBills:"Miscellaneous Bills",uniformPrices:"Uniform Price List",bookPrices:"Book Price List",otherChargeDefs:"Other Charge Definitions",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",schoolHolidays:"Teacher Holiday Calendar",otherStaffAttendance:"Non-teaching Staff Attendance",teacherAttendance:"Teacher Attendance (On Behalf)",adminAttendance:"My Daily Attendance"})[n] || n)}</button>`).join("")}</div>
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
