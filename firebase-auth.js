@@ -110,6 +110,21 @@ if (!root || !appRoot) {
       const name = button.dataset.module;
       target.textContent = "Loading " + name + "…";
       try {
+        if(name==="attendance"&&["principal","vice_principal","teacher"].includes(role)){
+          const [students,loaded]=await Promise.all([withTimeout(store.listScoped("students"),"Loading students"),withTimeout(store.listScoped("attendance"),"Loading attendance")]);
+          const classes=[...new Set(students.map(s=>String(s.cls||s.className||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+          if(!classes.length){target.innerHTML="<h3>Class Attendance</h3><p>No student records were found. Contact the Director.</p>";return;}
+          let records=loaded;const today=new Date().toLocaleDateString("en-CA");
+          const draw=(className,date)=>{
+            const pupils=students.filter(s=>String(s.cls||s.className||"").trim()===className).sort((a,b)=>String(a.adm||a.admissionNo||"").localeCompare(String(b.adm||b.admissionNo||"")));
+            const byAdm=new Map(records.filter(r=>r.date===date&&(r.cls||r.className)===className).map(r=>[String(r.adm||r.admissionNo),r]));
+            target.innerHTML="<h3>Class-wise Student Attendance</h3><p>Principal, Vice Principal and Teachers can mark every class from Nursery to Class 10.</p><div class='grid'><div><label>Class</label><select id='role-att-class'>"+classes.map(c=>"<option value='"+esc(c)+"' "+(c===className?"selected":"")+">"+esc(c)+"</option>").join("")+"</select></div><div><label>Date</label><input id='role-att-date' type='date' value='"+esc(date)+"'></div></div><div class='tabs'><button type='button' class='secondary' data-all='Present'>Mark All Present</button><button type='button' class='secondary' data-all='Absent'>Mark All Absent</button><button type='button' class='secondary' data-all='Late'>Mark All Late</button><button type='button' class='action' id='role-att-save'>Save Attendance</button></div><div id='role-att-msg' role='status'></div><div class='tablewrap'><table><thead><tr><th>Admission No.</th><th>Student</th><th>Class / Section</th><th>Status</th></tr></thead><tbody>"+pupils.map(s=>{const adm=String(s.adm||s.admissionNo||s.id),r=byAdm.get(adm)||{};return "<tr data-adm='"+esc(adm)+"'><td>"+esc(adm)+"</td><td>"+esc(s.name||s.studentName||"")+"</td><td>"+esc(className+" "+(s.section||""))+"</td><td><select class='role-att-status'><option "+((r.status||"Present")==="Present"?"selected":"")+">Present</option><option "+(r.status==="Absent"?"selected":"")+">Absent</option><option "+(r.status==="Late"?"selected":"")+">Late</option></select></td></tr>";}).join("")+"</tbody></table></div>";
+            target.querySelector("#role-att-class").onchange=e=>draw(e.target.value,target.querySelector("#role-att-date").value);
+            target.querySelector("#role-att-date").onchange=e=>draw(className,e.target.value);
+            target.querySelectorAll("[data-all]").forEach(b=>b.onclick=()=>target.querySelectorAll(".role-att-status").forEach(sel=>sel.value=b.dataset.all));
+            target.querySelector("#role-att-save").onclick=async()=>{const msg=target.querySelector("#role-att-msg"),dateValue=target.querySelector("#role-att-date").value;if(!dateValue){msg.textContent="Select an attendance date.";return;}const btn=target.querySelector("#role-att-save");btn.disabled=true;msg.textContent="Saving class attendance…";try{const updates=[...target.querySelectorAll("tbody tr[data-adm]")].map(tr=>{const adm=tr.dataset.adm,s=pupils.find(x=>String(x.adm||x.admissionNo||x.id)===adm);return store.putClassStudentAttendance({adm,name:s?.name||s?.studentName||"",cls:className,section:s?.section||"",date:dateValue,status:tr.querySelector("select").value});});await Promise.all(updates);records=await store.listScoped("attendance");msg.textContent="Attendance saved for "+updates.length+" students.";draw(className,dateValue);}catch(err){msg.textContent="Could not save attendance: "+err.message;btn.disabled=false;}};
+          };draw(classes[0],today);return;
+        }
         if(role==="teacher"&&name==="schoolHolidays"){
           const holidays=await withTimeout(store.listScoped("schoolHolidays"),"Loading teacher holidays");
           const now=new Date(),monthInput=now.toLocaleDateString("en-CA").slice(0,7);
