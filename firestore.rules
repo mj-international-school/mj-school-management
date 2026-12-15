@@ -146,17 +146,17 @@ service cloud.firestore {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees'];
     }
     function teacherCanReadRecord(name) {
-      return teacher() && academicCollection(name) &&
-        resource.data.className is string &&
-        resource.data.className in profile().assignedClasses;
+      return teacher() && ((name == 'attendance') ||
+        (academicCollection(name) && resource.data.className is string &&
+         resource.data.className in profile().assignedClasses));
     }
     function teacherCanWriteRecord(name) {
-      return teacher() && academicCollection(name) &&
-        request.resource.data.className is string &&
-        request.resource.data.className in profile().assignedClasses &&
-        (name == 'attendance' ||
-          (request.resource.data.subject is string &&
-           request.resource.data.subject in profile().assignedSubjects));
+      return teacher() && ((name == 'attendance' && request.resource.data.className is string) ||
+        (academicCollection(name) && name != 'attendance' &&
+         request.resource.data.className is string &&
+         request.resource.data.className in profile().assignedClasses &&
+         request.resource.data.subject is string &&
+         request.resource.data.subject in profile().assignedSubjects));
     }
     function studentOwnsRecord() {
       return student() && profile().admissionNo is string &&
@@ -177,7 +177,7 @@ service cloud.firestore {
     match /schoolData/{collectionName}/records/{recordId} {
       allow get, list: if (collectionName == 'rolePermissions' && hasProfile()) || director() || (collectionName == 'studentClosures' && hasProfile()) || (principal() && collectionName in ['otherStaff','otherStaffAttendance','teachers','teacherAttendanceRequests','adminAttendance']) || (vicePrincipal() && collectionName in ['teachers','otherStaff','otherStaffAttendance','teacherAttendance','teacherAttendanceRequests','adminAttendance']) || (principal() && collectionName != 'schoolHolidays') ||
         (vicePrincipal() && academicCollection(collectionName)) ||
-        teacherCanReadRecord(collectionName) || (teacher() && collectionName == 'schoolHolidays') || (teacher() && collectionName == 'adminAttendance' && resource.data.employeeUid == request.auth.uid) ||
+        (teacher() && collectionName == 'students') || teacherCanReadRecord(collectionName) || (teacher() && collectionName == 'schoolHolidays') || (teacher() && collectionName == 'adminAttendance' && resource.data.employeeUid == request.auth.uid) ||
         (studentReadableCollection(collectionName) && studentOwnsRecord()) ||
         (collectionName == 'homework' && studentCanReadHomework()) ||
         studentCanReadOwnFinance(collectionName);
