@@ -2,7 +2,7 @@ import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261215-all-class-attendance-1";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261215-all-class-work-1";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -110,6 +110,16 @@ if (!root || !appRoot) {
       const name = button.dataset.module;
       target.textContent = "Loading " + name + "…";
       try {
+
+        if(name==="homework"&&["principal","vice_principal","teacher"].includes(role)){
+          const [students,records]=await Promise.all([store.listScoped("students"),store.listScoped("homework")]);
+          const classes=[...new Set(students.map(s=>String(s.cls||s.className||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+          const subjects=["Hindi","English","Mathematics","Science","Social Studies","General Knowledge","Computer","Drawing","Art & Craft","Moral Science","Environmental Studies","Sanskrit","Physical Education"];
+          if(!classes.length){target.innerHTML="<h3>Submit Assignment</h3><p>No student classes found.</p>";return;}
+          target.innerHTML="<h3>Submit Assignment</h3><p>Select any class and any subject. Your staff login is recorded with the assignment.</p><form id='staff-hw-form'><label>Class</label><select id='staff-hw-class'>"+classes.map(x=>"<option>"+esc(x)+"</option>").join("")+"</select><label>Subject</label><select id='staff-hw-subject'>"+subjects.map(x=>"<option>"+esc(x)+"</option>").join("")+"</select><label>Assignment title</label><input id='staff-hw-title' required maxlength='180'><label>Instructions</label><textarea id='staff-hw-details' required rows='4'></textarea><div class='grid'><div><label>Assigned date</label><input id='staff-hw-date' type='date' required value='"+new Date().toLocaleDateString("en-CA")+"'></div><div><label>Due date</label><input id='staff-hw-due' type='date'></div></div><button class='action' type='submit'>Submit Assignment</button><p id='staff-hw-status' role='status'></p></form><h3>My submitted assignments</h3><div class='tablewrap'><table><thead><tr><th>Class</th><th>Subject</th><th>Title</th><th>Assigned</th><th>Due</th></tr></thead><tbody>"+records.filter(x=>x.submittedBy===user.uid).map(x=>"<tr><td>"+esc(x.cls||x.className||"")+"</td><td>"+esc(x.subject||"")+"</td><td>"+esc(x.title||"")+"</td><td>"+esc(x.assignedDate||"")+"</td><td>"+esc(x.dueDate||"—")+"</td></tr>").join("")+"</tbody></table></div>";
+          target.querySelector("#staff-hw-form").onsubmit=async e=>{e.preventDefault();const status=target.querySelector("#staff-hw-status"),assignedDate=target.querySelector("#staff-hw-date").value,dueDate=target.querySelector("#staff-hw-due").value;if(dueDate&&dueDate<assignedDate){status.textContent="Due date cannot be before assigned date.";return;}const submit=e.submitter;submit.disabled=true;try{await store.putStaffAssignment({cls:target.querySelector("#staff-hw-class").value,subject:target.querySelector("#staff-hw-subject").value,title:target.querySelector("#staff-hw-title").value.trim(),details:target.querySelector("#staff-hw-details").value.trim(),assignedDate,dueDate});status.textContent="Assignment submitted successfully.";submit.disabled=false;}catch(err){status.textContent="Could not submit: "+err.message;submit.disabled=false;}};
+          return;
+        }
         if(name==="attendance"&&["principal","vice_principal","teacher"].includes(role)){
           const [students,loaded]=await Promise.all([withTimeout(store.listScoped("students"),"Loading students"),withTimeout(store.listScoped("attendance"),"Loading attendance")]);
           const classes=[...new Set(students.map(s=>String(s.cls||s.className||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
