@@ -36,7 +36,7 @@ nav button.active{background:var(--navy);color:white}
 <header><div><h1>M.J. International School</h1><p>School Management System · Sitamarhi, Bihar</p></div><button id="signout" class="hidden">Sign out</button></header>
 <section id="login">
 <h2>Secure sign in</h2><p class="muted">Director, Principal, Vice Principal, Teacher or Student</p>
-<form id="loginForm" onsubmit="event.preventDefault(); document.getElementById(\'loginStatus\').textContent=\'Login service did not load. Please refresh the page and try again.\'; return false;"><label>Login ID / Email</label><input id="loginId" autocomplete="username" required><label>Password</label><input id="password" type="password" autocomplete="current-password" required><div class="actions"><button class="primary" type="submit">Sign in</button></div></form>
+<form id="loginForm" onsubmit="event.preventDefault(); document.getElementById('loginStatus').textContent='Login service did not load. Please refresh the page and try again.'; return false;"><label>Login ID / Email</label><input id="loginId" autocomplete="username" required><label>Password</label><input id="password" type="password" autocomplete="current-password" required><div class="actions"><button class="primary" type="submit">Sign in</button></div></form>
 <p id="loginStatus" class="muted" aria-live="polite"></p>
 </section>
 <div id="app"><div class="shell">
