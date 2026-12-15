@@ -50,11 +50,11 @@ service cloud.firestore {
       allow read: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(resource.data.admissionNo);
-      allow create: if director() || schoolAdmin() || vicePrincipal() ||
+      allow create: if (collectionName == 'rolePermissions' && director()) || director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && request.resource.data.className in profile().assignedClasses);
-      allow update: if director() || schoolAdmin() || vicePrincipal() ||
+      allow update: if (collectionName == 'rolePermissions' && director()) || director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses);
-      allow delete: if director() || principal();
+      allow delete: if (collectionName == 'rolePermissions' && director()) || director() || principal();
     }
 
     match /homework/{recordId} {
@@ -175,7 +175,7 @@ service cloud.firestore {
         request.resource.data.admissionNo == profile().admissionNo;
     }
     match /schoolData/{collectionName}/records/{recordId} {
-      allow get, list: if director() || (collectionName == 'studentClosures' && hasProfile()) || (principal() && collectionName in ['otherStaff','otherStaffAttendance','teachers','teacherAttendanceRequests','adminAttendance']) || (vicePrincipal() && collectionName in ['teachers','otherStaff','otherStaffAttendance','teacherAttendance','teacherAttendanceRequests','adminAttendance']) || (principal() && collectionName != 'schoolHolidays') ||
+      allow get, list: if (collectionName == 'rolePermissions' && hasProfile()) || director() || (collectionName == 'studentClosures' && hasProfile()) || (principal() && collectionName in ['otherStaff','otherStaffAttendance','teachers','teacherAttendanceRequests','adminAttendance']) || (vicePrincipal() && collectionName in ['teachers','otherStaff','otherStaffAttendance','teacherAttendance','teacherAttendanceRequests','adminAttendance']) || (principal() && collectionName != 'schoolHolidays') ||
         (vicePrincipal() && academicCollection(collectionName)) ||
         teacherCanReadRecord(collectionName) || (teacher() && collectionName == 'schoolHolidays') || (teacher() && collectionName == 'adminAttendance' && resource.data.employeeUid == request.auth.uid) ||
         (studentReadableCollection(collectionName) && studentOwnsRecord()) ||
