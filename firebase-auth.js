@@ -100,11 +100,11 @@ if (!root || !appRoot) {
         <h2>M.J. International School</h2>
         <p><b>${esc(profile.displayName || ROLE_LABELS[role] || "School User")}</b> · ${esc(ROLE_LABELS[role] || role)}</p>
         <p class="muted">Signed in securely. Your access is limited by your assigned role.</p>
-        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",fees:"Complete Fee Management",discounts:"Fee Discounts",ledgerPayments:"Ledger Payments",miscBills:"Miscellaneous Bills",uniformPrices:"Uniform Price List",bookPrices:"Book Price List",otherChargeDefs:"Other Charge Definitions",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",schoolHolidays:"Teacher Holiday Calendar",otherStaffAttendance:"Non-teaching Staff Attendance",teacherAttendance:"Teacher Attendance (On Behalf)",adminAttendance:"My Daily Attendance"})[n] || n)}</button>`).join("")}</div>
+        <div class="grid" id="mj-role-modules">${names.map(n=>`<button class="secondary" type="button" data-module="${esc(n)}">${esc(({students:"Student Records",fees:"Complete Fee Management",discounts:"Fee Discounts",ledgerPayments:"Ledger Payments",miscBills:"Miscellaneous Bills",uniformPrices:"Uniform Price List",bookPrices:"Book Price List",otherChargeDefs:"Other Charge Definitions",attendance:"Attendance",exams:"Examinations",homework:"Assignments",assessments:"Assessments",charges:"Fee Charges",payments:"Fee Payments",studentClosures:"Student Holiday & Closure Notices",schoolHolidays:"Teacher Holiday Calendar",otherStaffAttendance:"Non-teaching Staff Attendance",teacherAttendance:"Teacher Attendance (On Behalf)",adminAttendance:"My Daily Attendance",leaveRequests:"Apply for Leave"})[n] || n)}</button>`).join("")}</div>
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
-    if (role !== "director" && typeof store.getRolePermissions === "function") { store.getRolePermissions(role).then(modules => { if (Array.isArray(modules)) root.querySelectorAll("[data-module]").forEach(button => { const required = button.dataset.module === "leaveRequests" || (["principal","vice_principal"].includes(role) && ["students","attendance","exams","homework","assessments","charges","payments","fees","discounts","ledgerPayments","miscBills","uniformPrices","bookPrices","otherChargeDefs","studentClosures"].includes(button.dataset.module)); button.hidden = !required && !modules.includes(button.dataset.module); }); }).catch(error => console.warn("Role permissions could not be loaded:", error)); }
+    if (role !== "director" && typeof store.getRolePermissions === "function") { store.getRolePermissions(role).then(modules => { if (Array.isArray(modules)) root.querySelectorAll("[data-module]").forEach(button => { const required = ["principal","vice_principal"].includes(role) && names.includes(button.dataset.module); button.hidden = !required && !modules.includes(button.dataset.module); }); }).catch(error => console.warn("Role permissions could not be loaded:", error)); }
     root.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", async () => {
       const target = root.querySelector("#mj-role-data");
       const name = button.dataset.module;
@@ -359,10 +359,6 @@ if (!root || !appRoot) {
     }
     if (profile.role === "student" && (!profile.admissionNo || !profile.className)) {
       throw new Error("Your student account needs an admission number and class. Ask the Director to update the account.");
-    }
-    if (["principal","vice_principal"].includes(profile.role)) {
-      await bootstrapPrincipalStudentWorkspace(user, profile);
-      return;
     }
     const store = createSchoolDataStore(db, { user, profile });
     showRolePortal(user, profile, store);
