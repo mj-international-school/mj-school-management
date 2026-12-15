@@ -223,6 +223,28 @@ service cloud.firestore {
       allow delete: if director();
     }
 
+    // Fresh application data model. Records are stored separately from legacy collections.
+    function schoolRole(roleName) {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        profile().active == true && profile().role == roleName;
+    }
+    function schoolDirector() {
+      return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
+    }
+    function schoolPrincipal() { return schoolRole('principal'); }
+    function schoolVicePrincipal() { return schoolRole('vice_principal'); }
+    function schoolTeacher() { return schoolRole('teacher'); }
+    function schoolAdmin() { return schoolDirector() || schoolPrincipal(); }
+    match /schoolData/{module}/records/{recordId} {
+      allow read: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal() ||
+        (schoolTeacher() && module in ['students','attendance','assignments','exams','holidays','staff','staffAttendance','leaveRequests']);
+      allow create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal() ||
+        (schoolTeacher() && module in ['attendance','assignments','leaveRequests','staffAttendance']);
+      allow update: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal() ||
+        (schoolTeacher() && module in ['attendance','assignments','staffAttendance']);
+      allow delete: if schoolDirector() || schoolPrincipal();
+    }
+
     // No client access to unrecognised collections or documents.
     match /{document=**} {
       allow read, write: if false;
