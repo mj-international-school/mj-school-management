@@ -242,7 +242,11 @@ service cloud.firestore {
         (schoolTeacher() && module in ['attendance','assignments','leaveRequests','staffAttendance']);
       allow update: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal() ||
         (schoolTeacher() && module in ['attendance','assignments','staffAttendance']);
-      allow delete: if schoolDirector() || schoolPrincipal();
+      allow delete: if schoolDirector() || (schoolPrincipal() && module != 'students');
+      match /changeHistory/{historyId} {
+        allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
+        allow update, delete: if false;
+      }
     }
 
     // No client access to unrecognised collections or documents.
