@@ -2,7 +2,7 @@ import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261215-student-full-access-1";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261215-principal-fee-full-1";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -104,7 +104,7 @@ if (!root || !appRoot) {
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
-    if (role !== "director" && typeof store.getRolePermissions === "function") { store.getRolePermissions(role).then(modules => { if (Array.isArray(modules)) root.querySelectorAll("[data-module]").forEach(button => { const required = ["principal","vice_principal"].includes(role) && ["students","attendance","exams","homework","assessments","charges","payments","studentClosures"].includes(button.dataset.module); button.hidden = !required && !modules.includes(button.dataset.module); }); }).catch(error => console.warn("Role permissions could not be loaded:", error)); }
+    if (role !== "director" && typeof store.getRolePermissions === "function") { store.getRolePermissions(role).then(modules => { if (Array.isArray(modules)) root.querySelectorAll("[data-module]").forEach(button => { const required = ["principal","vice_principal"].includes(role) && ["students","attendance","exams","homework","assessments","charges","payments","fees","discounts","ledgerPayments","miscBills","uniformPrices","bookPrices","otherChargeDefs","studentClosures"].includes(button.dataset.module); button.hidden = !required && !modules.includes(button.dataset.module); }); }).catch(error => console.warn("Role permissions could not be loaded:", error)); }
     root.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", async () => {
       const target = root.querySelector("#mj-role-data");
       const name = button.dataset.module;
