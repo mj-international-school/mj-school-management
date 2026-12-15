@@ -55,7 +55,7 @@ function assertDirector(authContext) {
 // Read-only least-privilege access for the future staff/student portal.
 // Firestore rules must enforce the same filters; this method never falls back
 // to an unfiltered collection read.
-const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendance", "teacherAttendanceRequests", "adminAttendance", "schoolHolidays"]);
+const STAFF_READ_COLLECTIONS = new Set(["students", "attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendance", "teacherAttendanceRequests", "adminAttendance", "schoolHolidays"]);
 function scopedConstraints(name, profile, userUid) {
   const role = profile.role;
   if (role === "director" || role === "principal") return [];
@@ -72,7 +72,7 @@ function scopedConstraints(name, profile, userUid) {
     return [where("admissionNo", "==", String(profile.admissionNo))];
   }
   if (role === "teacher") {
-    if (name === "studentClosures" || name === "schoolHolidays") return [];
+    if (name === "students" || name === "attendance" || name === "studentClosures" || name === "schoolHolidays") return [];
     if (name === "adminAttendance") return [where("employeeUid", "==", userUid)];
     if (!["attendance", "exams", "homework", "assessments"].includes(name)) {
       throw new Error("Teachers cannot read this school module.");
@@ -158,6 +158,13 @@ export function createSchoolDataStore(db, authContext) {
       return recordId;
     },
 
+    async putClassStudentAttendance(data){
+      assertActiveProfile(authContext);const role=authContext.profile.role;
+      if(!["principal","vice_principal","teacher"].includes(role))throw new Error("Only Principal, Vice Principal or Teacher can mark class attendance.");
+      if(!data||typeof data.adm!=="string"||!data.adm.trim()||typeof data.cls!=="string"||!data.cls.trim()||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(data.date)||!["Present","Absent","Late"].includes(data.status))throw new Error("Invalid student attendance details.");
+      const id=safeId(data.date+"-"+data.adm);
+      await setDoc(doc(recordsCollection(db,"attendance"),id),{adm:data.adm.trim(),name:String(data.name||""),studentName:String(data.name||""),cls:data.cls.trim(),className:data.cls.trim(),section:String(data.section||""),date:data.date,status:data.status,markedBy:authContext.user.uid,markedByName:String(authContext.profile.displayName||role),markedByRole:role,markedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()},{merge:true});return id;
+    },
     async putPrincipalStaffAttendance(id,data){
       assertActiveProfile(authContext);const role=authContext.profile.role;
       if(!["principal","vice_principal"].includes(role))throw new Error("Only Principal or Vice Principal can mark non-teaching staff attendance.");
