@@ -56,7 +56,7 @@ function assertDirector(authContext) {
 // Firestore rules must enforce the same filters; this method never falls back
 // to an unfiltered collection read.
 const STAFF_READ_COLLECTIONS = new Set(["attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendance", "teacherAttendanceRequests", "adminAttendance", "schoolHolidays"]);
-function scopedConstraints(name, profile) {
+function scopedConstraints(name, profile, userUid) {
   const role = profile.role;
   if (role === "director" || role === "principal") return [];
   if (!STAFF_READ_COLLECTIONS.has(name)) throw new Error("This role cannot read that school module.");
@@ -97,7 +97,7 @@ export function createSchoolDataStore(db, authContext) {
   return {
     // Scoped, read-only path for staff and student portals. No unfiltered fallback.
     async listScoped(name) {
-      const constraints = scopedConstraints(name, authContext.profile);
+      const constraints = scopedConstraints(name, authContext.profile, authContext.user.uid);
       const base = recordsCollection(db, name);
       const scopedQuery = constraints.length ? query(base, ...constraints) : query(base);
       const snap = await getDocs(scopedQuery);
