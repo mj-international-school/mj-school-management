@@ -158,6 +158,15 @@ export function createSchoolDataStore(db, authContext) {
       return recordId;
     },
 
+
+    async putStaffAssignment(data){
+      assertActiveProfile(authContext);const role=authContext.profile.role;
+      if(!["principal","vice_principal","teacher"].includes(role))throw new Error("Only Principal, Vice Principal or Teacher can submit assignments.");
+      if(!data||typeof data.cls!=="string"||!data.cls.trim()||typeof data.subject!=="string"||!data.subject.trim()||typeof data.title!=="string"||!data.title.trim()||typeof data.details!=="string"||!data.details.trim()||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(data.assignedDate)||(data.dueDate&&(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(data.dueDate)||data.dueDate<data.assignedDate)))throw new Error("Enter valid assignment details and dates.");
+      const id=safeId("HW-"+Date.now()+"-"+authContext.user.uid.slice(0,8));
+      await setDoc(doc(recordsCollection(db,"homework"),id),{...data,cls:data.cls.trim(),className:data.cls.trim(),subject:data.subject.trim(),title:data.title.trim(),details:data.details.trim(),teacher:String(authContext.profile.displayName||role),submittedBy:authContext.user.uid,submittedByRole:role,submittedByName:String(authContext.profile.displayName||role),createdAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()});
+      return id;
+    },
     async putClassStudentAttendance(data){
       assertActiveProfile(authContext);const role=authContext.profile.role;
       if(!["principal","vice_principal","teacher"].includes(role))throw new Error("Only Principal, Vice Principal or Teacher can mark class attendance.");
