@@ -107,6 +107,32 @@ export function createSchoolDataStore(db, authContext) {
       return snap.docs.map(item => ({ ...item.data(), id: item.id }));
     },
 
+    async listMyLeaveRequests() {
+      assertActiveProfile(authContext);
+      const role = authContext.profile.role;
+      if (!["principal","vice_principal","teacher"].includes(role)) throw new Error("Only active staff accounts can view staff leave applications.");
+      const snap = await getDocs(query(recordsCollection(db, "leaveRequests"), where("submittedBy", "==", authContext.user.uid)));
+      return snap.docs.map(item => ({ ...item.data(), id: item.id }));
+    },
+    async submitStaffLeaveRequest(data) {
+      assertActiveProfile(authContext);
+      const role = authContext.profile.role;
+      if (!["principal","vice_principal","teacher"].includes(role)) throw new Error("Only active staff accounts can apply for leave.");
+      const allowedTypes = ["Casual Leave","Sick Leave","Emergency Leave","Other"];
+      const validDate = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+      if (!data || !allowedTypes.includes(data.leaveType) || !validDate(data.fromDate) || !validDate(data.toDate) || data.toDate < data.fromDate || typeof data.reason !== "string" || data.reason.trim().length < 5 || data.reason.trim().length > 1000) throw new Error("Enter a valid leave type, date range and reason (at least 5 characters).");
+      const days = Math.round((Date.parse(data.toDate + "T00:00:00Z") - Date.parse(data.fromDate + "T00:00:00Z")) / 86400000) + 1;
+      if (days < 1 || days > 90) throw new Error("A single leave request cannot exceed 90 calendar days.");
+      const id = safeId("LEAVE-" + authContext.user.uid.slice(0,8) + "-" + Date.now());
+      await setDoc(doc(recordsCollection(db, "leaveRequests"), id), {
+        leaveType: data.leaveType, fromDate: data.fromDate, toDate: data.toDate, days,
+        reason: data.reason.trim(), status: "Pending", submittedBy: authContext.user.uid,
+        submittedByRole: role, submittedByName: String(authContext.profile.displayName || role),
+        createdAt: new Date().toISOString(), _migrationUpdatedAt: serverTimestamp()
+      });
+      return id;
+    },
+
     // Full collection access is intentionally Director-only.
     async list(name) {
       assertDirector(authContext);
