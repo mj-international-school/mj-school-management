@@ -50,11 +50,11 @@ service cloud.firestore {
       allow read: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(resource.data.admissionNo);
-      allow create: if (collectionName == 'rolePermissions' && director()) || director() || schoolAdmin() || vicePrincipal() ||
+      allow create: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && request.resource.data.className in profile().assignedClasses);
-      allow update: if (collectionName == 'rolePermissions' && director()) || director() || schoolAdmin() || vicePrincipal() ||
+      allow update: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses);
-      allow delete: if (collectionName == 'rolePermissions' && director()) || director() || principal();
+      allow delete: if director() || principal();
     }
 
     match /homework/{recordId} {
