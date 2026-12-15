@@ -119,7 +119,7 @@ if (!root || !appRoot) {
             target.querySelectorAll("[data-pfee-edit]").forEach(b=>b.onclick=()=>{const x=rows.find(v=>v.id===b.dataset.pfeeEdit);if(!x)return;target.querySelector("#pfee-id").value=x.id;const y={...x};delete y.id;target.querySelector("#pfee-json").value=JSON.stringify(y,null,2);});
             target.querySelectorAll("[data-pfee-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this fee record?")||!confirm("Confirm again: permanently delete this fee record?"))return;try{await store.removePrincipalFeeRecord(selected,b.dataset.pfeeDelete);await load();}catch(e){target.querySelector("#pfee-status").textContent="Delete failed: "+e.message;}});
             target.querySelector("#pfee-save").onclick=async()=>{const id=target.querySelector("#pfee-id").value.trim(),status=target.querySelector("#pfee-status");if(!id){status.textContent="Enter a record ID.";return;}let value;try{value=JSON.parse(target.querySelector("#pfee-json").value);if(!value||typeof value!=="object"||Array.isArray(value))throw Error();}catch{status.textContent="Enter valid JSON.";return;}try{await store.putPrincipalFeeRecord(selected,id,value);status.textContent="Saved.";await load();}catch(e){status.textContent="Save failed: "+e.message;}};
-          };await load();return;
+          await load();return;
         }
         if(name==="leaveRequests"&&["principal","vice_principal","teacher"].includes(role)){
           const load=async()=>{const rows=await store.listMyLeaveRequests();draw(rows);};
