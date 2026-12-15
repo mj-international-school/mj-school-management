@@ -146,12 +146,13 @@ service cloud.firestore {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees'];
     }
     function teacherCanReadRecord(name) {
-      return teacher() && ((name == 'attendance') ||
+      return teacher() && ((name in ['attendance','homework']) ||
         (academicCollection(name) && resource.data.className is string &&
          resource.data.className in profile().assignedClasses));
     }
     function teacherCanWriteRecord(name) {
       return teacher() && ((name == 'attendance' && request.resource.data.className is string) ||
+        (name == 'homework' && request.resource.data.className is string && request.resource.data.subject is string) ||
         (academicCollection(name) && name != 'attendance' &&
          request.resource.data.className is string &&
          request.resource.data.className in profile().assignedClasses &&
