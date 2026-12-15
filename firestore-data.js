@@ -144,12 +144,12 @@ export function createSchoolDataStore(db, authContext) {
     async putPrincipalStaffAttendance(id,data){
       assertActiveProfile(authContext);const role=authContext.profile.role;
       if(!["principal","vice_principal"].includes(role))throw new Error("Only Principal or Vice Principal can mark non-teaching staff attendance.");
-      if(!data||data.staffId!==id||data.employeeRole!=="other_staff"||!["Driver","Office Staff","Support Staff","Sweeper","Security","Other"].includes(data.category)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)||!["Present","Absent","Late","Leave"].includes(data.status))throw new Error("Invalid non-teaching staff attendance record.");
+      if(!data||data.staffId!==id||data.employeeRole!=="other_staff"||!["Driver","Office Staff","Support Staff","Sweeper","Security","Other"].includes(data.category)||!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!["Present","Absent","Late","Leave"].includes(data.status))throw new Error("Invalid non-teaching staff attendance record.");
       const recordId=safeId(id+"-"+data.date);await setDoc(doc(recordsCollection(db,"otherStaffAttendance"),recordId),{...data,markedBy:authContext.user.uid,markedByRole:role,markedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()},{merge:true});return recordId;
     },
     async putAdminSelfAttendance(data){
       assertActiveProfile(authContext);const role=authContext.profile.role;
-      if(!["principal","vice_principal"].includes(role)||!data||!/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)||!["Present","Absent","Late","Leave"].includes(data.status)||(!data.inTime&&!data.outTime))throw new Error("Invalid administrator attendance.");
+      if(!["principal","vice_principal"].includes(role)||!data||!/^\d{4}-\d{2}-\d{2}$/.test(data.date)||!["Present","Absent","Late","Leave"].includes(data.status)||(!data.inTime&&!data.outTime))throw new Error("Invalid administrator attendance.");
       const id=safeId(role.toUpperCase()+"-"+authContext.user.uid+"-"+data.date);
       await setDoc(doc(recordsCollection(db,"adminAttendance"),id),{...data,employeeUid:authContext.user.uid,employeeRole:role,markedBy:authContext.user.uid,markedByRole:role,markedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()},{merge:true});return id;
     },
