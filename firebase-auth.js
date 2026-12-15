@@ -113,7 +113,7 @@ if (!root || !appRoot) {
           const holidays=await withTimeout(store.listScoped("schoolHolidays"),"Loading teacher holidays");
           const now=new Date(),monthInput=now.toLocaleDateString("en-CA").slice(0,7);
           const draw=month=>{
-            if(!/^\\d{4}-\\d{2}$/.test(month))return;
+            if(!/^\d{4}-\d{2}$/.test(month))return;
             const [yy,mm]=month.split("-").map(Number),first=new Date(yy,mm-1,1),days=new Date(yy,mm,0).getDate(),offset=(first.getDay()+6)%7;
             const byDate=new Map(holidays.map(h=>[h.date,h]));
             let cells="";
