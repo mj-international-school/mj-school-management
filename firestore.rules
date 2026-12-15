@@ -52,7 +52,7 @@ service cloud.firestore {
         ownStudent(resource.data.admissionNo);
       allow create: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && request.resource.data.className in profile().assignedClasses);
-      allow update: if director() || (vicePrincipal() && collectionName in ['students','attendance','exams','homework','assessments','charges','payments']) || schoolAdmin() || vicePrincipal() ||
+      allow update: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses);
       allow delete: if director() || principal();
     }
