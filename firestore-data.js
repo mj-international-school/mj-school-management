@@ -131,6 +131,22 @@ export function createSchoolDataStore(db, authContext) {
       return rows;
     },
 
+    async listPrincipalFeeRecords(name){
+      assertActiveProfile(authContext);if(authContext.profile.role!=="principal")throw new Error("Only Principal can access fee registers.");
+      const allowed=new Set(["fees","charges","payments","ledgerPayments","discounts","miscBills","uniformPrices","bookPrices","otherChargeDefs"]);if(!allowed.has(name))throw new Error("Invalid fee register.");
+      const snap=await getDocs(recordsCollection(db,name));return snap.docs.map(x=>({...x.data(),id:x.id}));
+    },
+    async putPrincipalFeeRecord(name,id,data){
+      assertActiveProfile(authContext);if(authContext.profile.role!=="principal")throw new Error("Only Principal can manage fee registers.");
+      const allowed=new Set(["fees","charges","payments","ledgerPayments","discounts","miscBills","uniformPrices","bookPrices","otherChargeDefs"]);if(!allowed.has(name))throw new Error("Invalid fee register.");
+      if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("Fee data must be an object.");
+      await setDoc(doc(recordsCollection(db,name),safeId(id)),{...withAccessMetadata(data),_updatedBy:authContext.user.uid,_updatedByRole:"principal",_migrationUpdatedAt:serverTimestamp()},{merge:true});return id;
+    },
+    async removePrincipalFeeRecord(name,id){
+      assertActiveProfile(authContext);if(authContext.profile.role!=="principal")throw new Error("Only Principal can delete fee records.");
+      const allowed=new Set(["fees","charges","payments","ledgerPayments","discounts","miscBills","uniformPrices","bookPrices","otherChargeDefs"]);if(!allowed.has(name))throw new Error("Invalid fee register.");
+      await deleteDoc(doc(recordsCollection(db,name),safeId(id)));return true;
+    },
     async putPrincipalRecord(name, id, data) {
       assertActiveProfile(authContext);
       if (!["principal","vice_principal"].includes(authContext.profile.role)) throw new Error("Only Principal or Vice Principal can save these school records.");
