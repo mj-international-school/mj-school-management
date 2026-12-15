@@ -24,7 +24,20 @@ th,td{padding:9px;border-bottom:1px solid #e5eaf0;text-align:left;vertical-align
 .mj-warning{background:#fff8df;padding:12px;border-radius:7px;color:#684b08;font-size:14px}
 #mj-school-app[hidden]{display:none!important}
 </style></head>
-<body><div id="mj-auth-root" aria-live="polite"></div><div id="mj-school-app" hidden>
+<body><div id="mj-auth-root" aria-live="polite"></div><script>
+(function(){
+ const show=function(message){
+  const root=document.getElementById('mj-auth-root');
+  if(!root)return;
+  root.hidden=false;
+  root.innerHTML='<section class="mj-auth-card"><h2>M.J. International School</h2><p style="color:#a33">The school app could not start.</p><p id="mj-startup-error" style="font-size:13px;overflow-wrap:anywhere"></p><button type="button" onclick="location.reload()">Retry</button></section>';
+  const box=root.querySelector('#mj-startup-error');if(box)box.textContent=String(message||'Unknown startup error');
+ };
+ window.addEventListener('error',function(e){if(e.message||e.filename)show((e.message||'Script load error')+' '+(e.filename||'')+':'+(e.lineno||''));});
+ window.addEventListener('unhandledrejection',function(e){show(e.reason?.message||e.reason||'Unhandled app startup error');});
+ setTimeout(function(){const root=document.getElementById('mj-auth-root');if(root&&!root.hidden&&!root.innerHTML.trim())show('App startup timed out. Check module loading and Firebase connection.');},7000);
+})();
+</script><div id="mj-school-app" hidden>
 <header style="position:relative"><button id="mj-signout" type="button" class="secondary" style="position:absolute;right:14px;top:14px;width:auto">Sign out</button><h2>M.J. International School</h2><p>Mela Road, Lohia Nagar, Sitamarhi, Bihar</p><p>School Management System | Session 2026–27</p><p id="mj-cloud-status" role="status" style="font-size:12px;color:#d9fbe7">Waiting for secure Director sign in…</p></header>
 <nav><button class="active" type="button" data-page="dashboard">Dashboard</button><button type="button" data-page="students">Students</button><button type="button" data-page="fees">Fees</button><button type="button" data-page="attendance">Student Attendance</button><button type="button" data-page="assignments">Assignments</button><button type="button" data-page="teachers">Teacher Attendance</button><button type="button" data-page="otherStaff">Other Staff Register</button><button type="button" data-page="payroll">Payroll</button><button type="button" data-page="accounts">School Accounts</button><button type="button" data-page="holidays">Holiday Calendar</button><button type="button" data-page="messages">Messages / WhatsApp</button><button type="button" data-page="exams">Examinations</button><button type="button" data-page="misc">Miscellaneous & Reports</button></nav>
 <main>
