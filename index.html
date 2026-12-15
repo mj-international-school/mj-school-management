@@ -98,9 +98,26 @@ holidays:"Maintain school holidays, events and calendar notices for students or 
 inventory:"Track books, uniforms and notebooks, including class, size/pages, prices and stock.",
 reports:"View and print registers and reports for key school records."
 };
-async function render(){if(!allowed(modules.find(m=>m.id===activeModule)||{roles:[]})){activeModule=visibleModules()[0]?.id||""}showNav();const ws=$("#workspace");if(activeModule==="dashboard"){ws.innerHTML='<section class="panel"><h2>School overview</h2><p>Welcome to the new M.J. International School Management System.</p><div class="cards" id="dashStats"></div></section><section class="panel"><h2>Tab guide</h2><div class="module-guide">'+modules.map(m=>'<article class="guide-card"><h3>'+esc(m.label)+'</h3><p>'+esc(moduleDescriptions[m.id])+'</p></article>').join("")+'</div></section>';const counts=await Promise.all(["students","attendance","assignments","inventory","leaveRequests"].map(async n=>{try{return [n,(await getRows(n)).length]}catch{return [n,"—"]}}));$("#dashStats").innerHTML=counts.map(([n,v])=>'<div class="stat">'+esc(n.replace(/[A-Z]/g," async function render(){showNav();const ws=$("#workspace");if(activeModule==="dashboard"){ws.innerHTML='<section class="panel"><h2>School overview</h2><p>Welcome to the new M.J. International School Management System.</p><div class="cards" id="dashStats"></div></section><section class="panel"><h2>Quick access</h2><p>Choose a module from the navigation above.</p></section>';const counts=await Promise.all(["students","attendance","assignments","inventory","leaveRequests"].map(async n=>{try{return [n,(await getRows(n)).length]}catch{return [n,"—"]}}));$("#dashStats").innerHTML=counts.map(([n,v])=>'<div class="stat">'+esc(n.replace(/[A-Z]/g," $&"))+'<strong>'+v+'</strong></div>').join("");return}"))+'<strong>'+v+'</strong></div>').join("");return}
-if(activeModule==="reports"){ws.innerHTML='<section class="panel"><h2>Reports</h2><p>Choose a module report and print the current register.</p><div class="actions">'+["students","fees","attendance","staff","inventory"].map(n=>'<button class="light" data-report="'+n+'">'+n+'</button>').join("")+'</div><div id="reportOutput"></div></section>';ws.querySelectorAll("[data-report]").forEach(b=>b.onclick=async()=>{try{const rows=await getRows(b.dataset.report);$("#reportOutput").innerHTML=tableMarkup(rows); }catch(e){$("#reportOutput").textContent=e.message}});return}
-ws.innerHTML=moduleMarkup(activeModule);$("#recordForm").onsubmit=saveRecord;$("#reload").onclick=loadList;await loadList()}
+async function render(){
+  if(!allowed(modules.find(m=>m.id===activeModule)||{roles:[]})){activeModule=visibleModules()[0]?.id||""}
+  showNav();
+  const ws=$("#workspace");
+  if(activeModule==="dashboard"){
+    ws.innerHTML='<section class="panel"><h2>School overview</h2><p>Welcome to the new M.J. International School Management System.</p><div class="cards" id="dashStats"></div></section><section class="panel"><h2>Tab guide</h2><div class="module-guide">'+modules.map(m=>'<article class="guide-card"><h3>'+esc(m.label)+'</h3><p>'+esc(moduleDescriptions[m.id])+'</p></article>').join("")+'</div></section>';
+    const counts=await Promise.all(["students","attendance","assignments","inventory","leaveRequests"].map(async n=>{try{return [n,(await getRows(n)).length]}catch{return [n,"—"]}}));
+    $("#dashStats").innerHTML=counts.map(([n,v])=>'<div class="stat">'+esc(n.replace(/[A-Z]/g," $&"))+'<strong>'+v+'</strong></div>').join("");
+    return;
+  }
+  if(activeModule==="reports"){
+    ws.innerHTML='<section class="panel"><h2>Reports</h2><p>Choose a module report and print the current register.</p><div class="actions">'+["students","fees","attendance","staff","inventory"].map(n=>'<button class="light" data-report="'+n+'">'+n+'</button>').join("")+'</div><div id="reportOutput"></div></section>';
+    ws.querySelectorAll("[data-report]").forEach(btn=>btn.onclick=async()=>{try{const rows=await getRows(btn.dataset.report);$("#reportOutput").innerHTML=tableMarkup(rows)}catch(e){$("#reportOutput").textContent=e.message}});
+    return;
+  }
+  ws.innerHTML=moduleMarkup(activeModule);
+  $("#recordForm").onsubmit=saveRecord;
+  $("#reload").onclick=loadList;
+  await loadList();
+}
 function tableMarkup(rows){if(!rows.length)return '<p class="empty">No records yet.</p>';const keys=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>k!=="_updatedAt")))];return '<table><thead><tr>'+keys.map(k=>'<th>'+esc(k)+'</th>').join("")+'<th class="no-print">Action</th></tr></thead><tbody>'+rows.map(r=>'<tr>'+keys.map(k=>'<td>'+esc(typeof r[k]==="object"?JSON.stringify(r[k]):r[k])+'</td>').join("")+'<td class="no-print">'+(role==="director"||role==="principal"?'<button class="danger" data-del="'+esc(r.id)+'">Delete</button>':"")+'</td></tr>').join("")+'</tbody></table>'}
 async function loadList(){const box=$("#recordList");if(!box)return;box.innerHTML='<p class="empty">Loading…</p>';try{loaded=await getRows(activeModule);box.innerHTML=tableMarkup(loaded);box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteRecord(b.dataset.del))}catch(e){box.innerHTML='<p class="error">'+esc(e.message)+'</p>'}}
 async function saveRecord(e){e.preventDefault();const c=configs[activeModule],data={};for(const [id] of c.fields)data[id]=$("#f_"+id)?.value?.trim?.()??$("#f_"+id)?.value??"";if(activeModule==="attendance"){if(!data.date||!data.admissionNo){$("#moduleStatus").textContent="Date and admission number are required.";return}data.id=data.date+"-"+data.admissionNo}
