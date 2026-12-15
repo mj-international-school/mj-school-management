@@ -182,7 +182,7 @@ export function createSchoolDataStore(db, authContext) {
       if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Record data must be a JSON object.");
       await setDoc(doc(recordsCollection(db, name), recordId), {
         ...withAccessMetadata(data), _updatedBy: authContext.user.uid,
-        _updatedByRole: "principal", _migrationUpdatedAt: serverTimestamp()
+        _updatedByRole: authContext.profile.role, _migrationUpdatedAt: serverTimestamp()
       }, { merge: true });
       return recordId;
     },
