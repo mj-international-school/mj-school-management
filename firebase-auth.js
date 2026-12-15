@@ -85,7 +85,7 @@ if (!root || !appRoot) {
   const ROLE_COLLECTIONS = {
     principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures","otherStaffAttendance","teacherAttendance","adminAttendance"],
     vice_principal:["attendance","exams","homework","assessments","studentClosures","otherStaffAttendance","teacherAttendance","adminAttendance"],
-    teacher:["attendance","exams","homework","assessments","studentClosures","schoolHolidays"],
+    teacher:["attendance","exams","homework","assessments","studentClosures","schoolHolidays","adminAttendance"],
     student:["attendance","exams","homework","assessments","charges","payments","studentClosures"]
   };
   const loginEmail = value => String(value || "").trim().toLowerCase().replace(/\\s+/g,"") + "@students.mj-school.local";
@@ -160,9 +160,17 @@ if (!root || !appRoot) {
           renderRows(today);
           return;
         }
-        if(name==="adminAttendance"&&["principal","vice_principal"].includes(role)){
-          const rows=await withTimeout(store.listScoped("adminAttendance"),"Loading your attendance"),today=new Date().toLocaleDateString("en-CA");
-          const render=date=>{const old=rows.find(x=>x.employeeUid===user.uid&&x.date===date)||{};target.innerHTML="<h3>My Daily Attendance</h3><label>Date</label><input id='my-date' type='date' value='"+esc(date)+"'><label>Status</label><select id='my-status'>"+["Present","Absent","Late","Leave"].map(v=>"<option "+(old.status===v?"selected":"")+">"+v+"</option>").join("")+"</select><div class='grid'><div><label>In time</label><input id='my-in' type='time' value='"+esc(old.inTime||"")+"'></div><div><label>Out time</label><input id='my-out' type='time' value='"+esc(old.outTime||"")+"'></div></div><button class='action' id='save-my'>Save My Attendance</button><p id='my-msg'></p>";target.querySelector("#my-date").onchange=e=>render(e.target.value);target.querySelector("#save-my").onclick=async()=>{const date=target.querySelector("#my-date").value,inTime=target.querySelector("#my-in").value,outTime=target.querySelector("#my-out").value,msg=target.querySelector("#my-msg");if(!inTime&&!outTime){msg.textContent="Enter in-time or out-time.";return;}try{await store.putAdminSelfAttendance({date,status:target.querySelector("#my-status").value,inTime,outTime});msg.textContent="Attendance saved.";}catch(err){msg.textContent=err.message;}};};render(today);return;
+        if(name==="adminAttendance"&&["principal","vice_principal","teacher"].includes(role)){
+          const rows=await withTimeout(store.listScoped("adminAttendance"),"Loading your attendance");
+          const today=new Date().toLocaleDateString("en-CA");
+          const render=date=>{
+            const old=rows.find(x=>x.employeeUid===user.uid&&x.date===date)||{};
+            target.innerHTML="<h3>My Daily Attendance</h3><p>Take a live photo for each punch. Time is recorded automatically.</p><label>Date</label><input id='my-date' type='date' value='"+esc(date)+"'><p><b>Check-in:</b> "+esc(old.inTime||"Not marked")+"</p>"+(old.inPhoto?"<img alt='Check-in photo' style='max-width:130px;border-radius:8px' src='"+old.inPhoto+"'>":"")+"<label>Check-in photo</label><input id='my-in-photo' type='file' accept='image/*' capture='user'><button class='action' id='save-in' type='button' "+(old.inTime?"disabled":"")+">Mark Check-in</button><hr><p><b>Check-out:</b> "+esc(old.outTime||"Not marked")+"</p>"+(old.outPhoto?"<img alt='Check-out photo' style='max-width:130px;border-radius:8px' src='"+old.outPhoto+"'>":"")+"<label>Check-out photo</label><input id='my-out-photo' type='file' accept='image/*' capture='user'><button class='action' id='save-out' type='button' "+(!old.inTime||old.outTime?"disabled":"")+">Mark Check-out</button><p id='my-msg' role='status'></p>";
+            target.querySelector("#my-date").onchange=e=>render(e.target.value);
+            const readPhoto=async input=>{const file=input.files?.[0];if(!file)throw new Error("Please take a photo first.");if(!file.type.startsWith("image/"))throw new Error("Select a valid photo.");const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const scale=Math.min(1,900/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL("image/jpeg",0.68);}finally{URL.revokeObjectURL(url);}};
+            const savePunch=async kind=>{const msg=target.querySelector("#my-msg"),btn=target.querySelector(kind==="in"?"#save-in":"#save-out");btn.disabled=true;msg.textContent="Saving photo and attendance…";try{const photo=await readPhoto(target.querySelector(kind==="in"?"#my-in-photo":"#my-out-photo"));const now=new Date(),time=now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true});await store.putAdminSelfAttendance({date:target.querySelector("#my-date").value,status:"Present",[kind==="in"?"inTime":"outTime"]:time,[kind==="in"?"inPhoto":"outPhoto"]:photo});msg.textContent=(kind==="in"?"Check-in":"Check-out")+" saved at "+time+".";const refreshed=await store.listScoped("adminAttendance");rows.splice(0,rows.length,...refreshed);render(target.querySelector("#my-date").value);}catch(err){msg.textContent="Could not save: "+err.message;btn.disabled=false;}};
+            target.querySelector("#save-in").onclick=()=>savePunch("in");target.querySelector("#save-out").onclick=()=>savePunch("out");
+          };render(today);return;
         }
         if(name==="teacherAttendance"&&["principal","vice_principal"].includes(role)){
           const [teachers,loaded]=await Promise.all([store.listScoped("teachers"),store.listScoped("teacherAttendance")]);
