@@ -2,7 +2,7 @@ import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261214-role-data-fix-1";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261215-role-module-fields-2";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -182,9 +182,23 @@ if (!root || !appRoot) {
           };render(today);return;
         }
         const rows = await withTimeout(store.listScoped(name), "Loading " + name);
-        const fields = role === "student"
-          ? ["date","month","className","subject","title","details","status","marks","total","amount","paid","balance","dueDate","category","description","invoiceNo","mode","reason","reopenDate"]
-          : ["date","admissionNo","studentName","name","className","section","subject","title","details","status","marks","total","amount","paid","balance","dueDate"];
+        // The legacy school records use adm/name/cls (not admissionNo/studentName/className).
+        // Include both schemas so role portals show real records instead of blank tables.
+        const fieldsByModule = {
+          students:["adm","name","fatherName","motherName","dob","gender","cls","className","section","phone","whatsapp","address","admissionDate","activeStudent"],
+          attendance:["date","adm","studentName","name","cls","className","section","status","remarks","markedBy"],
+          exams:["date","adm","studentName","name","cls","className","section","exam","subject","writtenMarks","oralMarks","marks","maximum","grade"],
+          homework:["assignedDate","dueDate","cls","className","subject","title","details","teacher","status"],
+          assessments:["date","adm","studentName","name","cls","className","section","subject","assessment","title","marks","total","grade","remarks"],
+          charges:["createdOn","invoiceNo","adm","studentName","month","amount","dueDate","status","category"],
+          payments:["date","invoiceNo","adm","studentName","month","amount","mode","status"],
+          studentClosures:["date","name","title","details","reason","reopenDate","status"],
+          schoolHolidays:["date","name","type","description"],
+          otherStaffAttendance:["date","employeeName","staffId","category","status","markedByRole"],
+          teacherAttendance:["date","teacherId","status","inTime","outTime","entryReason","enteredByName","enteredByRole"],
+          adminAttendance:["date","status","inTime","outTime","employeeRole"]
+        };
+        const fields = fieldsByModule[name] || ["date","adm","admissionNo","studentName","name","cls","className","section","subject","title","details","status","exam","marks","maximum","total","amount","paid","balance","dueDate","invoiceNo","category","description","reason"];
         const filtered = rows.map(row => Object.fromEntries(fields.filter(k=>row[k]!==undefined && row[k]!==null && typeof row[k]!=="object").map(k=>[k,row[k]])));
         if (!filtered.length) { target.innerHTML = "<p>No records available in this module yet.</p>"; return; }
         const cols = [...new Set(filtered.flatMap(row=>Object.keys(row)))].slice(0,8);
