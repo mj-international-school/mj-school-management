@@ -104,6 +104,7 @@ if (!root || !appRoot) {
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
+    if (role !== "director" && typeof store.getRolePermissions === "function") { store.getRolePermissions(role).then(modules => { if (Array.isArray(modules)) root.querySelectorAll("[data-module]").forEach(button => { button.hidden = !modules.includes(button.dataset.module); }); }).catch(error => console.warn("Role permissions could not be loaded:", error)); }
     root.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", async () => {
       const target = root.querySelector("#mj-role-data");
       const name = button.dataset.module;
@@ -274,6 +275,17 @@ if (!root || !appRoot) {
       <div class="tablewrap"><table><thead><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Classes</th><th>Subjects</th><th>Status</th><th>Action</th></tr></thead><tbody id="mj-account-list"></tbody></table></div>`;
     const dashboard = appRoot.querySelector("#dashboard");
     if (dashboard) dashboard.appendChild(panel);
+    const permissionPanel = document.createElement('section');
+    permissionPanel.id = 'mj-role-permissions'; permissionPanel.className = 'panel'; permissionPanel.style.margin = '14px';
+    permissionPanel.innerHTML = '<h3>Role & Module Permissions</h3><p class="muted">Select the modules each role can see. Director access is always unrestricted. Changes apply after the user signs in again or refreshes.</p><label>Role</label><select id="mj-perm-role"><option value="principal">Principal</option><option value="vice_principal">Vice Principal</option><option value="teacher">Teacher</option><option value="student">Student</option></select><div id="mj-perm-list" class="grid" style="margin:12px 0"></div><button type="button" class="action" id="mj-perm-save">Save permissions</button><p id="mj-perm-status" role="status"></p>';
+    if (dashboard) dashboard.appendChild(permissionPanel);
+    const permCatalog = ['students','attendance','exams','homework','assessments','charges','payments','studentClosures','schoolHolidays','otherStaffAttendance','teacherAttendance','adminAttendance'];
+    const permDefaults = {principal:['students','attendance','exams','homework','assessments','charges','payments','studentClosures','otherStaffAttendance','teacherAttendance','adminAttendance'],vice_principal:['attendance','exams','homework','assessments','studentClosures','otherStaffAttendance','teacherAttendance','adminAttendance'],teacher:['attendance','exams','homework','assessments','studentClosures','schoolHolidays','adminAttendance'],student:['attendance','exams','homework','assessments','charges','payments','studentClosures']};
+    const permLabels = {students:'Student Records',attendance:'Attendance',exams:'Examinations',homework:'Assignments',assessments:'Assessments',charges:'Fee Charges',payments:'Fee Payments',studentClosures:'Student Holiday & Closure Notices',schoolHolidays:'Teacher Holiday Calendar',otherStaffAttendance:'Non-teaching Staff Attendance',teacherAttendance:'Teacher Attendance (On Behalf)',adminAttendance:'My Daily Attendance'};
+    const permRole = permissionPanel.querySelector('#mj-perm-role'), permList = permissionPanel.querySelector('#mj-perm-list'), permStatus = permissionPanel.querySelector('#mj-perm-status');
+    const loadPerms = async () => { let chosen = permDefaults[permRole.value]; permStatus.textContent = 'Loading permissions…'; try { const snap = await getDoc(doc(db,'schoolData','rolePermissions','records',permRole.value)); if (snap.exists() && Array.isArray(snap.data().modules)) chosen = snap.data().modules; } catch(e) { permStatus.textContent = 'Could not load saved settings: '+e.message; } permList.innerHTML = permCatalog.map(n => '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-perm="'+n+'" '+(chosen.includes(n)?'checked':'')+'> '+permLabels[n]+'</label>').join(''); if (!permStatus.textContent.startsWith('Could not')) permStatus.textContent = 'Current permissions loaded.'; };
+    permRole.addEventListener('change',loadPerms); loadPerms();
+    permissionPanel.querySelector('#mj-perm-save').addEventListener('click',async()=>{ const modules = Array.from(permList.querySelectorAll('[data-perm]:checked')).map(x=>x.dataset.perm); permStatus.textContent='Saving…'; try { await setDoc(doc(db,'schoolData','rolePermissions','records',permRole.value),{role:permRole.value,modules:modules,updatedAt:new Date().toISOString(),updatedBy:user.uid}); permStatus.textContent='Saved successfully. The role will see '+modules.length+' selected modules after refresh/sign-in.'; } catch(e) { permStatus.textContent='Save failed: '+e.message; } });
     const roleField=panel.querySelector("#mj-new-role");
     const toggle=()=>{panel.querySelector("#mj-class-wrap").hidden=roleField.value!=="teacher";panel.querySelector("#mj-subject-wrap").hidden=roleField.value!=="teacher";};
     roleField.addEventListener("change",toggle); toggle();
