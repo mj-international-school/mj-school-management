@@ -244,6 +244,15 @@ export function createSchoolDataStore(db, authContext) {
       if(decision==="Approved")await setDoc(doc(recordsCollection(db,"teacherAttendance"),safeId(req.teacherId+"-"+req.date)),{teacherId:req.teacherId,date:req.date,status:req.status,inTime:req.inTime||"",outTime:req.outTime||"",enteredBy:req.submittedBy,enteredByRole:req.submittedByRole,entryReason:req.reason,directorApproved:true,approvedBy:authContext.user.uid,approvedAt:new Date().toISOString(),_migrationUpdatedAt:serverTimestamp()},{merge:true});return true;
     },
 
+    async removePrincipalRecord(name, id) {
+      assertActiveProfile(authContext);
+      if (name !== "students" || !["principal","vice_principal"].includes(authContext.profile.role)) {
+        throw new Error("Only Principal or Vice Principal can delete student records.");
+      }
+      await deleteDoc(doc(recordsCollection(db, name), safeId(id)));
+      return true;
+    },
+
     async remove(name, id) {
       assertDirector(authContext);
       await deleteDoc(doc(recordsCollection(db, name), safeId(id)));
