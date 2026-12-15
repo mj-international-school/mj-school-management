@@ -119,7 +119,7 @@ export function createSchoolDataStore(db, authContext) {
       const role = authContext.profile.role;
       if (!["principal","vice_principal","teacher"].includes(role)) throw new Error("Only active staff accounts can apply for leave.");
       const allowedTypes = ["Casual Leave","Sick Leave","Emergency Leave","Other"];
-      const validDate = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+      const validDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
       if (!data || !allowedTypes.includes(data.leaveType) || !validDate(data.fromDate) || !validDate(data.toDate) || data.toDate < data.fromDate || typeof data.reason !== "string" || data.reason.trim().length < 5 || data.reason.trim().length > 1000) throw new Error("Enter a valid leave type, date range and reason (at least 5 characters).");
       const days = Math.round((Date.parse(data.toDate + "T00:00:00Z") - Date.parse(data.fromDate + "T00:00:00Z")) / 86400000) + 1;
       if (days < 1 || days > 90) throw new Error("A single leave request cannot exceed 90 calendar days.");
