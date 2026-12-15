@@ -119,6 +119,7 @@ holidays:"Maintain school holidays, events and calendar notices for students or 
 inventory:"Track books, uniforms and notebooks, including class, size/pages, prices and stock.",
 reports:"View and print registers and reports for key school records."
 };
+async function ensureInventoryCatalog(){const existing=await getRows("inventory"),known=new Set(existing.map(x=>x.id));const uniforms=["Black pant","White pant","Black tunic/skirts","White tunic /skirt","Blue shirt half / full","White shirt half/full","Sweater","Blazer","Identity Card","Tie"];const books=["Hindi","Hindi grammar","English","English grammar","Maths","Science","SST","Computer","GK","Drawing","EVS","Moral science","Hindi rhymes","English rhymes","Work book hindi 1","Workbook hindi 2","Workbook English 1","Workbook English 2","Maths work book 1","Maths workbook 2","Communication book"];const notebooks=["Single line","Square","4 lines"];const docs=[];const idFor=(type,name,size)=>"INV-"+String(type).replace(/[^a-z0-9]/gi,"")+String(name).replace(/[^a-z0-9]/gi,"")+String(size||"NA").replace(/[^a-z0-9]/gi,"");for(const name of uniforms)for(let size=16;size<=48;size+=2)docs.push({id:idFor("Uniform",name,String(size)),data:{itemType:"Uniform",itemName:name,size:String(size)}});for(const name of books)docs.push({id:idFor("Book",name,"Not applicable"),data:{itemType:"Book",itemName:name,size:"Not applicable"}});for(const name of notebooks)docs.push({id:idFor("Notebook",name,"Not applicable"),data:{itemType:"Notebook",itemName:name,size:"Not applicable"}});const missing=docs.filter(x=>!known.has(x.id));if(!missing.length)return;const batch=writeBatch(db);missing.forEach(x=>batch.set(doc(col("inventory"),x.id),{...x.data,purchasePrice:0,sellingPrice:0,stock:0,reorderLevel:0,createdAt:serverTimestamp(),createdBy:currentUser.uid},{merge:false}));await batch.commit()}
 async function render(){
   if(!allowed(modules.find(m=>m.id===activeModule)||{roles:[]})){activeModule=visibleModules()[0]?.id||""}
   showNav();
@@ -137,6 +138,7 @@ async function render(){
   }
   ws.innerHTML=moduleMarkup(activeModule);
    if(activeModule==="fees"){await loadFeeBilling();return;}
+  if(activeModule==="inventory"){try{await ensureInventoryCatalog()}catch(e){console.error("Inventory catalog setup failed",e)}}
   $("#recordForm").onsubmit=saveRecord;
   if(activeModule==="students"){wireStudentForm();wireStudentReports();$("#cancelStudentEdit")?.addEventListener("click",cancelStudentEdit);$("#clearRecordForm")?.addEventListener("click",()=>{if(editingStudentId)cancelStudentEdit()})}
   if(activeModule==="students"){$("#promoteAll")?.addEventListener("click",promoteAllStudents)}
