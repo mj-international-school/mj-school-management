@@ -2,7 +2,7 @@ import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { createSchoolDataStore } from "./firestore-data.js?v=20261215-role-module-fields-2";
+import { createSchoolDataStore } from "./firestore-data.js?v=20261215-principal-portal-save-3";
 
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
@@ -202,7 +202,25 @@ if (!root || !appRoot) {
         const filtered = rows.map(row => Object.fromEntries(fields.filter(k=>row[k]!==undefined && row[k]!==null && typeof row[k]!=="object").map(k=>[k,row[k]])));
         if (!filtered.length) { target.innerHTML = "<p>No records available in this module yet.</p>"; return; }
         const cols = [...new Set(filtered.flatMap(row=>Object.keys(row)))].slice(0,8);
-        target.innerHTML = "<h3>"+esc(name[0].toUpperCase()+name.slice(1))+"</h3><div class='tablewrap'><table><thead><tr>"+cols.map(k=>"<th>"+esc(k)+"</th>").join("")+"</tr></thead><tbody>"+filtered.map(row=>"<tr>"+cols.map(k=>"<td>"+esc(row[k] ?? "—")+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
+        target.innerHTML = "<h3>"+esc(name[0].toUpperCase()+name.slice(1))+"</h3><div class='tablewrap'><table><thead><tr>"+cols.map(k=>"<th>"+esc(k)+"</th>").join("")+(role==="principal"?"<th>Action</th>":"")+"</tr></thead><tbody>"+filtered.map((row,index)=>"<tr>"+cols.map(k=>"<td>"+esc(row[k] ?? "—")+"</td>").join("")+(role==="principal"?"<td><button type='button' class='secondary' data-edit-record='"+index+"'>Edit</button></td>":"")+"</tr>").join("")+"</tbody></table></div>"+(role==="principal" && ["students","attendance","exams","homework","assessments","charges","payments"].includes(name) ? "<section class='panel' style='margin-top:14px'><h4>Principal — Add / Edit Record</h4><p>Save records in this module. Deletion and unrestricted record administration remain Director-only.</p><label>Record ID (admission number or unique ID)</label><input id='mj-principal-record-id' maxlength='150' placeholder='Enter unique record ID'><label>Record data (JSON)</label><textarea id='mj-principal-record-json' rows='7' style='width:100%;font-family:monospace' placeholder='{"name":"Student name","cls":"Class 1"}'></textarea><button type='button' class='action' id='mj-principal-record-save'>Save Record</button><p id='mj-principal-record-status' role='status'></p></section>" : "");
+        if(role==="principal" && target.querySelector("#mj-principal-record-save")){
+          target.querySelectorAll("[data-edit-record]").forEach(button=>button.addEventListener("click",()=>{
+            const row=rows[Number(button.dataset.editRecord)];
+            target.querySelector("#mj-principal-record-id").value=row.id||row.adm||"";
+            const copy={...row};delete copy.id;
+            target.querySelector("#mj-principal-record-json").value=JSON.stringify(copy,null,2);
+            target.querySelector("#mj-principal-record-status").textContent="Record loaded for editing.";
+          }));
+          target.querySelector("#mj-principal-record-save").addEventListener("click",async()=>{
+            const status=target.querySelector("#mj-principal-record-status"),id=target.querySelector("#mj-principal-record-id").value.trim();
+            if(!id){status.textContent="Enter a unique record ID.";return;}
+            let data;try{data=JSON.parse(target.querySelector("#mj-principal-record-json").value);if(!data||typeof data!=="object"||Array.isArray(data))throw new Error();}catch{status.textContent="Enter valid JSON object data.";return;}
+            status.textContent="Saving…";
+            try{await withTimeout(store.putPrincipalRecord(name,id,data),"Saving "+name);status.textContent="Saved successfully.";const refreshed=await withTimeout(store.listScoped(name),"Refreshing "+name);const shown=refreshed.length;status.textContent="Saved successfully. "+shown+" records loaded.";buttonReload();}
+            catch(error){status.textContent="Save failed: "+error.message;}
+          });
+        }
+        function buttonReload(){const b=[...root.querySelectorAll("[data-module]")].find(x=>x.dataset.module===name);if(b)b.click();}
       } catch(error) { target.textContent = "Could not load records: " + error.message; }
     }));
     root.querySelector("#mj-role-logout").addEventListener("click",()=>signOut(auth));
