@@ -234,7 +234,7 @@ service cloud.firestore {
     function schoolPrincipal() { return schoolRole('principal'); }
     function schoolVicePrincipal() { return schoolRole('vice_principal'); }
     function schoolTeacher() { return schoolRole('teacher'); }
-    function schoolAdmin() { return schoolDirector() || schoolPrincipal(); }
+    function freshSchoolAdmin() { return schoolDirector() || schoolPrincipal(); }
     match /schoolData/{module}/records/{recordId} {
       allow read: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal() ||
         (schoolTeacher() && module in ['students','attendance','assignments','exams','holidays','staff','staffAttendance','leaveRequests']);
