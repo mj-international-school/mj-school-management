@@ -138,6 +138,7 @@ async function render(){
   if(activeModule==="students"){wireStudentForm();wireStudentReports();$("#cancelStudentEdit")?.addEventListener("click",cancelStudentEdit);$("#clearRecordForm")?.addEventListener("click",()=>{if(editingStudentId)cancelStudentEdit()})}
   if(activeModule==="students"){$("#promoteAll")?.addEventListener("click",promoteAllStudents)}
   $("#printAllStudents")?.addEventListener("click",()=>printStudentRecords(loaded));
+  await loadList();
   if(activeModule==="students"){
     const get=id=>($("#"+id)?.value||"").trim();
     const fill=()=>{const sel=$("#admissionPrintStudent");if(sel)sel.innerHTML='<option value="">All students / use filters</option>'+loaded.slice().sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""))).map(r=>'<option value="'+esc(r.id)+'">'+esc((r.name||"Student")+" · "+(r.admissionNo||r.id))+'</option>').join("");const cls=$("#admissionPrintClass");if(cls){const standard=["Play House","Nursery","LKG","UKG","Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10"];const existing=loaded.map(r=>String(r.className||r.class||r.cls||"").trim()).filter(Boolean);const ordered=[...standard,...existing.filter(v=>!standard.some(x=>x.toLowerCase()===v.toLowerCase())).sort((a,b)=>a.localeCompare(b))];cls.innerHTML='<option value="">All classes</option>'+ordered.map(v=>'<option>'+esc(v)+'</option>').join("")}};
@@ -146,7 +147,6 @@ async function render(){
     fill();$("#previewAdmissionPrint")?.addEventListener("click",preview);$("#printAdmissionSelection")?.addEventListener("click",()=>{const rows=filtered();if(!rows.length){alert("No students match the selected filters.");return}printStudentRecords(rows)});$("#clearAdmissionPrintFilters")?.addEventListener("click",()=>{["admissionPrintStudent","admissionPrintClass","admissionPrintGender","admissionPrintSection","admissionPrintSession","admissionPrintMonth","admissionPrintYear","admissionPrintFrom","admissionPrintTo"].forEach(id=>{const el=$("#"+id);if(el)el.value=""});preview()});preview();
   }
   $("#reload")?.addEventListener("click",loadList);
-  await loadList();
 }
 function cancelStudentEdit(){editingStudentId=null;editingStudentOriginal=null;$("#recordForm")?.reset();clearStudentFileSelections();$("#f_admissionNo")?.removeAttribute("readonly");$("#saveRecordButton").textContent="Save record";$("#cancelStudentEdit")?.classList.add("hidden");wireStudentForm();$("#moduleStatus").textContent="Edit cancelled. No changes were saved."}
 function showStudentProfile(id){
