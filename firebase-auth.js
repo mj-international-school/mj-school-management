@@ -104,7 +104,7 @@ if (!root || !appRoot) {
         <div id="mj-role-data" class="panel" style="margin-top:14px"><p>Select a module to view permitted records.</p></div>
         <button class="secondary" id="mj-role-logout" type="button">Sign out</button>
       </section>`;
-    if (role !== "director" && typeof store.getRolePermissions === "function") { store.getRolePermissions(role).then(modules => { if (Array.isArray(modules)) root.querySelectorAll("[data-module]").forEach(button => { button.hidden = !modules.includes(button.dataset.module); }); }).catch(error => console.warn("Role permissions could not be loaded:", error)); }
+    if (role !== "director" && typeof store.getRolePermissions === "function") { store.getRolePermissions(role).then(modules => { if (Array.isArray(modules)) root.querySelectorAll("[data-module]").forEach(button => { const required = ["principal","vice_principal"].includes(role) && ["students","attendance","exams","homework","assessments","charges","payments","studentClosures"].includes(button.dataset.module); button.hidden = !required && !modules.includes(button.dataset.module); }); }).catch(error => console.warn("Role permissions could not be loaded:", error)); }
     root.querySelectorAll("[data-module]").forEach(button => button.addEventListener("click", async () => {
       const target = root.querySelector("#mj-role-data");
       const name = button.dataset.module;
