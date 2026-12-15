@@ -128,6 +128,20 @@ export function createSchoolDataStore(db, authContext) {
       return rows;
     },
 
+    async putPrincipalRecord(name, id, data) {
+      assertActiveProfile(authContext);
+      if (authContext.profile.role !== "principal") throw new Error("Only the Principal can save these school records.");
+      const allowed = new Set(["students","attendance","exams","homework","assessments","charges","payments"]);
+      if (!allowed.has(name)) throw new Error("The Principal cannot edit this module.");
+      const recordId = safeId(id);
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Record data must be a JSON object.");
+      await setDoc(doc(recordsCollection(db, name), recordId), {
+        ...withAccessMetadata(data), _updatedBy: authContext.user.uid,
+        _updatedByRole: "principal", _migrationUpdatedAt: serverTimestamp()
+      }, { merge: true });
+      return recordId;
+    },
+
     async put(name, id, data) {
       assertDirector(authContext);
       const recordId = safeId(id);
