@@ -1,4 +1,5 @@
 name: Deploy school management app to GitHub Pages
+# Keep each deployment on a fresh push run; do not retry a run with stale Pages artifacts.
 
 on:
   push:
