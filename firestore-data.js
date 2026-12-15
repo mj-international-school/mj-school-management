@@ -133,7 +133,7 @@ export function createSchoolDataStore(db, authContext) {
 
     async putPrincipalRecord(name, id, data) {
       assertActiveProfile(authContext);
-      if (authContext.profile.role !== "principal") throw new Error("Only the Principal can save these school records.");
+      if (!["principal","vice_principal"].includes(authContext.profile.role)) throw new Error("Only Principal or Vice Principal can save these school records.");
       const allowed = new Set(["students","attendance","exams","homework","assessments","charges","payments"]);
       if (!allowed.has(name)) throw new Error("The Principal cannot edit this module.");
       const recordId = safeId(id);
