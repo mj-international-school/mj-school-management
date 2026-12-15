@@ -252,9 +252,10 @@ if (!root || !appRoot) {
         };
         const fields = fieldsByModule[name] || ["date","adm","admissionNo","studentName","name","cls","className","section","subject","title","details","status","exam","marks","maximum","total","amount","paid","balance","dueDate","invoiceNo","category","description","reason"];
         const filtered = rows.map(row => Object.fromEntries(fields.filter(k=>row[k]!==undefined && row[k]!==null && typeof row[k]!=="object").map(k=>[k,row[k]])));
-        if (!filtered.length) { target.innerHTML = "<p>No records available in this module yet.</p>"; return; }
+        const isStudentAdmin = name === "students" && ["principal","vice_principal"].includes(role);
+        if (!filtered.length && !isStudentAdmin) { target.innerHTML = "<p>No records available in this module yet.</p>"; return; }
         const cols = [...new Set(filtered.flatMap(row=>Object.keys(row)))].slice(0,8);
-        target.innerHTML = "<h3>"+esc(name[0].toUpperCase()+name.slice(1))+"</h3><div class='tablewrap'><table><thead><tr>"+cols.map(k=>"<th>"+esc(k)+"</th>").join("")+(["principal","vice_principal"].includes(role)?"<th>Action</th>":"")+"</tr></thead><tbody>"+filtered.map((row,index)=>"<tr>"+cols.map(k=>"<td>"+esc(row[k] ?? "—")+"</td>").join("")+(["principal","vice_principal"].includes(role)?"<td><button type='button' class='secondary' data-edit-record='"+index+"'>Edit</button></td>":"")+"</tr>").join("")+"</tbody></table></div>"+(["principal","vice_principal"].includes(role) && ["students","attendance","exams","homework","assessments","charges","payments"].includes(name) ? "<section class='panel' style='margin-top:14px'><h4>Principal — Add / Edit Record</h4><p>Save records in this module. Deletion and unrestricted record administration remain Director-only.</p><label>Record ID (admission number or unique ID)</label><input id='mj-principal-record-id' maxlength='150' placeholder='Enter unique record ID'><label>Record data (JSON)</label><textarea id='mj-principal-record-json' rows='7' style='width:100%;font-family:monospace' placeholder='{\"name\":\"Student name\",\"cls\":\"Class 1\"}'></textarea><button type='button' class='action' id='mj-principal-record-save'>Save Record</button><p id='mj-principal-record-status' role='status'></p></section>" : "");
+        target.innerHTML = "<h3>"+esc(name[0].toUpperCase()+name.slice(1))+"</h3>"+(isStudentAdmin?"<p>Full student-record access: view, add, edit and delete student records. All stored fields are retained when editing.</p>":"")+"<div class='tablewrap'><table><thead><tr>"+cols.map(k=>"<th>"+esc(k)+"</th>").join("")+(["principal","vice_principal"].includes(role)?"<th>Action</th>":"")+"</tr></thead><tbody>"+filtered.map((row,index)=>"<tr>"+cols.map(k=>"<td>"+esc(row[k] ?? "—")+"</td>").join("")+(["principal","vice_principal"].includes(role)?"<td><button type='button' class='secondary' data-edit-record='"+index+"'>Edit</button>"+(isStudentAdmin?" <button type='button' class='danger' data-delete-record='"+index+"'>Delete</button>":"")+"</td>":"")+"</tr>").join("")+"</tbody></table></div>"+(["principal","vice_principal"].includes(role) && ["students","attendance","exams","homework","assessments","charges","payments"].includes(name) ? "<section class='panel' style='margin-top:14px'><h4>"+(isStudentAdmin?"Add / Edit Student Record":"Add / Edit Record")+"</h4><p>"+(isStudentAdmin?"Enter the complete student record as JSON. Existing fields are preserved when edited.":"Save records in this module. Deletion remains restricted by role.")+"</p><label>Record ID (admission number or unique ID)</label><input id='mj-principal-record-id' maxlength='150' placeholder='Enter unique record ID'><label>Record data (JSON)</label><textarea id='mj-principal-record-json' rows='7' style='width:100%;font-family:monospace' placeholder='{\"name\":\"Student name\",\"cls\":\"Class 1\"}'></textarea><button type='button' class='action' id='mj-principal-record-save'>Save Record</button><p id='mj-principal-record-status' role='status'></p></section>" : "");
         if(["principal","vice_principal"].includes(role) && target.querySelector("#mj-principal-record-save")){
           target.querySelectorAll("[data-edit-record]").forEach(button=>button.addEventListener("click",()=>{
             const row=rows[Number(button.dataset.editRecord)];
@@ -263,6 +264,16 @@ if (!root || !appRoot) {
             target.querySelector("#mj-principal-record-json").value=JSON.stringify(copy,null,2);
             target.querySelector("#mj-principal-record-status").textContent="Record loaded for editing.";
           }));
+          if(name==="students"){
+            target.querySelectorAll("[data-delete-record]").forEach(button=>button.addEventListener("click",async()=>{
+              const row=rows[Number(button.dataset.deleteRecord)],recordId=row?.id||row?.adm||row?.admissionNo;
+              if(!recordId)return;
+              if(!confirm("Delete this student record?")||!confirm("Confirm again: permanently delete this student record?"))return;
+              const status=target.querySelector("#mj-principal-record-status");status.textContent="Deleting…";
+              try{await withTimeout(store.removePrincipalRecord("students",recordId),"Deleting student");status.textContent="Student record deleted.";buttonReload();}
+              catch(error){status.textContent="Delete failed: "+error.message;}
+            }));
+          }
           target.querySelector("#mj-principal-record-save").addEventListener("click",async()=>{
             const status=target.querySelector("#mj-principal-record-status"),id=target.querySelector("#mj-principal-record-id").value.trim();
             if(!id){status.textContent="Enter a unique record ID.";return;}
