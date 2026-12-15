@@ -84,7 +84,7 @@ if (!root || !appRoot) {
   const ROLE_LABELS = { director:"Director", principal:"Principal", vice_principal:"Vice Principal", teacher:"Teacher", student:"Student" };
   const ROLE_COLLECTIONS = {
     principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures","otherStaffAttendance","teacherAttendance","adminAttendance"],
-    vice_principal:["attendance","exams","homework","assessments","studentClosures","otherStaffAttendance","teacherAttendance","adminAttendance"],
+    vice_principal:["students","attendance","exams","homework","assessments","charges","payments","studentClosures","otherStaffAttendance","teacherAttendance","adminAttendance"],
     teacher:["attendance","exams","homework","assessments","studentClosures","schoolHolidays","adminAttendance"],
     student:["attendance","exams","homework","assessments","charges","payments","studentClosures"]
   };
