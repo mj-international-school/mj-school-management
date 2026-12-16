@@ -122,7 +122,7 @@ const indiaStateOptions=[["1","Jammu and Kashmir"],["2","Himachal Pradesh"],["3"
 const locationCache=new Map();
 async function fetchLocationList(url){
  if(locationCache.has(url))return locationCache.get(url);
- const task=fetch(url,{signal:AbortSignal.timeout(15000)}).then(async response=>{const body=await response.json();if(!response.ok||body.success===false)throw new Error(body.error?.message||"Location directory unavailable");const rows=Array.isArray(body)?body:(body.data||body.results||body.items||[]);return rows.map(item=>({code:String(item.code??item.lgd_code??item.state_code??item.district_code??item.subdistrict_code??item.id??""),name:String(item.name??item.state_name??item.district_name??item.subdistrict_name??item.village_name??item.label??"")})).filter(item=>item.name).sort((a,b)=>a.name.localeCompare(b.name))}).catch(error=>{locationCache.delete(url);throw error});
+ const task=fetch(url,{signal:AbortSignal.timeout(20000)}).then(async response=>{let body;try{body=await response.json()}catch{throw new Error("Location directory returned an invalid response")}if(!response.ok||body.success===false)throw new Error(body.error?.message||("Location directory HTTP "+response.status));const rows=Array.isArray(body)?body:(body.data||body.results||body.items||[]);return rows.map(item=>({code:String(item.code??item.lgd_code??item.id??""),name:String(item.name??item.state_name??item.district_name??item.subdistrict_name??item.village_name??item.label??""),stateCode:String(item.state_code??""),districtCode:String(item.district_code??"")})).filter(item=>item.name).sort((a,b)=>a.name.localeCompare(b.name))}).catch(error=>{locationCache.delete(url);throw error});
  locationCache.set(url,task);return task;
 }
 function fillLocationSelect(el,rows,placeholder,selected){
@@ -137,14 +137,23 @@ async function loadAddressStates(id,selected){
 }
 async function loadAddressChildren(parentId,childId,kind,selected){
  const parent=$("#f_"+parentId),child=$("#f_"+childId);if(!parent||!child)return;
+ if(kind==="district"&&!parent.value){const match=indiaStateOptions.find(x=>x.name.toLowerCase()===String(parent.selectedOptions?.[0]?.textContent||"").trim().toLowerCase());if(match)parent.value=match.code}
  if(!parent.value||parent.value==="__other__"){child.innerHTML='<option value="">Select previous location first</option>';return}
  child.disabled=true;child.innerHTML='<option value="">Loading…</option>';
  try{
   if(kind==="village"){fillLocationSelect(child,[],"Enter village / town manually",selected);child.value="__other__";const other=$("#"+child.id+"_other");if(other){other.style.display="block";other.value=selected||""}return;}
-  const endpoint=kind==="district"?"/districts?state=":"/blocks?district=";
-  const rows=await fetchLocationList(locationApiBase+endpoint+encodeURIComponent(parent.value));
+  let rows=[];
+  if(kind==="district"){
+   try{rows=await fetchLocationList(locationApiBase+"/districts?state="+encodeURIComponent(parent.value))}catch(firstError){console.warn("Filtered district lookup failed; trying full district directory",firstError)}
+   if(!rows.length){const all=await fetchLocationList(locationApiBase+"/districts");rows=all.filter(item=>item.stateCode===String(parent.value))}
+   if(!rows.length)throw new Error("No districts were returned for the selected state.");
+  }else{
+   rows=await fetchLocationList(locationApiBase+"/blocks?district="+encodeURIComponent(parent.value));
+   if(!rows.length)throw new Error("No development blocks were returned for the selected district.");
+  }
   fillLocationSelect(child,rows,kind==="district"?"Select district":"Select development block",selected);
- }catch(error){child.innerHTML='<option value="">Could not load list — refresh and retry</option>';console.error("Location directory:",error)}
+  child.dataset.locationLoaded="yes";
+ }catch(error){child.innerHTML='<option value="">Could not load list — tap to retry</option>';child.dataset.locationLoaded="";console.error("Location directory:",error)}
  finally{child.disabled=false}
 }
 async function wireAddressGroup(ids){
@@ -155,9 +164,10 @@ async function wireAddressGroup(ids){
  const saved={state:state.dataset.savedValue||state.value,district:district.dataset.savedValue||district.value,block:block.dataset.savedValue||block.value,village:village.dataset.savedValue||village.value,ward:ward.dataset.savedValue||ward.value};
  const reset=(el,placeholder)=>{el.innerHTML='<option value="">'+placeholder+'</option>';el.value=""};
  const loadDistricts=async()=>{reset(district,"Loading districts…");reset(block,"Select district first");reset(village,"Select block first");reset(ward,"Select village / town first");await loadAddressChildren(stateId,districtId,"district")};
- state.addEventListener("change",loadDistricts);
- district.addEventListener("pointerdown",()=>{if(state.value&&district.options.length<=1)loadDistricts()},{once:false});
- district.addEventListener("focus",()=>{if(state.value&&district.options.length<=1)loadDistricts()},{once:false});
+ state.addEventListener("change",()=>{district.dataset.locationLoaded="";loadDistricts()});
+ const retryDistricts=()=>{if(state.value&&district.options.length<=1&&!district.disabled)loadDistricts()};
+ district.addEventListener("pointerdown",retryDistricts);
+ district.addEventListener("focus",retryDistricts);
  district.addEventListener("change",async()=>{reset(block,"Select block / sub-district");reset(village,"Select block first");reset(ward,"Select village / town first");await loadAddressChildren(districtId,blockId,"block")});
  block.addEventListener("change",async()=>{reset(village,"Enter village / town manually");reset(ward,"Select village / town first");await loadAddressChildren(blockId,villageId,"village")});
  village.addEventListener("change",()=>{reset(ward,"Select ward number");if(village.value){const opts=Array.from({length:100},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("");ward.innerHTML='<option value="">Select ward number</option>'+opts+'<option value="__other__">Other / enter manually</option>'} });
