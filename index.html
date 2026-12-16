@@ -43,6 +43,10 @@ nav button.active{background:var(--navy);color:white}
 <div class="topline"><div><strong id="welcome">Welcome</strong><div class="muted" id="roleLabel"></div></div><span class="badge">Fresh application · Existing records untouched</span></div>
 <nav id="nav"></nav><div id="workspace"></div>
 </div></div>
+<script>
+window.addEventListener("error",function(e){var n=document.getElementById("loginStatus");if(n&&document.getElementById("app")?.style.display!=="block"){n.textContent="Login startup error: "+(e.message||"A required app script failed to load.")+". Check network access and reload.";n.className="error";}});
+window.addEventListener("unhandledrejection",function(e){var n=document.getElementById("loginStatus");if(n&&document.getElementById("app")?.style.display!=="block"){var r=e.reason;n.textContent="Login startup error: "+(r?.message||String(r||"Firebase initialization failed"))+". Please contact the Director if this continues.";n.className="error";}});
+</script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
