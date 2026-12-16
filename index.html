@@ -104,6 +104,7 @@ leaveRequests:{title:"Leave applications",fields:[["employeeName","Applicant nam
 holidays:{title:"Calendar & holidays",fields:[["title","Holiday / event","text"],["date","Date","date"],["audience","For","select:All,Teachers,Students"],["notes","Details","text"]]},
 inventory:{title:"Inventory — Books, Uniforms & Notebooks",fields:[["itemType","Item type","select:Uniform,Book,Notebook,Stationery,I-card,Tie,Belt,Other"],["itemName","Book name","bookName","itemType=Book"],["className","Class (Books only)","class","itemType=Book"],["size","Size","select:Not applicable,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,Small,Medium,Large,XL,XXL"],["supplier","Supplier","text"],["purchasePrice","Purchase price (₹)","number"],["sellingPrice","Selling rate (₹)","number"],["stock","Available quantity","number"],["reorderLevel","Low stock alert at","number"]]}
 };
+configs.students.fields=configs.students.sections.flatMap(section=>section.fields);
 let currentUser=null,profile=null,role="",activeModule="dashboard",loaded=[],editingStudentId=null,editingStudentOriginal=null;
 const cls=["Play House","Nursery","LKG","UKG","1","2","3","4","5","6","7","8","9","10"];
 function col(name){return collection(db,"schoolData",name,"records")}
