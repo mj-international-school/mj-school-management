@@ -135,20 +135,32 @@ async function loadAddressStates(id,selected){
  const el=$("#f_"+id);if(!el)return;
  fillLocationSelect(el,indiaStateOptions,"Select State / Union Territory",selected);
 }
+function normalizeAddressStateValue(stateEl){
+ if(!stateEl)return "";
+ const option=stateEl.selectedOptions?.[0];
+ const visibleName=String(option?.dataset?.name||option?.textContent||"").trim();
+ const match=indiaStateOptions.find(x=>x.name.trim().toLowerCase()===visibleName.toLowerCase());
+ if(match){stateEl.value=match.code;return match.code}
+ const raw=String(stateEl.value||"").trim();
+ if(raw&&indiaStateOptions.some(x=>x.code===raw))return raw;
+ const byRawName=indiaStateOptions.find(x=>x.name.toLowerCase()===raw.toLowerCase());
+ if(byRawName){stateEl.value=byRawName.code;return byRawName.code}
+ return "";
+}
 async function loadAddressChildren(parentId,childId,kind,selected){
  const parent=$("#f_"+parentId),child=$("#f_"+childId);if(!parent||!child)return;
- if(kind==="district"&&!parent.value){const match=indiaStateOptions.find(x=>x.name.toLowerCase()===String(parent.selectedOptions?.[0]?.textContent||"").trim().toLowerCase());if(match)parent.value=match.code}
- if(!parent.value||parent.value==="__other__"){child.innerHTML='<option value="">Select previous location first</option>';return}
+ const parentValue=kind==="district"?normalizeAddressStateValue(parent):String(parent.value||"").trim();
+ if(!parentValue||parentValue==="__other__"){child.innerHTML='<option value="">Select a valid state first</option>';return}
  child.disabled=true;child.innerHTML='<option value="">Loading…</option>';
  try{
   if(kind==="village"){fillLocationSelect(child,[],"Enter village / town manually",selected);child.value="__other__";const other=$("#"+child.id+"_other");if(other){other.style.display="block";other.value=selected||""}return;}
   let rows=[];
   if(kind==="district"){
-   try{rows=await fetchLocationList(locationApiBase+"/districts?state="+encodeURIComponent(parent.value))}catch(firstError){console.warn("Filtered district lookup failed; trying full district directory",firstError)}
-   if(!rows.length){const all=await fetchLocationList(locationApiBase+"/districts");rows=all.filter(item=>item.stateCode===String(parent.value))}
+   try{rows=await fetchLocationList(locationApiBase+"/districts?state="+encodeURIComponent(parentValue))}catch(firstError){console.warn("Filtered district lookup failed; trying full district directory",firstError)}
+   if(!rows.length){const all=await fetchLocationList(locationApiBase+"/districts");rows=all.filter(item=>String(item.stateCode)===String(parentValue))}
    if(!rows.length)throw new Error("No districts were returned for the selected state.");
   }else{
-   rows=await fetchLocationList(locationApiBase+"/blocks?district="+encodeURIComponent(parent.value));
+   rows=await fetchLocationList(locationApiBase+"/blocks?district="+encodeURIComponent(parentValue));
    if(!rows.length)throw new Error("No development blocks were returned for the selected district.");
   }
   fillLocationSelect(child,rows,kind==="district"?"Select district":"Select development block",selected);
@@ -163,9 +175,9 @@ async function wireAddressGroup(ids){
  [village,ward].forEach(wireLocationManual);
  const saved={state:state.dataset.savedValue||state.value,district:district.dataset.savedValue||district.value,block:block.dataset.savedValue||block.value,village:village.dataset.savedValue||village.value,ward:ward.dataset.savedValue||ward.value};
  const reset=(el,placeholder)=>{el.innerHTML='<option value="">'+placeholder+'</option>';el.value=""};
- const loadDistricts=async()=>{reset(district,"Loading districts…");reset(block,"Select district first");reset(village,"Select block first");reset(ward,"Select village / town first");await loadAddressChildren(stateId,districtId,"district")};
+ const loadDistricts=async()=>{const code=normalizeAddressStateValue(state);reset(district,code?"Loading districts…":"Select a valid state first");reset(block,"Select district first");reset(village,"Select block first");reset(ward,"Select village / town first");if(code)await loadAddressChildren(stateId,districtId,"district")};
  state.addEventListener("change",()=>{district.dataset.locationLoaded="";loadDistricts()});
- const retryDistricts=()=>{if(state.value&&district.options.length<=1&&!district.disabled)loadDistricts()};
+ const retryDistricts=()=>{if(district.options.length<=1&&!district.disabled){const code=normalizeAddressStateValue(state);if(code)loadDistricts()}};
  district.addEventListener("pointerdown",retryDistricts);
  district.addEventListener("focus",retryDistricts);
  district.addEventListener("change",async()=>{reset(block,"Select block / sub-district");reset(village,"Select block first");reset(ward,"Select village / town first");await loadAddressChildren(districtId,blockId,"block")});
