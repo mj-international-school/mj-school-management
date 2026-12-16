@@ -86,6 +86,7 @@ students:{title:"Student Admission Form",sections:[
 ["phone","Parent phone","tel"],["whatsapp","WhatsApp number","tel"],["emergencyContact","Emergency contact number","tel"],
 ["address","Permanent address – House number / Street / Locality","textarea"],
 ["state","Permanent address – State / Union Territory","text"],["district","Permanent address – District","text"],["block","Permanent address – Block / Sub-district","text"],["villageTown","Permanent address – Village / Town","text"],["wardNo","Permanent address – Ward number","text"],["pinCode","Permanent address – PIN code","text"],
+["sameAddress","Both addresses are same? Tick to copy permanent address automatically","sameAddressToggle"],
 ["correspondenceAddress","Correspondence address – House number / Street / Locality","textarea"],["correspondenceState","Correspondence address – State / Union Territory","text"],["correspondenceDistrict","Correspondence address – District","text"],["correspondenceBlock","Correspondence address – Block / Sub-district","text"],["correspondenceVillageTown","Correspondence address – Village / Town","text"],["correspondenceWardNo","Correspondence address – Ward number","text"],["correspondencePinCode","Correspondence address – PIN code","text"],
 ["transport","Transport required?","select:Yes,No"]
 ]},
@@ -188,41 +189,13 @@ async function wireAddressGroup(ids){
  if(saved.ward&&village.value){const opts=Array.from({length:100},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("");ward.innerHTML='<option value="">Select ward number</option>'+opts+'<option value="__other__">Other / enter manually</option>';const match=[...ward.options].find(o=>o.value===saved.ward);ward.value=match?saved.ward:"__other__";const other=$("#"+ward.id+"_other");if(other){other.style.display=ward.value==="__other__"?"block":"none";if(ward.value==="__other__")other.value=saved.ward}}
 }
 function wireAddressFields(){
- wireAddressGroup(["state","district","block","villageTown","wardNo"]);
- wireAddressGroup(["correspondenceState","correspondenceDistrict","correspondenceBlock","correspondenceVillageTown","correspondenceWardNo"]);
- const same=$("#f_sameAddress"),ids=["correspondenceAddress","correspondenceState","correspondenceDistrict","correspondenceBlock","correspondenceVillageTown","correspondenceWardNo","correspondencePinCode"];
- const copyPermanentAddress=async()=>{
-  const pairs=[["correspondenceAddress","address"],["correspondencePinCode","pinCode"]];
-  pairs.forEach(([to,from])=>{const target=$("#f_"+to),source=$("#f_"+from);if(target&&source)target.value=source.value});
-  const state=$("#f_state"),targetState=$("#f_correspondenceState");
-  if(!state||!targetState)return;
-  await loadAddressStates("correspondenceState",state.value);
-  targetState.value=state.value;
-  const hierarchy=[["district","correspondenceDistrict","district"],["block","correspondenceBlock","block"],["villageTown","correspondenceVillageTown","village"]];
-  let parentId="correspondenceState";
-  for(const [sourceId,targetId,kind] of hierarchy){
-   const source=$("#f_"+sourceId),target=$("#f_"+targetId);
-   if(!source||!target)continue;
-   const value=source.value;
-   if(value){await loadAddressChildren(parentId,targetId,kind,value);target.value=value}
-   parentId=targetId;
-  }
-  const sourceWard=$("#f_wardNo"),targetWard=$("#f_correspondenceWardNo"),wardValue=sourceWard?.value||"";
-  if(targetWard){
-   if($("#f_correspondenceVillageTown")?.value){
-    targetWard.innerHTML='<option value="">Select ward number</option>'+Array.from({length:100},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("")+'<option value="__other__">Other / enter manually</option>';
-    targetWard.value=wardValue==="__other__"?"__other__":wardValue;
-   }
-   const sourceOther=$("#f_wardNo_other"),targetOther=$("#f_correspondenceWardNo_other");
-   if(targetOther){targetOther.value=sourceOther?.value||"";targetOther.style.display=targetWard.value==="__other__"?"block":"none"}
-  }
-  const sourceVillageOther=$("#f_villageTown_other"),targetVillageOther=$("#f_correspondenceVillageTown_other");
-  if(sourceVillageOther&&targetVillageOther)targetVillageOther.value=sourceVillageOther.value;
- };
- const sync=()=>{const checked=!!same?.checked;ids.forEach(id=>{const el=$("#f_"+id);if(el){el.disabled=checked;el.closest(".conditional-field")?.classList.toggle("same-address-disabled",checked)}});const note=$("#sameAddressNote");if(note)note.style.display=checked?"block":"none";if(checked)copyPermanentAddress().catch(error=>console.error("Could not copy correspondence address:",error))};
+ const same=$("#f_sameAddress");
+ const pairs=[["correspondenceAddress","address"],["correspondenceState","state"],["correspondenceDistrict","district"],["correspondenceBlock","block"],["correspondenceVillageTown","villageTown"],["correspondenceWardNo","wardNo"],["correspondencePinCode","pinCode"]];
+ const copy=()=>{pairs.forEach(([targetId,sourceId])=>{const target=$("#f_"+targetId),source=$("#f_"+sourceId);if(target&&source)target.value=source.value||""})};
+ const sync=()=>{const checked=!!same?.checked;pairs.forEach(([targetId])=>{const target=$("#f_"+targetId);if(target){if(checked)target.value=$("#f_"+pairs.find(x=>x[0]===targetId)[1])?.value||"";target.disabled=checked;target.closest(".conditional-field")?.classList.toggle("same-address-disabled",checked)}});const note=$("#sameAddressNote");if(note)note.style.display=checked?"block":"none"};
+ same?.addEventListener("change",()=>{if(same.checked)copy();sync()});
+ ["address","state","district","block","villageTown","wardNo","pinCode"].forEach(id=>{const el=$("#f_"+id);el?.addEventListener("input",()=>{if(same?.checked){copy();sync()}});el?.addEventListener("change",()=>{if(same?.checked){copy();sync()}})});
  if(same&&!editingStudentId)same.checked=false;
- same?.addEventListener("change",sync);
- ["address","state","district","block","villageTown","wardNo","pinCode"].forEach(id=>{const el=$("#f_"+id);el?.addEventListener("change",()=>{if(same?.checked)copyPermanentAddress().catch(error=>console.error(error))});el?.addEventListener("input",()=>{if(same?.checked)copyPermanentAddress().catch(error=>console.error(error))})});
  sync();
 }
 function calculateAge(dob){if(!dob)return "";const birth=new Date(dob+"T00:00:00"),today=new Date();if(Number.isNaN(birth.getTime())||birth>today)return "";let age=today.getFullYear()-birth.getFullYear();if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;return age+" years"}
