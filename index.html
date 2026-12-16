@@ -140,9 +140,10 @@ async function loadAddressChildren(parentId,childId,kind,selected){
  if(!parent.value||parent.value==="__other__"){child.innerHTML='<option value="">Select previous location first</option>';return}
  child.disabled=true;child.innerHTML='<option value="">Loading…</option>';
  try{
-  const endpoint=kind==="district"?"/districts?state=":kind==="block"?"/subdistricts?district=":"/villages?subdistrict=";
+  if(kind==="village"){fillLocationSelect(child,[],"Enter village / town manually",selected);child.value="__other__";const other=$("#"+child.id+"_other");if(other){other.style.display="block";other.value=selected||""}return;}
+  const endpoint=kind==="district"?"/districts?state=":"/blocks?district=";
   const rows=await fetchLocationList(locationApiBase+endpoint+encodeURIComponent(parent.value));
-  fillLocationSelect(child,rows,kind==="district"?"Select district":kind==="block"?"Select block / sub-district":"Select village / town",selected);
+  fillLocationSelect(child,rows,kind==="district"?"Select district":"Select development block",selected);
  }catch(error){child.innerHTML='<option value="">Could not load list — refresh and retry</option>';console.error("Location directory:",error)}
  finally{child.disabled=false}
 }
@@ -153,9 +154,12 @@ async function wireAddressGroup(ids){
  [village,ward].forEach(wireLocationManual);
  const saved={state:state.dataset.savedValue||state.value,district:district.dataset.savedValue||district.value,block:block.dataset.savedValue||block.value,village:village.dataset.savedValue||village.value,ward:ward.dataset.savedValue||ward.value};
  const reset=(el,placeholder)=>{el.innerHTML='<option value="">'+placeholder+'</option>';el.value=""};
- state.addEventListener("change",async()=>{reset(district,"Select district");reset(block,"Select block / sub-district");reset(village,"Select block first");reset(ward,"Select village / town first");await loadAddressChildren(stateId,districtId,"district")});
+ const loadDistricts=async()=>{reset(district,"Loading districts…");reset(block,"Select district first");reset(village,"Select block first");reset(ward,"Select village / town first");await loadAddressChildren(stateId,districtId,"district")};
+ state.addEventListener("change",loadDistricts);
+ district.addEventListener("pointerdown",()=>{if(state.value&&district.options.length<=1)loadDistricts()},{once:false});
+ district.addEventListener("focus",()=>{if(state.value&&district.options.length<=1)loadDistricts()},{once:false});
  district.addEventListener("change",async()=>{reset(block,"Select block / sub-district");reset(village,"Select block first");reset(ward,"Select village / town first");await loadAddressChildren(districtId,blockId,"block")});
- block.addEventListener("change",async()=>{reset(village,"Select village / town");reset(ward,"Select village / town first");await loadAddressChildren(blockId,villageId,"village")});
+ block.addEventListener("change",async()=>{reset(village,"Enter village / town manually");reset(ward,"Select village / town first");await loadAddressChildren(blockId,villageId,"village")});
  village.addEventListener("change",()=>{reset(ward,"Select ward number");if(village.value){const opts=Array.from({length:100},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join("");ward.innerHTML='<option value="">Select ward number</option>'+opts+'<option value="__other__">Other / enter manually</option>'} });
  ward.addEventListener("change",()=>{const other=$("#"+ward.id+"_other");if(other){other.style.display=ward.value==="__other__"?"block":"none";if(ward.value!=="__other__")other.value=""}});
  await loadAddressStates(stateId,saved.state);
