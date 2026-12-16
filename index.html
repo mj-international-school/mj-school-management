@@ -173,7 +173,7 @@ async function wireAddressGroup(ids){
  const state=$("#f_"+stateId),district=$("#f_"+districtId),block=$("#f_"+blockId),village=$("#f_"+villageId),ward=$("#f_"+wardId);
  if(!state||!district||!block||!village||!ward)return;
  [village,ward].forEach(wireLocationManual);
- const saved={state:state.dataset.savedValue||state.value,district:district.dataset.savedValue||district.value,block:block.dataset.savedValue||block.value,village:village.dataset.savedValue||village.value,ward:ward.dataset.savedValue||ward.value};
+ const saved=editingStudentId?{state:state.dataset.savedValue||state.value,district:district.dataset.savedValue||district.value,block:block.dataset.savedValue||block.value,village:village.dataset.savedValue||village.value,ward:ward.dataset.savedValue||ward.value}:{state:"",district:"",block:"",village:"",ward:""};if(!editingStudentId){[state,district,block,village,ward].forEach(el=>{el.value="";el.dataset.savedValue=""})}
  const reset=(el,placeholder)=>{el.innerHTML='<option value="">'+placeholder+'</option>';el.value=""};
  const loadDistricts=async()=>{const code=normalizeAddressStateValue(state);reset(district,code?"Loading districts…":"Select a valid state first");reset(block,"Select district first");reset(village,"Select block first");reset(ward,"Select village / town first");if(code)await loadAddressChildren(stateId,districtId,"district")};
  state.addEventListener("change",()=>{district.dataset.locationLoaded="";loadDistricts()});
@@ -193,7 +193,7 @@ function wireAddressFields(){
  wireAddressGroup(["correspondenceState","correspondenceDistrict","correspondenceBlock","correspondenceVillageTown","correspondenceWardNo"]);
  const same=$("#f_sameAddress"),ids=["correspondenceAddress","correspondenceState","correspondenceDistrict","correspondenceBlock","correspondenceVillageTown","correspondenceWardNo","correspondencePinCode"];
  const sync=()=>{const checked=!!same?.checked;ids.forEach(id=>{const el=$("#f_"+id);if(el){el.disabled=checked;el.closest(".conditional-field")?.classList.toggle("same-address-disabled",checked)}});const note=$("#sameAddressNote");if(note)note.style.display=checked?"block":"none"};
- same?.addEventListener("change",sync);sync();
+ if(same&&!editingStudentId)same.checked=false;same?.addEventListener("change",sync);sync();
 }
 function calculateAge(dob){if(!dob)return "";const birth=new Date(dob+"T00:00:00"),today=new Date();if(Number.isNaN(birth.getTime())||birth>today)return "";let age=today.getFullYear()-birth.getFullYear();if(today.getMonth()<birth.getMonth()||(today.getMonth()===birth.getMonth()&&today.getDate()<birth.getDate()))age--;return age+" years"}
 const studentPreviewObjectUrls=new Map();
