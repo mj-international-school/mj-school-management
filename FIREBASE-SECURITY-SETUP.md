@@ -46,12 +46,19 @@ Each document in `students`, `fees`, `attendance`, `homework`, and `assessments`
 ## Apply rules
 Firebase Console → Firestore Database → Rules. Replace the rules with the complete contents of `firestore.rules`, then Publish.
 
-## Current integration status (14 December 2026)
-The Director sign-in now opens the existing school application only after loading the configured Firestore collections. On the first Director sign-in, each matching browser collection is imported only when its cloud collection is empty; existing cloud collections are not overwritten by the browser copy. The app then loads cloud records into its local working cache. App save operations write the changed collection to the Director-only nested Firestore path. Fee structure and number counters are stored in `schoolSettings`.
+## Examination module access (17 December 2026)
+The examination module stores plans, question-paper records, assessment schemes, marks and report-card details under `schoolData/{module}/records/{recordId}`.
 
-Important limitations before live school use:
-- The rules in this repository are source files; they are NOT automatically published to Firebase. The project owner must publish the complete `firestore.rules` contents in Firebase Console → Firestore Database → Rules.
-- The first cloud bridge is Director-only. Principal, Vice Principal, Teacher and Student portal permissions are not yet enabled in the application.
-- Student/parent photographs and identity-document uploads need Firebase Storage integration and should not be treated as cloud-backed by this first bridge.
-- The browser cache is retained for application compatibility. Do not use this as proof that every data type or upload has been fully migrated.
-- Test with non-production/sample records first. Confirm that cloud saves, edits, deletions, reports and receipts work before entering live student data.
+- Director, Principal, Vice Principal and Teachers have the same examination read/write permissions in the rules source.
+- Student accounts are intended to read only their own published `examMarks` and their own `examReportDetails`. The app filters these queries by the signed-in profile's `admissionNo`; Firestore rules independently check the same admission number.
+- The saved subject scheme includes external maximum, internal maximum and a configurable subject pass percentage. Marks entry calculates the total and pass outcome from that scheme. Bulk entry checks the combined scheme maximum and pass threshold.
+- Attendance and remarks are saved in `examReportDetails` and reused when printing the four-page report card. Attendance can be prefilled from the student's saved attendance register.
+- Parent login/linkage is not implemented: the current role model has no parent role or verified parent-to-student relationship. Do not create parent access by relying on a client-side filter.
+
+## Apply rules before student testing
+Firebase Console → Firestore Database → Rules. Replace the rules with the complete contents of `firestore.rules`, review the diff, then Publish. GitHub Pages deployment does not publish Firestore rules. Until the updated rules are published, student result access must be treated as unverified and must not be used for live student data.
+
+Other limitations:
+- Student/parent photographs and identity-document uploads need Firebase Storage rules and integration; do not treat these as covered by the examination rules.
+- The browser cache is retained for application compatibility. This does not prove every data type or upload has been migrated.
+- Test with non-production/sample records first. Confirm saves, edits, published-result isolation and report-card printing before entering live student data.
