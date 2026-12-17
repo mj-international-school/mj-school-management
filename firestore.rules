@@ -240,10 +240,10 @@ service cloud.firestore {
         (schoolTeacher() && module in ['students','attendance','assignments','exams','examPlans','examPapers','examMarks','examSchemes','examReportDetails','holidays','staff','staffAttendance','leaveRequests']) ||
         (schoolRole('student') && module in ['examMarks','examReportDetails'] && resource.data.admissionNo == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admissionNo && (module != 'examMarks' || resource.data.resultStatus == 'Published'));
       allow create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal() ||
-        (schoolTeacher() && module in ['attendance','assignments','leaveRequests','staffAttendance']);
+        (schoolTeacher() && module in ['attendance','assignments','leaveRequests','staffAttendance','examPlans','examPapers','examMarks','examSchemes','examReportDetails']);
       allow update: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal() ||
-        (schoolTeacher() && module in ['attendance','assignments','staffAttendance']);
-      allow delete: if schoolDirector() || (schoolPrincipal() && module != 'students');
+        (schoolTeacher() && module in ['attendance','assignments','staffAttendance','examPlans','examPapers','examMarks','examSchemes','examReportDetails']);
+      allow delete: if schoolDirector() || (schoolPrincipal() && module != 'students') || (schoolTeacher() && module in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails']);
       match /changeHistory/{historyId} {
         allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
         allow update, delete: if false;
