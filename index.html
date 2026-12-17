@@ -436,7 +436,8 @@ async function render(){
   }
   ws.innerHTML=moduleMarkup(activeModule);
   if(activeModule==="attendance"){await wireStudentAttendance();return;}
-   if(activeModule==="staff"){await wireStaffWorkspace();await loadList();return;}\n   if(activeModule==="fees"){try{await ensureInventoryCatalog()}catch(e){console.error("Inventory catalogue setup failed",e)}await loadFeeBilling();return;}
+   if(activeModule==="staff"){await wireStaffWorkspace();await loadList();return;}
+   if(activeModule==="fees"){try{await ensureInventoryCatalog()}catch(e){console.error("Inventory catalogue setup failed",e)}await loadFeeBilling();return;}
   if(activeModule==="income"){await loadIncome();return;}
   if(activeModule==="accounts"){try{await ensureInventoryCatalog()}catch(e){console.error("Inventory catalog setup failed",e)}await loadAccounts();return;}
   if(activeModule==="inventory"){try{await ensureInventoryCatalog()}catch(e){console.error("Inventory catalog setup failed",e)}wireStockIn();wireStockOut()}
