@@ -112,6 +112,9 @@ inventory:{title:"Inventory — Books, Uniforms & Notebooks",fields:[["itemType"
 configs.students.fields=configs.students.sections.flatMap(section=>section.fields);
 let currentUser=null,profile=null,role="",activeModule="dashboard",loaded=[],editingStudentId=null,editingStudentOriginal=null;
 const cls=["Play House","Nursery","LKG","UKG","1","2","3","4","5","6","7","8","9","10"];
+// Backward-compatible class option list used by older tab renderers.
+const clsOptions=cls.map(v=>`<option value="${esc(v)}">${esc(/^[0-9]+$/.test(v)?"Class "+v:v)}</option>`).join("");
+window.clsOptions=clsOptions;
 const sections=["A","B","C","D","E","F","Other"];
 function col(name){return collection(db,"schoolData",name,"records")}
 function allowed(m){return m.roles.includes(role)}
