@@ -12,8 +12,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: true
+  group: "mjis-pages-deployment"
+  cancel-in-progress: false
 
 jobs:
   deploy:
