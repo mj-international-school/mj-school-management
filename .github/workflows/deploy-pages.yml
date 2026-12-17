@@ -1,8 +1,7 @@
 name: Deploy school website to GitHub Pages
 
+# This legacy duplicate deployment is kept manual-only. The app workflow deploys the shared Pages site on pushes.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
