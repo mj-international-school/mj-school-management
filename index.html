@@ -359,7 +359,7 @@ async function addStockMovement({itemType,itemName,className,size,quantity,unitC
  if(!cleanName||!Number.isFinite(qty)||qty<=0)throw new Error("Enter a valid item name and quantity.");
  const rows=await getRows("inventory"),item=rows.find(x=>String(x.itemType||"").toLowerCase()===String(itemType||"Other").toLowerCase()&&String(x.itemName||"").toLowerCase()===cleanName.toLowerCase()&&String(x.className||"")===cleanClass&&String(x.size||"Not applicable")===cleanSize);
  const itemId=item?.id||("INV-"+String(itemType||"Other").replace(/[^a-z0-9]/gi,"")+"-"+cleanName.replace(/[^a-z0-9]/gi,"")+"-"+cleanClass.replace(/[^a-z0-9]/gi,"")+"-"+cleanSize.replace(/[^a-z0-9]/gi,""));
- const invRef=doc(col("inventory"),itemId),key=String(movementKey||sourceRef||[sourceType,date,itemId,qty,rate,vendorName||"",notes||""].join("|")).trim();
+ const invRef=doc(col("inventory"),itemId),key=String(movementKey||[sourceRef||"",sourceType||"",date||"",itemId,qty,rate,vendorName||"",notes||""].join("|")).trim();
  if(!key)throw new Error("A stock movement reference is required.");
  const movementId="STM-"+encodeURIComponent(key.toLowerCase()).replace(/%/g,"_").slice(0,180),moveRef=doc(col("stockMovements"),movementId);let added=false;
  await runTransaction(db,async tx=>{
@@ -450,7 +450,7 @@ async function removeStockMovement({itemType,itemName,size,quantity,sourceType,d
  const item=rows.find(x=>String(x.itemType||"").toLowerCase()===String(itemType||"").toLowerCase()&&String(x.itemName||"").toLowerCase()===name.toLowerCase()&&String(x.size||"Not applicable")===cleanSize);
  if(!item)throw new Error("This item/size is not in inventory.");
  if(!Number.isFinite(qty)||qty<=0)throw new Error("Enter a valid stock-out quantity.");
- const invRef=doc(col("inventory"),item.id),key=String(sourceRef||[sourceType,date,item.id,qty,issuedTo||"",notes||""].join("|")).trim();
+ const invRef=doc(col("inventory"),item.id),key=[sourceRef||"",sourceType||"",date||"",item.id,qty,issuedTo||"",notes||""].join("|").trim();
  const movementId="STOUT-"+encodeURIComponent(key.toLowerCase()).replace(/%/g,"_").slice(0,180),moveRef=doc(col("stockMovements"),movementId);let cost=0,added=false;
  await runTransaction(db,async tx=>{
   const [snap,existingMove]=await Promise.all([tx.get(invRef),tx.get(moveRef)]);
