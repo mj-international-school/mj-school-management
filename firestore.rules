@@ -60,7 +60,7 @@ service cloud.firestore {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
     }
     function studentReadableCollection(name) {
-      return name in ['attendance', 'exams', 'homework', 'assessments', 'fees'];
+      return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts'];
     }
     function teacherCanReadRecord(name) {
       return teacher() && (name == 'academicAttachments' || (academicCollection(name) &&
