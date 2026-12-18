@@ -161,7 +161,7 @@ service cloud.firestore {
     }
     function studentCanReadClassRecord(name) {
       return student() && name in ['assignments','academicSyllabus','academicResources'] &&
-        profile().className is string && resource.data.className == profile().className &&
+        profile().className is string && ((resource.data.className is string && resource.data.className == profile().className) || (resource.data.cls is string && resource.data.cls == profile().className)) &&
         (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
     function studentOwnsRecord() {
@@ -170,7 +170,7 @@ service cloud.firestore {
     }
     function studentCanReadHomework() {
       return student() && profile().className is string &&
-        resource.data.className == profile().className;
+        ((resource.data.className is string && resource.data.className == profile().className) || (resource.data.cls is string && resource.data.cls == profile().className));
     }
     function studentCanReadOwnFinance(collectionName) {
       return student() && collectionName in ['charges', 'payments'] &&
