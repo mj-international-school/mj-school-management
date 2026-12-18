@@ -221,9 +221,11 @@ service cloud.firestore {
           (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
           (module == 'staffAttendance' && request.resource.data.recordType == 'staffAttendance' &&
             request.resource.data.staffUid == request.auth.uid && teacherOwnsStaff(request.resource.data.staffId) &&
-            request.resource.data.markedBy == request.auth.uid &&
-            request.resource.data.date is string &&
-            request.resource.data.arrival is string && request.resource.data.arrivalPhotoUrl is string)
+            request.resource.data.markedBy == request.auth.uid && request.resource.data.id == request.resource.data.staffId &&
+            request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+            request.resource.data.status in ['Present','Late'] && request.resource.data.arrival is string &&
+            request.resource.data.arrivalPhotoUrl is string && request.resource.data.arrivalPhotoPath is string &&
+            request.resource.data.arrivalCapturedAt == request.time && request.resource.data.updatedAt == request.time)
           || teacherCanWriteRecord(module, 'add')
         ))
       );
