@@ -123,14 +123,15 @@ service cloud.firestore {
     function permissionModuleName(collectionName) {
       return collectionName in ['assignments','academicSyllabus','academicResources','homework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
         collectionName in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' :
-        collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs'] ? 'fees' :
+        collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs','feeStructures','feeDiscounts','studentTransportFees'] ? 'fees' :
         collectionName in ['stockMovements'] ? 'inventory' :
         collectionName in ['expenses','vendors','vendorTransactions','accountSettings'] ? 'accounts' :
         collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance','teacherAttendanceRequests'] ? 'attendance' :
         collectionName in ['staffAttendance'] ? 'attendance' :
         collectionName in ['staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork'] ? 'staff' :
         collectionName in ['personSchedules','scheduleTemplates','specialDutyAssignments','schoolCalendarOverrides','staffWork'] ? 'schedules' :
-        collectionName in ['schoolHolidays','studentClosures'] ? 'holidays' :
+        collectionName in ['schoolHolidays','studentClosures','holidays'] ? 'holidays' :
+        collectionName == 'studentDrafts' ? 'students' :
         collectionName == 'schoolSettings' ? 'schoolDetails' :
         collectionName == 'rolePermissions' ? 'permissions' : collectionName;
     }
@@ -175,6 +176,13 @@ service cloud.firestore {
         (schoolRole('student') && moduleName == 'assignmentSubmissions' && actionName == 'add');
     }
     function schoolPermission(moduleName, actionName) {
+      // Fee structures, recurring discounts and transport rates may be created by the Principal,
+      // but existing entries and deletions remain Director-only as required by the billing workflow.
+      if (moduleName in ['feeStructures','feeDiscounts','studentTransportFees']) {
+        let feeOverride = permissionValue(moduleName, actionName);
+        return schoolDirector() || (schoolPrincipal() && actionName in ['view','add'] &&
+          (feeOverride is bool ? feeOverride : true));
+      }
       let override = permissionValue(moduleName, actionName);
       return schoolDirector() || (override is bool ? override : defaultModulePermission(moduleName, actionName));
     }
