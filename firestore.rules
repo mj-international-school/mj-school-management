@@ -250,13 +250,26 @@ service cloud.firestore {
     function schoolDirector() {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
     }
+    function permissionModuleName(collectionName) {
+      return collectionName in ['assignments','academicSyllabus','academicResources','homework','assessments','remedialPlans'] ? 'aiAcademics' :
+        collectionName in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' :
+        collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs'] ? 'fees' :
+        collectionName in ['stockMovements'] ? 'inventory' :
+        collectionName in ['expenses','vendors','vendorTransactions','accountSettings'] ? 'accounts' :
+        collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance'] ? 'attendance' :
+        collectionName in ['personSchedules','scheduleTemplates','specialDutyAssignments','schoolCalendarOverrides','staffWork'] ? 'schedules' :
+        collectionName in ['schoolHolidays','studentClosures'] ? 'holidays' :
+        collectionName == 'schoolSettings' ? 'schoolDetails' :
+        collectionName == 'rolePermissions' ? 'permissions' : collectionName;
+    }
     function permissionDenied(moduleName, actionName) {
       if (schoolDirector()) return false;
       let permissionPath = /databases/$(database)/documents/schoolData/rolePermissions/records/settings;
       if (!exists(permissionPath)) return false;
       let settings = get(permissionPath).data;
-      let userAction = settings.get('users', {}).get(request.auth.uid, {}).get(moduleName, {}).get(actionName, null);
-      let roleAction = settings.get('roles', {}).get(role(), {}).get(moduleName, {}).get(actionName, null);
+      let key = permissionModuleName(moduleName);
+      let userAction = settings.get('users', {}).get(request.auth.uid, {}).get(key, {}).get(actionName, null);
+      let roleAction = settings.get('roles', {}).get(role(), {}).get(key, {}).get(actionName, null);
       return userAction is bool ? userAction == false : (roleAction is bool && roleAction == false);
     }
     function schoolPrincipal() { return schoolRole('principal'); }
