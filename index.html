@@ -91,6 +91,7 @@ if(!window.__mobileReportObserver){
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",runMobileLabels,{once:true});else runMobileLabels();
  window.__mobileReportObserver=new MutationObserver(()=>labelMobileReportTables());
  window.__mobileReportObserver.observe(document.body,{childList:true,subtree:true});
+}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const modules=[
 {id:"dashboard",label:"Dashboard",roles:["director"]},
