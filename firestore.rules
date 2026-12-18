@@ -89,7 +89,7 @@ service cloud.firestore {
          (resource.data.adm is string && resource.data.adm == profile().admissionNo));
     }
     function studentCanSubmitAssignment(recordId) {
-      let assignmentPath = /databases/$(database)/documents/schoolData/assignments/records/$(request.resource.data.assignmentId);
+      let assignmentPath = /databases/$(database)/documents/schoolDataFresh/assignments/records/$(request.resource.data.assignmentId);
       return student() && request.resource.data.assignmentId is string &&
         exists(assignmentPath) && get(assignmentPath).data.status == 'Published' &&
         get(assignmentPath).data.className is string && classInList(get(assignmentPath).data.className, [profile().className]) &&
@@ -137,7 +137,7 @@ service cloud.firestore {
     }
     function permissionValue(moduleName, actionName) {
       if (schoolDirector()) return true;
-      let permissionPath = /databases/$(database)/documents/schoolData/rolePermissions/records/settings;
+      let permissionPath = /databases/$(database)/documents/schoolDataFresh/rolePermissions/records/settings;
       if (!exists(permissionPath)) return null;
       let settings = get(permissionPath).data;
       let key = permissionModuleName(moduleName);
@@ -187,7 +187,7 @@ service cloud.firestore {
       return schoolDirector() || (override is bool ? override : defaultModulePermission(moduleName, actionName));
     }
     function staffRecordPath(staffId) {
-      return /databases/$(database)/documents/schoolData/staff/records/$(staffId);
+      return /databases/$(database)/documents/schoolDataFresh/staff/records/$(staffId);
     }
     function teacherOwnsStaff(staffId) {
       return schoolTeacher() && staffId is string && exists(staffRecordPath(staffId)) &&
@@ -211,7 +211,7 @@ service cloud.firestore {
          exists(staffRecordPath(staffId)) &&
          !(get(staffRecordPath(staffId)).data.get('staffCategory','') in ['Principal', 'Vice Principal']));
     }
-    match /schoolData/{module}/records/{recordId} {
+    match /schoolDataFresh/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
       allow get, list: if (schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) || (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) || ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') || (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) || (schoolTeacher() && module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) || (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))) && (
         schoolDirector() ||
