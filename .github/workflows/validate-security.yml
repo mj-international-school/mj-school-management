@@ -77,7 +77,7 @@ jobs:
           from pathlib import Path
           app = Path("fresh-app/app.js").read_text(encoding="utf-8")
           rules = Path("firestore.rules").read_text(encoding="utf-8")
-          required = ["schoolDataFresh2027", "defaultRoleAccess", "userAccessView", "generateMonthlyCharges", "generateTermCharges", "generateAnnualCharges", "studentFeeSummary", "examSummary", "payrollCalculator", "inventorySummary", "printFinanceDocs", "staffAdvances", "siblingDiscountPercent", "transportFee", "DDMMYYYY"]
+          required = ["schoolDataFresh2027", "defaultRoleAccess", "userAccessView", "generateMonthlyCharges", "generateTermCharges", "generateAnnualCharges", "studentFeeSummary", "examSummary", "payrollCalculator", "inventorySummary", "printFinanceDocs", "staffAdvances", "siblingDiscountPercent", "transportFee", "DDMMYYYY", "attendancePhoto", "arrivalCapturedAt", "departurePhotoUrl", "data-approve-payroll", "lineId", "unitPrice"]
           missing = [item for item in required if item not in app]
           if missing:
               raise SystemExit("Fresh rebuild feature wiring missing: " + ", ".join(missing))
