@@ -168,7 +168,7 @@ service cloud.firestore {
     function teacherCanWriteRecord(name) {
       return teacher() && academicCollection(name) &&
         request.resource.data.className is string &&
-        request.classInList(resource.data.className, profile().assignedClasses) &&
+        classInList(request.resource.data.className, profile().assignedClasses) &&
         (name == 'attendance' || (request.resource.data.subject is string && request.resource.data.subject in profile().assignedSubjects));
     }
     function studentCanReadClassRecord(name) {
