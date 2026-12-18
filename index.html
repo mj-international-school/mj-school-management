@@ -1081,7 +1081,7 @@ function cancelStudentEdit(){editingStudentId=null;editingStudentOriginal=null;l
 function formatDateDDMMYYYY(value){
  if(value===undefined||value===null||value==="")return "";
  if(typeof value==="string"){
-  const s=value.trim(),iso=s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/),dmy=s.match(/^(\\d{2})[-/.](\\d{2})[-/.](\\d{4})$/);
+  const s=value.trim(),iso=s.match(/^(\d{4})-(\d{2})-(\d{2})/),dmy=s.match(/^(\d{2})[-/.](\d{2})[-/.](\d{4})$/);
   if(iso)return iso[3]+iso[2]+iso[1];
   if(dmy)return dmy[1]+dmy[2]+dmy[3];
  }
@@ -1092,7 +1092,7 @@ function formatDateDDMMYYYY(value){
 function formatTimeHHMMSS(value){
  if(value===undefined||value===null||value==="")return "";
  if(typeof value==="string"){
-  const m=value.trim().match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);
+  const m=value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
   if(m)return m[1].padStart(2,"0")+m[2]+(m[3]||"00");
  }
  const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
@@ -1449,7 +1449,7 @@ async function printSavedFeeBill(id){
 async function modifySavedFeeBill(id){
  const b=feeBills.find(x=>x.id===id);if(!b)return;
  const date=prompt("Bill date (YYYY-MM-DD). Financial amounts and charge lines are locked after bill creation:",b.billDate||"");if(date===null)return;
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){alert("Enter a valid date in YYYY-MM-DD format.");return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert("Enter a valid date in YYYY-MM-DD format.");return}
  const notes=prompt("Bill notes:",b.notes||"");if(notes===null)return;
  try{await setDoc(doc(col("fees"),id),{billDate:date,notes,updatedAt:serverTimestamp(),lastModifiedBy:currentUser.uid},{merge:true});await refreshFeeBills();alert("Bill details updated. Amounts, payments and ledger allocations were not changed.");}
  catch(e){alert("Bill modification failed: "+e.message)}
