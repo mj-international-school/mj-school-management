@@ -46,16 +46,16 @@ service cloud.firestore {
         (teacher() && classInList(resource.data.className, profile().assignedClasses)) ||
         ownStudent(admissionNo);
       allow create, update: if director() || schoolAdmin() || vicePrincipal();
-      allow delete: if !permissionDenied(collectionName, 'delete') && (director());
+      allow delete: if (director());
     }
 
     match /attendance/{recordId} {
       allow read: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && classInList(resource.data.className, profile().assignedClasses)) ||
         ownStudent(resource.data.admissionNo);
-      allow create: if !permissionDenied(collectionName, 'add') && (director() || schoolAdmin() || vicePrincipal() ||
+      allow create: if (director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && classInList(request.resource.data.className, profile().assignedClasses)));
-      allow update: if !permissionDenied(collectionName, 'edit') && (director() || schoolAdmin() || vicePrincipal() ||
+      allow update: if (director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && classInList(resource.data.className, profile().assignedClasses)));
       allow delete: if director() || principal();
     }
