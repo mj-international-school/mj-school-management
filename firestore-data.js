@@ -110,7 +110,8 @@ export function createSchoolDataStore(db, authContext) {
       let queries = [];
       if ((role === "teacher" || role === "student") && classCollections.includes(name)) {
         const classes = classAliases(role === "teacher" ? authContext.profile.assignedClasses : [authContext.profile.className]);
-        queries = [query(base, where("className", "in", classes)), query(base, where("cls", "in", classes))];
+        const published = role === "student" && ["assignments","academicResources"].includes(name) ? [where("status", "==", "Published")] : [];
+        queries = [query(base, where("className", "in", classes), ...published), query(base, where("cls", "in", classes), ...published)];
       } else if (role === "student" && name === "examMarks") {
         const adm = String(authContext.profile.admissionNo || "");
         queries = [query(base, where("admissionNo", "==", adm), where("resultStatus", "==", "Published")), query(base, where("adm", "==", adm), where("resultStatus", "==", "Published"))];
