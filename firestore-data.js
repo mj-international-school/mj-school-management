@@ -111,7 +111,10 @@ export function createSchoolDataStore(db, authContext) {
       if ((role === "teacher" || role === "student") && classCollections.includes(name)) {
         const classes = classAliases(role === "teacher" ? authContext.profile.assignedClasses : [authContext.profile.className]);
         queries = [query(base, where("className", "in", classes)), query(base, where("cls", "in", classes))];
-      } else if (role === "student" && ["attendance","exams","assessments","examMarks","examReportDetails","charges","payments"].includes(name)) {
+      } else if (role === "student" && name === "examMarks") {
+        const adm = String(authContext.profile.admissionNo || "");
+        queries = [query(base, where("admissionNo", "==", adm), where("resultStatus", "==", "Published")), query(base, where("adm", "==", adm), where("resultStatus", "==", "Published"))];
+      } else if (role === "student" && ["attendance","exams","assessments","examReportDetails","charges","payments"].includes(name)) {
         const adm = String(authContext.profile.admissionNo || "");
         queries = [query(base, where("admissionNo", "==", adm)), query(base, where("adm", "==", adm))];
       } else {
