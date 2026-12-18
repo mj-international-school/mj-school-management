@@ -20,7 +20,7 @@ service firebase.storage {
       return schoolDirector() || (activeUser() && userRole() in ['principal','vice_principal']);
     }
     function staffPath(staffId) {
-      return /databases/(default)/documents/schoolData/staff/records/$(staffId);
+      return /databases/(default)/documents/schoolDataFresh/staff/records/$(staffId);
     }
     function staffRecord(staffId) {
       return firestore.get(staffPath(staffId)).data;
@@ -42,7 +42,7 @@ service firebase.storage {
         request.resource.contentType.matches('image/(png|jpeg|webp)');
     }
     function academicPermission(actionName) {
-      let permissionPath = /databases/(default)/documents/schoolData/rolePermissions/records/settings;
+      let permissionPath = /databases/(default)/documents/schoolDataFresh/rolePermissions/records/settings;
       let settings = firestore.exists(permissionPath) ? firestore.get(permissionPath).data : {};
       let userAction = settings.get('users', {}).get(request.auth.uid, {}).get('aiAcademics', {}).get(actionName, null);
       let roleAction = settings.get('roles', {}).get(userRole(), {}).get('aiAcademics', {}).get(actionName, null);
