@@ -165,8 +165,8 @@ service cloud.firestore {
           actionName in ['view','add','edit']) ||
         (schoolVicePrincipal() && m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports'] &&
           actionName in ['view','add','edit']) ||
+        ((schoolPrincipal() || schoolVicePrincipal() || schoolTeacher()) && moduleName == 'academicAttachments' && actionName == 'delete') ||
         (schoolTeacher() && (
-          (moduleName == 'academicAttachments' && actionName == 'delete') ||
           (m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'] && actionName == 'view') ||
           (m in ['students','attendance','aiAcademics','exams','leaveRequests'] && actionName == 'add') ||
           (m in ['attendance','aiAcademics','exams'] && actionName == 'edit')
@@ -263,7 +263,7 @@ service cloud.firestore {
         ))
       );
       allow delete: if schoolPermission(module, 'delete') && (
-        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) &&
+        schoolDirector() || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) &&
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
       match /changeHistory/{historyId} {
