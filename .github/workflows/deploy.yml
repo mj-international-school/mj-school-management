@@ -1,8 +1,10 @@
 name: Deploy school management app to GitHub Pages
-# Keep each deployment on a fresh push run; do not retry a run with stale Pages artifacts.
+# Validate the refactor branch without publishing it to the live Pages site.
 
 on:
   push:
+    branches: [main, "refactor/**"]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -40,16 +42,19 @@ jobs:
           node --check firebase-auth.js
           node --check firestore-data.js
           node --check academic-module.js
-      - name: Validate Firestore rules
+      - name: Validate Firestore and Storage rules
         run: |
           npm install --global firebase-tools
           firebase emulators:exec --only firestore,storage --project demo-mj-school "echo Firestore and Storage rules validated"
       - name: Configure Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
       - name: Upload site
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
       - name: Deploy to GitHub Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         id: deployment
         uses: actions/deploy-pages@v4
