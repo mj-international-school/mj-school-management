@@ -165,11 +165,16 @@ service cloud.firestore {
       return teacher() && academicCollection(name) &&
         ((resource.data.className is string && classInList(resource.data.className, profile().assignedClasses)) || (resource.data.cls is string && classInList(resource.data.cls, profile().assignedClasses)));
     }
-    function teacherCanWriteRecord(name) {
-      return teacher() && academicCollection(name) &&
-        request.resource.data.className is string &&
-        classInList(request.resource.data.className, profile().assignedClasses) &&
-        (name == 'attendance' || (request.resource.data.subject is string && request.resource.data.subject in profile().assignedSubjects));
+    function teacherCanWriteRecord(name, actionName) {
+      return teacher() && (
+        (name == 'students' && permissionGranted('students', actionName) &&
+          request.resource.data.className is string &&
+          classInList(request.resource.data.className, profile().assignedClasses)) ||
+        (academicCollection(name) &&
+          request.resource.data.className is string &&
+          classInList(request.resource.data.className, profile().assignedClasses) &&
+          (name == 'attendance' || (request.resource.data.subject is string && request.resource.data.subject in profile().assignedSubjects)))
+      );
     }
     function studentCanReadClassRecord(name) {
       return student() && name in ['assignments','academicSyllabus','academicResources'] &&
@@ -263,15 +268,23 @@ service cloud.firestore {
         collectionName == 'schoolSettings' ? 'schoolDetails' :
         collectionName == 'rolePermissions' ? 'permissions' : collectionName;
     }
-    function permissionDenied(moduleName, actionName) {
-      if (schoolDirector()) return false;
+    function permissionValue(moduleName, actionName) {
+      if (schoolDirector()) return true;
       let permissionPath = /databases/$(database)/documents/schoolData/rolePermissions/records/settings;
-      if (!exists(permissionPath)) return false;
+      if (!exists(permissionPath)) return null;
       let settings = get(permissionPath).data;
       let key = permissionModuleName(moduleName);
       let userAction = settings.get('users', {}).get(request.auth.uid, {}).get(key, {}).get(actionName, null);
       let roleAction = settings.get('roles', {}).get(role(), {}).get(key, {}).get(actionName, null);
-      return userAction is bool ? userAction == false : (roleAction is bool && roleAction == false);
+      return userAction is bool ? userAction : (roleAction is bool ? roleAction : null);
+    }
+    function permissionDenied(moduleName, actionName) {
+      let value = permissionValue(moduleName, actionName);
+      return value is bool && value == false;
+    }
+    function permissionGranted(moduleName, actionName) {
+      let value = permissionValue(moduleName, actionName);
+      return value is bool && value == true;
     }
     function schoolPrincipal() { return schoolRole('principal'); }
     function schoolVicePrincipal() { return schoolRole('vice_principal'); }
@@ -289,11 +302,11 @@ service cloud.firestore {
       );
       allow create: if !permissionDenied(module, 'add') && (
         schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && (module == 'leaveRequests' || teacherCanWriteRecord(module)))
+        (schoolTeacher() && (module == 'leaveRequests' || teacherCanWriteRecord(module, 'add')))
       );
       allow update: if !permissionDenied(module, 'edit') && (
         schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && teacherCanWriteRecord(module))
+        (schoolTeacher() && teacherCanWriteRecord(module, 'edit'))
       );
       allow delete: if !permissionDenied(module, 'delete') && (
         schoolDirector() || (schoolPrincipal() && module != 'students' && !directorOnlyCollection(module)) ||
