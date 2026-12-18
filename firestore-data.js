@@ -9,7 +9,7 @@ import {
 const ALLOWED_COLLECTIONS = new Set([
   "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
   "attendance", "teachers", "teacherProfiles", "teacherAttendance", "teacherLeaves", "leaveRequests", "otherStaff", "schoolHolidays", "studentClosures",
-  "exams", "homework", "assessments", "miscBills", "uniformPrices",
+  "exams", "homework", "assessments", "assignments", "academicSyllabus", "academicResources", "examPlans", "examPapers", "examMarks", "examSchemes", "examReportDetails", "miscBills", "uniformPrices",
   "bookPrices", "otherChargeDefs", "payrollRecords", "otherStaffAttendance", "teacherAttendanceRequests", "adminAttendance", "schoolSettings"
 ]);
 
@@ -55,41 +55,45 @@ function assertDirector(authContext) {
 // Read-only least-privilege access for the future staff/student portal.
 // Firestore rules must enforce the same filters; this method never falls back
 // to an unfiltered collection read.
-const STAFF_READ_COLLECTIONS = new Set(["students", "attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "teachers", "otherStaff", "otherStaffAttendance", "teacherAttendance", "teacherAttendanceRequests", "adminAttendance", "schoolHolidays"]);
+const STAFF_READ_COLLECTIONS = new Set(["students","attendance","exams","homework","assessments","assignments","academicSyllabus","academicResources","examPlans","examPapers","examMarks","examSchemes","examReportDetails","charges","payments","studentClosures","teachers","otherStaff","otherStaffAttendance","teacherAttendance","teacherAttendanceRequests","adminAttendance","schoolHolidays"]);
+function classAliases(values) {
+  return [...new Set((values || []).flatMap(value => {
+    const v = String(value || "").trim();
+    if (!v) return [];
+    const plain = v.replace(/^Class\s+/i, "");
+    return [v, plain, "Class " + plain];
+  }))].slice(0, 30);
+}
 function scopedConstraints(name, profile, userUid) {
   const role = profile.role;
   if (role === "director" || role === "principal") return [];
   if (!STAFF_READ_COLLECTIONS.has(name)) throw new Error("This role cannot read that school module.");
+  const classCollections = ["students","attendance","exams","homework","assessments","assignments","academicSyllabus","academicResources","examPlans","examPapers","examMarks","examSchemes","examReportDetails"];
   if (role === "student") {
-    if (name === "studentClosures") return [];
-    if (!["attendance", "exams", "homework", "assessments", "charges", "payments"].includes(name) || !profile.admissionNo) {
-      throw new Error("Student account is missing its admission number.");
-    }
-    if (name === "homework") {
+    if (name === "studentClosures" || name === "schoolHolidays") return [];
+    if (["homework","assignments","academicSyllabus","academicResources"].includes(name)) {
       if (!profile.className) throw new Error("Student account is missing its class. Contact the Director.");
-      return [where("className", "==", String(profile.className))];
+      return [where("className", "in", classAliases([profile.className]))];
+    }
+    if (!["attendance","exams","assessments","examMarks","examReportDetails","charges","payments"].includes(name) || !profile.admissionNo) {
+      throw new Error("Student account is missing its admission number.");
     }
     return [where("admissionNo", "==", String(profile.admissionNo))];
   }
   if (role === "teacher") {
-    if (name === "students" || name === "attendance" || name === "studentClosures" || name === "schoolHolidays") return [];
+    if (name === "studentClosures" || name === "schoolHolidays") return [];
     if (name === "adminAttendance") return [where("employeeUid", "==", userUid)];
-    if (!["attendance", "exams", "homework", "assessments"].includes(name)) {
-      throw new Error("Teachers cannot read this school module.");
-    }
-    const classes = Array.isArray(profile.assignedClasses) ? profile.assignedClasses.filter(Boolean) : [];
-    if (!classes.length || classes.length > 30) throw new Error("Teacher account needs 1–30 assigned classes.");
+    if (name === "leaveRequests") return [where("submittedBy", "==", userUid)];
+    if (!classCollections.includes(name)) throw new Error("Teachers cannot read this school module.");
+    const classes = classAliases(profile.assignedClasses || []);
+    if (!classes.length) throw new Error("Teacher account needs at least one assigned class.");
     return [where("className", "in", classes)];
-  }
-  if (role === "principal") {
-    if (!["students", "attendance", "exams", "homework", "assessments", "charges", "payments", "studentClosures", "otherStaff", "otherStaffAttendance", "teachers", "teacherAttendance", "teacherAttendanceRequests", "adminAttendance"].includes(name)) throw new Error("This role cannot read that school module.");
-    return [];
   }
   if (role === "vice_principal") {
     if (!["students","attendance","exams","homework","assessments","charges","payments","studentClosures","teachers","otherStaff","otherStaffAttendance","teacherAttendance","teacherAttendanceRequests","adminAttendance"].includes(name)) throw new Error("Vice Principals cannot read this module.");
     return [];
   }
-  throw new Error("This role has no scoped read access.");
+  throw new Error("This role cannot read that school module.");
 }
 
 export function createSchoolDataStore(db, authContext) {
@@ -101,10 +105,21 @@ export function createSchoolDataStore(db, authContext) {
     // Scoped, read-only path for staff and student portals. No unfiltered fallback.
     async listScoped(name) {
       const constraints = scopedConstraints(name, authContext.profile, authContext.user.uid);
-      const base = recordsCollection(db, name);
-      const scopedQuery = constraints.length ? query(base, ...constraints) : query(base);
-      const snap = await getDocs(scopedQuery);
-      return snap.docs.map(item => ({ ...item.data(), id: item.id }));
+      const base = recordsCollection(db, name), role = authContext.profile.role;
+      const classCollections = ["students","attendance","exams","homework","assessments","assignments","academicSyllabus","academicResources","examPlans","examPapers","examMarks","examSchemes","examReportDetails"];
+      let queries = [];
+      if ((role === "teacher" || role === "student") && classCollections.includes(name)) {
+        const classes = classAliases(role === "teacher" ? authContext.profile.assignedClasses : [authContext.profile.className]);
+        queries = [query(base, where("className", "in", classes)), query(base, where("cls", "in", classes))];
+      } else if (role === "student" && ["attendance","exams","assessments","examMarks","examReportDetails","charges","payments"].includes(name)) {
+        const adm = String(authContext.profile.admissionNo || "");
+        queries = [query(base, where("admissionNo", "==", adm)), query(base, where("adm", "==", adm))];
+      } else {
+        queries = [constraints.length ? query(base, ...constraints) : query(base)];
+      }
+      const snapshots = await Promise.all(queries.map(q => getDocs(q))), rows = new Map();
+      for (const snap of snapshots) for (const item of snap.docs) rows.set(item.id, { ...item.data(), id: item.id });
+      return [...rows.values()];
     },
 
     async listMyLeaveRequests() {
