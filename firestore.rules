@@ -43,7 +43,7 @@ service cloud.firestore {
 
     match /students/{admissionNo} {
       allow read: if director() || schoolAdmin() || (vicePrincipal() && hasProfile()) ||
-        (teacher() && resource.data.className in profile().assignedClasses) ||
+        (teacher() && classInList(resource.data.className, profile().assignedClasses)) ||
         ownStudent(admissionNo);
       allow create, update: if director() || schoolAdmin() || vicePrincipal();
       allow delete: if !permissionDenied(collectionName, 'delete') && (director());
@@ -54,7 +54,7 @@ service cloud.firestore {
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(resource.data.admissionNo);
       allow create: if !permissionDenied(collectionName, 'add') && (director() || schoolAdmin() || vicePrincipal() ||
-        (teacher() && request.resource.data.className in profile().assignedClasses));
+        (teacher() && classInList(request.resource.data.className, profile().assignedClasses)));
       allow update: if !permissionDenied(collectionName, 'edit') && (director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && resource.data.className in profile().assignedClasses));
       allow delete: if director() || principal();
@@ -142,6 +142,19 @@ service cloud.firestore {
 
     // Canonical school records. Role access is constrained by document fields.
     // The client must use matching where() filters; unfiltered staff queries fail.
+    function classInList(value, values) {
+      return value in values ||
+        (value == '1' && 'Class 1' in values) || ('Class 1' == value && '1' in values) ||
+        (value == '2' && 'Class 2' in values) || ('Class 2' == value && '2' in values) ||
+        (value == '3' && 'Class 3' in values) || ('Class 3' == value && '3' in values) ||
+        (value == '4' && 'Class 4' in values) || ('Class 4' == value && '4' in values) ||
+        (value == '5' && 'Class 5' in values) || ('Class 5' == value && '5' in values) ||
+        (value == '6' && 'Class 6' in values) || ('Class 6' == value && '6' in values) ||
+        (value == '7' && 'Class 7' in values) || ('Class 7' == value && '7' in values) ||
+        (value == '8' && 'Class 8' in values) || ('Class 8' == value && '8' in values) ||
+        (value == '9' && 'Class 9' in values) || ('Class 9' == value && '9' in values) ||
+        (value == '10' && 'Class 10' in values) || ('Class 10' == value && '10' in values);
+    }
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails'];
     }
@@ -150,7 +163,7 @@ service cloud.firestore {
     }
     function teacherCanReadRecord(name) {
       return teacher() && academicCollection(name) &&
-        ((resource.data.className is string && resource.data.className in profile().assignedClasses) || (resource.data.cls is string && resource.data.cls in profile().assignedClasses));
+        ((resource.data.className is string && resource.data.className in profile().assignedClasses) || (resource.data.cls is string && classInList(resource.data.cls, profile().assignedClasses)));
     }
     function teacherCanWriteRecord(name) {
       return teacher() && academicCollection(name) &&
@@ -160,7 +173,7 @@ service cloud.firestore {
     }
     function studentCanReadClassRecord(name) {
       return student() && name in ['assignments','academicSyllabus','academicResources'] &&
-        profile().className is string && ((resource.data.className is string && resource.data.className == profile().className) || (resource.data.cls is string && resource.data.cls == profile().className)) &&
+        profile().className is string && ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className]))) &&
         (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
     function studentOwnsRecord() {
