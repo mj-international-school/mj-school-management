@@ -51,7 +51,7 @@ service cloud.firestore {
 
     match /attendance/{recordId} {
       allow read: if director() || schoolAdmin() || vicePrincipal() ||
-        (teacher() && resource.data.className in profile().assignedClasses) ||
+        (teacher() && classInList(resource.data.className, profile().assignedClasses)) ||
         ownStudent(resource.data.admissionNo);
       allow create: if !permissionDenied(collectionName, 'add') && (director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && classInList(request.resource.data.className, profile().assignedClasses)));
@@ -65,7 +65,7 @@ service cloud.firestore {
         (teacher() && resource.data.className in profile().assignedClasses) ||
         ownStudent(resource.data.admissionNo);
       allow create, update: if director() || schoolAdmin() || vicePrincipal() ||
-        (teacher() && request.resource.data.className in profile().assignedClasses &&
+        (teacher() && classInList(request.resource.data.className, profile().assignedClasses) &&
           request.resource.data.subject in profile().assignedSubjects);
       allow delete: if director() || principal();
     }
@@ -182,7 +182,7 @@ service cloud.firestore {
     }
     function studentCanReadHomework() {
       return student() && profile().className is string &&
-        ((resource.data.className is string && resource.data.className == profile().className) || (resource.data.cls is string && resource.data.cls == profile().className));
+        ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className])));
     }
     function studentCanReadOwnFinance(collectionName) {
       return student() && collectionName in ['charges', 'payments'] &&
