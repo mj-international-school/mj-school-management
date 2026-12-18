@@ -64,7 +64,7 @@ Firebase Console → Firestore Database → Rules. Replace the rules with the co
 Other limitations:
 - Student/parent photographs and identity-document uploads need Firebase Storage rules and integration; do not treat these as covered by the examination rules.
 - The browser cache is retained for application compatibility. This does not prove every data type or upload has been migrated.
-- The custom per-role/per-user action matrix is still enforced in the application layer for general modules; complete server-side enforcement of every custom action override remains pending.
+- The per-role/per-user permission matrix now also has server-side Firestore checks for explicit view/add/edit/delete denials. Teacher reads are scoped to assigned classes; teacher writes are scoped to assigned classes and subjects; student academic reads are scoped to the student's class or own admission number. These controls take effect only after the latest `firestore.rules` is published in Firebase Console. Test each role with sample accounts before live use.
 - Test with non-production/sample records first. Confirm saves, edits, published-result isolation and report-card printing before entering live student data.
 
 ## Staff attendance, payroll and permission-control hardening (18 December 2026)
