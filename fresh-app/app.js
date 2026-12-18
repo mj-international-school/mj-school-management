@@ -8,7 +8,7 @@ const DIRECTOR_UID="RBOpftGUzKhH5LZZmZsFYQzCb9s2",ROOT="schoolDataFresh2027";
 const $=s=>document.querySelector(s), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateNow=()=>{const d=new Date();return String(d.getDate()).padStart(2,"0")+String(d.getMonth()+1).padStart(2,"0")+d.getFullYear()};
 const timeNow=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+String(d.getSeconds()).padStart(2,"0")};
-const toISO=d=>{if(!/^\d{8}$/.test(d))return "";return d.slice(4)+ "-"+d.slice(2,4)+"-"+d.slice(0,2)};
+const toISO=d=>{if(!/^\d{8}$/.test(d))return "";const day=Number(d.slice(0,2)),month=Number(d.slice(2,4)),year=Number(d.slice(4,8)),check=new Date(year,month-1,day);if(check.getFullYear()!==year||check.getMonth()!==month-1||check.getDate()!==day)return "";return d.slice(4)+"-"+d.slice(2,4)+"-"+d.slice(0,2)};
 const MODULES=[
  {id:"dashboard",label:"Dashboard",kind:"home",roles:["director","principal","vice_principal","teacher","student"]},
  {id:"student-portal",label:"Student / Parent Portal",kind:"group",roles:["student"],items:[["studentFees","Fee Statement"],["studentAttendanceView","Attendance"],["examReportDetails","Exam Results"]]},
