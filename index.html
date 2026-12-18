@@ -171,7 +171,7 @@ let currentUser=null,profile=null,role="",activeModule="dashboard",loaded=[],edi
 let cls=["Play House","Nursery","LKG","UKG","1","2","3","4","5","6","7","8","9","10"];
 // Backward-compatible class option list used by older tab renderers.
 let clsOptions=cls.map(v=>`<option value="${esc(v)}">${esc(/^[0-9]+$/.test(v)?"Class "+v:v)}</option>`).join("");
-window.clsOptions=clsOptions;if(Array.isArray(classOrder))classOrder.splice(0,classOrder.length,...cls);
+window.clsOptions=clsOptions;
 let sections=["A","B","C","D","E","F","Other"];
 function col(name){return collection(db,"schoolData",name,"records")}
 const PERMISSION_ACTIONS=[["view","View"],["add","Add / Entry"],["edit","Edit"],["delete","Modify / Delete"],["print","Print"],["approve","Approve"],["export","Export / Download"]];
@@ -331,7 +331,7 @@ function applySchoolMasterInputs(saved={}){
  const defaults=schoolMasterDefaults(),next={};
  for(const [key,base] of Object.entries(defaults)){const incoming=Array.isArray(saved[key])?saved[key]:base,clean=[...new Set(incoming.map(x=>String(x??"").trim()).filter(Boolean))];next[key]=clean.length?clean:base;}
  schoolMasterInputs={...next,customFields:Array.isArray(saved.customFields)?saved.customFields.filter(x=>x&&typeof x.moduleId==="string"&&typeof x.fieldId==="string"&&typeof x.label==="string"&&(["text","number","date","textarea"].includes(x.type)||(x.type==="select"&&Array.isArray(x.options)))):[]};cls=next.classes;sections=next.sections;ACADEMIC_SESSIONS=next.academicSessions;feeHeads=next.feeHeads;uniformNames=next.uniformItems;bookNames=next.bookItems;notebookNames=next.notebookTypes;expenseHeads=next.expenseHeads;purchaseHeads=next.purchaseHeads;incomeCategories=next.incomeCategories;inventoryTypes=next.inventoryTypes;staffCategories=next.staffCategories;
- clsOptions=cls.map(v=>'<option value="'+esc(v)+'">'+esc(/^[0-9]+$/.test(v)?"Class "+v:v)+'</option>').join("");window.clsOptions=clsOptions;
+ clsOptions=cls.map(v=>'<option value="'+esc(v)+'">'+esc(/^[0-9]+$/.test(v)?"Class "+v:v)+'</option>').join("");window.clsOptions=clsOptions;if(Array.isArray(classOrder))classOrder.splice(0,classOrder.length,...cls);
  const inventoryField=configs.inventory?.fields?.find(x=>x[0]==="itemType");if(inventoryField)inventoryField[2]="select:"+inventoryTypes.join(",");
  const sessionFields=configs.students?.fields?.filter(x=>x[0]==="academicYear")||[];sessionFields.forEach(x=>x[2]="select:"+ACADEMIC_SESSIONS.join(","));
  const staffField=configs.staff?.fields?.find(x=>x[0]==="staffCategory");if(staffField)staffField[2]="select:"+staffCategories.join(",");
