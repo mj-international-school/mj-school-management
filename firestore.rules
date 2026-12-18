@@ -270,7 +270,7 @@ service cloud.firestore {
       );
       allow delete: if !permissionDenied(module, 'delete') && (
         schoolDirector() || (schoolPrincipal() && module != 'students' && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && false)
+        (schoolVicePrincipal() && module in ['students','attendance','exams','homework','assessments','charges','payments']) || (schoolTeacher() && false)
       );
       match /changeHistory/{historyId} {
         allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
