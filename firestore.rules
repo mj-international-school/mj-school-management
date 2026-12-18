@@ -57,17 +57,18 @@ service cloud.firestore {
         (value == '10' && 'Class 10' in values) || ('Class 10' == value && '10' in values);
     }
     function academicCollection(name) {
-      return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails'];
+      return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
     }
     function studentReadableCollection(name) {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees'];
     }
     function teacherCanReadRecord(name) {
-      return teacher() && academicCollection(name) &&
-        ((resource.data.className is string && classInList(resource.data.className, profile().assignedClasses)) || (resource.data.cls is string && classInList(resource.data.cls, profile().assignedClasses)));
+      return teacher() && (name == 'academicAttachments' || (academicCollection(name) &&
+        ((resource.data.className is string && classInList(resource.data.className, profile().assignedClasses)) || (resource.data.cls is string && classInList(resource.data.cls, profile().assignedClasses)))));
     }
     function teacherCanWriteRecord(name, actionName) {
       return teacher() && (
+        (name == 'academicAttachments') ||
         (name == 'students' && (permissionGranted('students', actionName) || (actionName == 'add' && permissionValue('students', 'add') == null)) &&
           request.resource.data.className is string &&
           classInList(request.resource.data.className, profile().assignedClasses)) ||
@@ -86,6 +87,17 @@ service cloud.firestore {
       return student() && profile().admissionNo is string &&
         ((resource.data.admissionNo is string && resource.data.admissionNo == profile().admissionNo) ||
          (resource.data.adm is string && resource.data.adm == profile().admissionNo));
+    }
+    function studentCanSubmitAssignment(recordId) {
+      let assignmentPath = /databases/$(database)/documents/schoolData/assignments/records/$(request.resource.data.assignmentId);
+      return student() && request.resource.data.assignmentId is string &&
+        exists(assignmentPath) && get(assignmentPath).data.status == 'Published' &&
+        get(assignmentPath).data.className == profile().className &&
+        request.resource.data.className == profile().className &&
+        request.resource.data.studentUid == request.auth.uid &&
+        request.resource.data.recordType == 'assignmentSubmission' &&
+        request.resource.data.subject == get(assignmentPath).data.subject &&
+        recordId == 'SUB-' + request.resource.data.assignmentId + '-' + request.auth.uid;
     }
     function studentCanReadHomework() {
       return student() && profile().className is string &&
@@ -109,7 +121,7 @@ service cloud.firestore {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
     }
     function permissionModuleName(collectionName) {
-      return collectionName in ['assignments','academicSyllabus','academicResources','homework','assessments','remedialPlans'] ? 'aiAcademics' :
+      return collectionName in ['assignments','academicSyllabus','academicResources','homework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
         collectionName in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' :
         collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs'] ? 'fees' :
         collectionName in ['stockMovements'] ? 'inventory' :
@@ -154,6 +166,7 @@ service cloud.firestore {
         (schoolVicePrincipal() && m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports'] &&
           actionName in ['view','add','edit']) ||
         (schoolTeacher() && (
+          (moduleName == 'academicAttachments' && actionName == 'delete') ||
           (m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'] && actionName == 'view') ||
           (m in ['students','attendance','aiAcademics','exams','leaveRequests'] && actionName == 'add') ||
           (m in ['attendance','aiAcademics','exams'] && actionName == 'edit')
@@ -211,12 +224,14 @@ service cloud.firestore {
           (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
         studentCanReadClassRecord(module) ||
         (studentReadableCollection(module) && studentOwnsRecord()) ||
-        (module == 'homework' && studentCanReadHomework())
+        (module == 'homework' && studentCanReadHomework()) ||
+        (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
       );
-      allow create: if schoolPermission(module, 'add') && (
+      allow create: if (schoolPermission(module, 'add') || (module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId))) && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
+        (schoolRole('student') && module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) ||
         (schoolTeacher() && (
           (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
           (module == 'staffAttendance' && request.resource.data.recordType == 'staffAttendance' &&
