@@ -274,9 +274,10 @@ service cloud.firestore {
          (request.auth.token.email is string &&
           get(staffRecordPath(staffId)).data.get('email','') == request.auth.token.email));
     }
-    function teacherOwnStaffRecord() {
+    function teacherOwnStaffRecord(recordId) {
       return schoolTeacher() &&
-        (resource.data.get('userId','') == request.auth.uid ||
+        (recordId == request.auth.uid ||
+         resource.data.get('userId','') == request.auth.uid ||
          resource.data.get('uid','') == request.auth.uid ||
          resource.data.get('authUid','') == request.auth.uid ||
          (request.auth.token.email is string && resource.data.get('email','') == request.auth.token.email));
@@ -289,7 +290,7 @@ service cloud.firestore {
     }
     match /schoolData/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
-      allow get, list: if (schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) || (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord()) || ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') || (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) || (schoolTeacher() && module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) || (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))) && (
+      allow get, list: if (schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) || (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) || ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') || (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) || (schoolTeacher() && module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) || (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))) && (
         schoolDirector() ||
         ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
         (schoolTeacher() && (
@@ -299,7 +300,7 @@ service cloud.firestore {
           teacherCanReadRecord(module) ||
           (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) ||
           (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
-          (module == 'staff' && teacherOwnStaffRecord()) ||
+          (module == 'staff' && teacherOwnStaffRecord(recordId)) ||
           (module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
             (resource.data.personId == '' && resource.data.category in ['Teachers','All'])))
         )) ||
@@ -321,8 +322,7 @@ service cloud.firestore {
             request.resource.data.staffUid == request.auth.uid && teacherOwnsStaff(request.resource.data.staffId) &&
             request.resource.data.markedBy == request.auth.uid &&
             request.resource.data.date is string &&
-            ((request.resource.data.arrival is string && request.resource.data.arrivalPhotoUrl is string) ||
-             (request.resource.data.departure is string && request.resource.data.departurePhotoUrl is string)))
+            request.resource.data.arrival is string && request.resource.data.arrivalPhotoUrl is string)
           || teacherCanWriteRecord(module, 'add')
         ))
       );
