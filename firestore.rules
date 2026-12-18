@@ -143,24 +143,27 @@ service cloud.firestore {
     // Canonical school records. Role access is constrained by document fields.
     // The client must use matching where() filters; unfiltered staff queries fail.
     function academicCollection(name) {
-      return name in ['attendance', 'exams', 'homework', 'assessments'];
+      return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails'];
     }
     function studentReadableCollection(name) {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees'];
     }
     function teacherCanReadRecord(name) {
-      return teacher() && ((name in ['attendance','homework']) ||
-        (academicCollection(name) && resource.data.className is string &&
-         resource.data.className in profile().assignedClasses));
+      return teacher() && academicCollection(name) &&
+        resource.data.className is string &&
+        resource.data.className in profile().assignedClasses &&
+        (name == 'attendance' || (resource.data.subject is string && resource.data.subject in profile().assignedSubjects));
     }
     function teacherCanWriteRecord(name) {
-      return teacher() && ((name == 'attendance' && request.resource.data.className is string) ||
-        (name == 'homework' && request.resource.data.className is string && request.resource.data.subject is string) ||
-        (academicCollection(name) && name != 'attendance' &&
-         request.resource.data.className is string &&
-         request.resource.data.className in profile().assignedClasses &&
-         request.resource.data.subject is string &&
-         request.resource.data.subject in profile().assignedSubjects));
+      return teacher() && academicCollection(name) &&
+        request.resource.data.className is string &&
+        request.resource.data.className in profile().assignedClasses &&
+        (name == 'attendance' || (request.resource.data.subject is string && request.resource.data.subject in profile().assignedSubjects));
+    }
+    function studentCanReadClassRecord(name) {
+      return student() && name in ['assignments','academicSyllabus','academicResources'] &&
+        profile().className is string && resource.data.className == profile().className &&
+        (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
     function studentOwnsRecord() {
       return student() && profile().admissionNo is string &&
@@ -179,7 +182,7 @@ service cloud.firestore {
         request.resource.data.admissionNo == profile().admissionNo;
     }
     match /schoolData/{collectionName}/records/{recordId} {
-      allow get, list: if (collectionName == 'rolePermissions' && hasProfile()) || director() || (collectionName == 'leaveRequests' && (principal() || vicePrincipal() || teacher()) && resource.data.submittedBy == request.auth.uid) || (collectionName == 'studentClosures' && hasProfile()) || (principal() && collectionName in ['otherStaff','otherStaffAttendance','teachers','teacherAttendanceRequests','adminAttendance']) || (vicePrincipal() && collectionName in ['teachers','otherStaff','otherStaffAttendance','teacherAttendance','teacherAttendanceRequests','adminAttendance']) || (principal() && collectionName != 'schoolHolidays' && collectionName != 'leaveRequests' && !directorOnlyCollection(collectionName)) ||
+      allow get, list: if (collectionName == 'rolePermissions' && recordId == 'settings' && hasProfile()) || director() || (collectionName == 'leaveRequests' && (principal() || vicePrincipal() || teacher()) && resource.data.submittedBy == request.auth.uid) || (collectionName == 'studentClosures' && hasProfile()) || (principal() && collectionName in ['otherStaff','otherStaffAttendance','teachers','teacherAttendanceRequests','adminAttendance']) || (vicePrincipal() && collectionName in ['teachers','otherStaff','otherStaffAttendance','teacherAttendance','teacherAttendanceRequests','adminAttendance']) || (principal() && collectionName != 'schoolHolidays' && collectionName != 'leaveRequests' && !directorOnlyCollection(collectionName)) ||
         (vicePrincipal() && (academicCollection(collectionName) || collectionName in ['students','charges','payments'])) ||
         (teacher() && collectionName == 'students') || teacherCanReadRecord(collectionName) || (teacher() && collectionName == 'schoolHolidays') || (teacher() && collectionName == 'adminAttendance' && resource.data.employeeUid == request.auth.uid) ||
         (studentReadableCollection(collectionName) && studentOwnsRecord()) ||
@@ -234,20 +237,41 @@ service cloud.firestore {
     function schoolDirector() {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
     }
+    function permissionDenied(moduleName, actionName) {
+      if (schoolDirector()) return false;
+      let permissionPath = /databases/$(database)/documents/schoolData/rolePermissions/records/settings;
+      if (!exists(permissionPath)) return false;
+      let settings = get(permissionPath).data;
+      let userAction = settings.get('users', {}).get(request.auth.uid, {}).get(moduleName, {}).get(actionName, null);
+      let roleAction = settings.get('roles', {}).get(role(), {}).get(moduleName, {}).get(actionName, null);
+      return userAction is bool ? userAction == false : (roleAction is bool && roleAction == false);
+    }
     function schoolPrincipal() { return schoolRole('principal'); }
     function schoolVicePrincipal() { return schoolRole('vice_principal'); }
     function schoolTeacher() { return schoolRole('teacher'); }
     function freshSchoolAdmin() { return schoolDirector() || schoolPrincipal(); }
     match /schoolData/{module}/records/{recordId} {
-      allow read: if schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && (module in ['students','attendance','assignments','exams','examPlans','examPapers','examMarks','examSchemes','examReportDetails','holidays','staff','staffAttendance','leaveRequests'] || module == 'schoolSettings')) ||
+      allow read: if !permissionDenied(module, 'view') && (
+        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+        (schoolTeacher() && (module == 'schoolSettings' || module == 'students' || teacherCanReadRecord(module) || module == 'staffAttendance' || module == 'leaveRequests' || module == 'schoolHolidays')) ||
         (schoolRole('student') && module == 'schoolSettings') ||
-        (schoolRole('student') && module in ['examMarks','examReportDetails'] && resource.data.admissionNo == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admissionNo && (module != 'examMarks' || resource.data.resultStatus == 'Published'));
-      allow create: if schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && module in ['attendance','assignments','leaveRequests','staffAttendance','examPlans','examPapers','examMarks','examSchemes','examReportDetails']);
-      allow update: if schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && module in ['attendance','assignments','staffAttendance','examPlans','examPapers','examMarks','examSchemes','examReportDetails']);
-      allow delete: if schoolDirector() || (schoolPrincipal() && module != 'students' && !directorOnlyCollection(module)) || (schoolTeacher() && module in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails']);
+        (schoolRole('student') && module in ['examMarks','examReportDetails'] && resource.data.admissionNo == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admissionNo && (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
+        studentCanReadClassRecord(module) ||
+        (studentReadableCollection(module) && studentOwnsRecord()) ||
+        (module == 'homework' && studentCanReadHomework())
+      );
+      allow create: if !permissionDenied(module, 'add') && (
+        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+        (schoolTeacher() && (module == 'leaveRequests' || module == 'staffAttendance' || teacherCanWriteRecord(module)))
+      );
+      allow update: if !permissionDenied(module, 'edit') && (
+        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+        (schoolTeacher() && (module == 'staffAttendance' || teacherCanWriteRecord(module)))
+      );
+      allow delete: if !permissionDenied(module, 'delete') && (
+        schoolDirector() || (schoolPrincipal() && module != 'students' && !directorOnlyCollection(module)) ||
+        (schoolTeacher() && false)
+      );
       match /changeHistory/{historyId} {
         allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
         allow update, delete: if false;
