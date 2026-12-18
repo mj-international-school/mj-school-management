@@ -44,19 +44,7 @@ service cloud.firestore {
 
     // Canonical school records. Role access is constrained by document fields.
     // The client must use matching where() filters; unfiltered staff queries fail.
-    function classInList(value, values) {
-      return value in values ||
-        (value == '1' && 'Class 1' in values) || ('Class 1' == value && '1' in values) ||
-        (value == '2' && 'Class 2' in values) || ('Class 2' == value && '2' in values) ||
-        (value == '3' && 'Class 3' in values) || ('Class 3' == value && '3' in values) ||
-        (value == '4' && 'Class 4' in values) || ('Class 4' == value && '4' in values) ||
-        (value == '5' && 'Class 5' in values) || ('Class 5' == value && '5' in values) ||
-        (value == '6' && 'Class 6' in values) || ('Class 6' == value && '6' in values) ||
-        (value == '7' && 'Class 7' in values) || ('Class 7' == value && '7' in values) ||
-        (value == '8' && 'Class 8' in values) || ('Class 8' == value && '8' in values) ||
-        (value == '9' && 'Class 9' in values) || ('Class 9' == value && '9' in values) ||
-        (value == '10' && 'Class 10' in values) || ('Class 10' == value && '10' in values);
-    }
+    function classInList(value, values) { return value is string && value in values; }
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
     }
