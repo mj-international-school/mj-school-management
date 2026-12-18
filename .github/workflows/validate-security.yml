@@ -71,6 +71,20 @@ jobs:
               raise SystemExit("Fresh app data namespace or date format missing")
           print("Existing app safeguards and fresh app namespace/date format verified.")
           PY
+      - name: Check fresh rebuild feature wiring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("fresh-app/app.js").read_text(encoding="utf-8")
+          rules = Path("firestore.rules").read_text(encoding="utf-8")
+          required = ["schoolDataFresh2027", "defaultRoleAccess", "userAccessView", "generateMonthlyCharges", "generateTermCharges", "generateAnnualCharges", "studentFeeSummary", "examSummary", "payrollCalculator", "inventorySummary", "printFinanceDocs", "staffAdvances", "siblingDiscountPercent", "transportFee", "DDMMYYYY"]
+          missing = [item for item in required if item not in app]
+          if missing:
+              raise SystemExit("Fresh rebuild feature wiring missing: " + ", ".join(missing))
+          if "'charges', 'payments', 'discounts'" not in rules or "studentOwnsRecord()" not in rules:
+              raise SystemExit("Student-owned fee read rules are missing")
+          print("Fresh rebuild feature wiring verified.")
+          PY
       - name: Validate Firestore and Storage rules with emulators
         run: |
           npm install --global firebase-tools
