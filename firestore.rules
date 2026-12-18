@@ -52,8 +52,22 @@ service cloud.firestore {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts'];
     }
     function teacherCanReadRecord(name) {
-      return teacher() && (name == 'academicAttachments' || (academicCollection(name) &&
-        ((resource.data.className is string && classInList(resource.data.className, profile().assignedClasses)) || (resource.data.cls is string && classInList(resource.data.cls, profile().assignedClasses)))));
+      let uid = signedIn() ? request.auth.uid : 'anonymous';
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      let assigned = userData.get('assignedClasses', []);
+      let key = permissionModuleName(name);
+      let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = exists(permissionPath) ? get(permissionPath).data : {};
+      let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get('view', null);
+      let roleAction = settings.get('roles', {}).get('teacher', {}).get(key, {}).get('view', null);
+      let defaultAllowed = key in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'];
+      return userData.get('active', false) == true && userData.get('role', '') == 'teacher' &&
+        (userAction is bool ? userAction : (roleAction is bool ? roleAction : defaultAllowed)) &&
+        (name == 'academicAttachments' ||
+         (academicCollection(name) &&
+          ((resource.data.className is string && resource.data.className in assigned) ||
+           (resource.data.cls is string && resource.data.cls in assigned))));
     }
     function teacherCanWriteRecord(name, actionName) {
       return teacher() && (
@@ -203,6 +217,7 @@ service cloud.firestore {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
       allow get, list: if
         (studentReadableCollection(module) && studentOwnsRecord()) ||
+        teacherCanReadRecord(module) ||
         ((schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) ||
           (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
           ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
