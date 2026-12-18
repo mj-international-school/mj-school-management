@@ -413,9 +413,9 @@ if (!root || !appRoot) {
     const permDefaults = {principal:['students','attendance','exams','homework','assessments','charges','payments','studentClosures','otherStaffAttendance','teacherAttendance','adminAttendance','leaveRequests'],vice_principal:['attendance','exams','homework','assessments','studentClosures','otherStaffAttendance','teacherAttendance','adminAttendance','leaveRequests'],teacher:['attendance','exams','homework','assessments','studentClosures','schoolHolidays','adminAttendance','leaveRequests'],student:['attendance','exams','homework','assessments','charges','payments','studentClosures']};
     const permLabels = {students:'Student Records',attendance:'Attendance',exams:'Examinations',homework:'Assignments',assessments:'Assessments',charges:'Fee Charges',payments:'Fee Payments',studentClosures:'Student Holiday & Closure Notices',schoolHolidays:'Teacher Holiday Calendar',otherStaffAttendance:'Non-teaching Staff Attendance',teacherAttendance:'Teacher Attendance (On Behalf)',adminAttendance:'My Daily Attendance',leaveRequests:'Leave Applications'};
     const permRole = permissionPanel.querySelector('#mj-perm-role'), permList = permissionPanel.querySelector('#mj-perm-list'), permStatus = permissionPanel.querySelector('#mj-perm-status');
-    const loadPerms = async () => { let chosen = permDefaults[permRole.value]; permStatus.textContent = 'Loading permissions…'; try { const snap = await getDoc(doc(db,'schoolDataFresh','rolePermissions','records',permRole.value)); if (snap.exists() && Array.isArray(snap.data().modules)) chosen = snap.data().modules; } catch(e) { permStatus.textContent = 'Could not load saved settings: '+e.message; } permList.innerHTML = permCatalog.map(n => '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-perm="'+n+'" '+(chosen.includes(n)?'checked':'')+'> '+permLabels[n]+'</label>').join(''); if (!permStatus.textContent.startsWith('Could not')) permStatus.textContent = 'Current permissions loaded.'; };
+    const loadPerms = async () => { let chosen = permDefaults[permRole.value]; permStatus.textContent = 'Loading permissions…'; try { const snap = await getDoc(doc(db,'schoolDataFresh2027','rolePermissions','records',permRole.value)); if (snap.exists() && Array.isArray(snap.data().modules)) chosen = snap.data().modules; } catch(e) { permStatus.textContent = 'Could not load saved settings: '+e.message; } permList.innerHTML = permCatalog.map(n => '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-perm="'+n+'" '+(chosen.includes(n)?'checked':'')+'> '+permLabels[n]+'</label>').join(''); if (!permStatus.textContent.startsWith('Could not')) permStatus.textContent = 'Current permissions loaded.'; };
     permRole.addEventListener('change',loadPerms); loadPerms();
-    permissionPanel.querySelector('#mj-perm-save').addEventListener('click',async()=>{ const modules = Array.from(permList.querySelectorAll('[data-perm]:checked')).map(x=>x.dataset.perm); permStatus.textContent='Saving…'; try { await setDoc(doc(db,'schoolDataFresh','rolePermissions','records',permRole.value),{role:permRole.value,modules:modules,updatedAt:new Date().toISOString(),updatedBy:user.uid}); permStatus.textContent='Saved successfully. The role will see '+modules.length+' selected modules after refresh/sign-in.'; } catch(e) { permStatus.textContent='Save failed: '+e.message; } });
+    permissionPanel.querySelector('#mj-perm-save').addEventListener('click',async()=>{ const modules = Array.from(permList.querySelectorAll('[data-perm]:checked')).map(x=>x.dataset.perm); permStatus.textContent='Saving…'; try { await setDoc(doc(db,'schoolDataFresh2027','rolePermissions','records',permRole.value),{role:permRole.value,modules:modules,updatedAt:new Date().toISOString(),updatedBy:user.uid}); permStatus.textContent='Saved successfully. The role will see '+modules.length+' selected modules after refresh/sign-in.'; } catch(e) { permStatus.textContent='Save failed: '+e.message; } });
     const roleField=panel.querySelector("#mj-new-role");
     const toggle=()=>{panel.querySelector("#mj-class-wrap").hidden=roleField.value!=="teacher";panel.querySelector("#mj-subject-wrap").hidden=roleField.value!=="teacher";};
     roleField.addEventListener("change",toggle); toggle();
@@ -438,7 +438,7 @@ if (!root || !appRoot) {
         const credential=await withTimeout(createUserWithEmailAndPassword(secondaryAuth,email,password),"Account creation");
         let studentClassName="";
         if(role==="student"){
-          const studentSnap=await withTimeout(getDoc(doc(db,"schoolDataFresh","students","records",login)),"Finding student class");
+          const studentSnap=await withTimeout(getDoc(doc(db,"schoolDataFresh2027","students","records",login)),"Finding student class");
           if(!studentSnap.exists()) throw new Error("Student record not found in cloud. Add/import the student first, then create this login.");
           const studentData=studentSnap.data(); studentClassName=String(studentData.className||studentData.cls||"").trim();
           if(!studentClassName) throw new Error("Student class is missing from the student record. Update the student record first.");
@@ -458,7 +458,7 @@ if (!root || !appRoot) {
         const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.role!=="director");
         for(const p of rows){
           if(p.role==="student" && p.admissionNo && !p.className){
-            const studentSnap=await getDoc(doc(db,"schoolDataFresh","students","records",String(p.admissionNo)));
+            const studentSnap=await getDoc(doc(db,"schoolDataFresh2027","students","records",String(p.admissionNo)));
             if(studentSnap.exists()){
               const studentData=studentSnap.data();
               const className=String(studentData.className||studentData.cls||"").trim();
