@@ -216,7 +216,7 @@ service cloud.firestore {
       allow create: if schoolPermission(module, 'add') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
-         ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && managerCanMarkStaff(request.resource.data.staffId))) ||
+         ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
         (schoolTeacher() && (
           (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
           (module == 'staffAttendance' && request.resource.data.recordType == 'staffAttendance' &&
