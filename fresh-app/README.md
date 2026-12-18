@@ -8,7 +8,7 @@
 - Firestore and Storage rules are not automatically published by GitHub Pages.
 
 ## Implemented in the rebuild branch
-- Responsive Firebase email/password sign-in, a Hindi/English toggle for core navigation and form labels, and Director-managed account provisioning for staff and admission-number student logins. Teacher class assignments must use exact class labels such as `Class 5`.
+- Responsive Firebase email/password sign-in, a Hindi/English toggle for core navigation and form labels, and Director-managed account provisioning for staff and student logins. Student login IDs must exactly match an existing admission number, and the portal class is taken from that student record. Teacher class assignments must use exact class labels such as `Class 5`.
 - Role profiles and a permission manager aligned with Firestore's default role matrix.
 - One consolidated Teacher Workspace; student/parent portal views for own fee statement, attendance and published results.
 - DDMMYYYY dates and HHMMSS time validation/display conventions.
