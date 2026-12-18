@@ -14,7 +14,7 @@ service cloud.firestore {
     function hasProfile() { return role() != ''; }
     // The existing Director Firebase Auth account is trusted for initial bootstrap.
     function directorOnlyCollection(name) {
-      return name in ['rolePermissions','payrollRecords','staffPayments','staffPolicyRules','staffPolicyAudit'];
+      return name in ['rolePermissions','payrollRecords','staffPayments','staffAdvances','staffPolicyRules','staffPolicyAudit'];
     }
     function director() {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' ||
