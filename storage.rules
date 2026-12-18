@@ -1,0 +1,65 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function userPath() {
+      return /databases/(default)/documents/users/$(request.auth.uid);
+    }
+    function activeUser() {
+      return signedIn() && firestore.exists(userPath()) &&
+        firestore.get(userPath()).data.active == true;
+    }
+    function userRole() {
+      return activeUser() ? firestore.get(userPath()).data.role : '';
+    }
+    function schoolDirector() {
+      return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' ||
+        (activeUser() && userRole() == 'director'));
+    }
+    function schoolManager() {
+      return schoolDirector() || (activeUser() && userRole() in ['principal','vice_principal']);
+    }
+    function staffPath(staffId) {
+      return /databases/(default)/documents/schoolData/staff/records/$(staffId);
+    }
+    function staffRecord(staffId) {
+      return firestore.get(staffPath(staffId)).data;
+    }
+    function linkedTeacher(staffId) {
+      return activeUser() && userRole() == 'teacher' && firestore.exists(staffPath(staffId)) &&
+        (staffRecord(staffId).get('userId','') == request.auth.uid ||
+         staffRecord(staffId).get('uid','') == request.auth.uid ||
+         staffRecord(staffId).get('authUid','') == request.auth.uid ||
+         (request.auth.token.email is string &&
+          staffRecord(staffId).get('email','') == request.auth.token.email));
+    }
+    function managerCanMark(staffId) {
+      return schoolDirector() || (schoolManager() && firestore.exists(staffPath(staffId)) &&
+        !(staffRecord(staffId).get('staffCategory','') in ['Principal','Vice Principal']));
+    }
+    function validImage() {
+      return request.resource != null && request.resource.size < 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(png|jpeg|webp)');
+    }
+
+    // Teacher attendance selfies: teachers may access only their linked staff record.
+    match /schoolSettings/staffAttendance/{staffId}/{date}/{kind}/{fileName} {
+      allow read: if schoolManager() || linkedTeacher(staffId);
+      allow create, update: if validImage() &&
+        (schoolDirector() || managerCanMark(staffId) || linkedTeacher(staffId));
+      allow delete: if schoolDirector();
+    }
+
+    // School identity artwork is readable to active accounts; attendance photos are excluded.
+    match /schoolSettings/{filePath=**} {
+      allow read: if activeUser() && !filePath.matches('staffAttendance/.*');
+      allow create, update: if schoolManager() && validImage() && !filePath.matches('staffAttendance/.*');
+      allow delete: if schoolDirector() && !filePath.matches('staffAttendance/.*');
+    }
+
+    // All other Storage paths are denied.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
