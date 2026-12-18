@@ -8,7 +8,7 @@
 - Firestore and Storage rules are not automatically published by GitHub Pages.
 
 ## Implemented in the rebuild branch
-- Responsive Firebase email/password sign-in, a Hindi/English toggle for core navigation and form labels, and Director-managed account provisioning for staff and admission-number student logins.
+- Responsive Firebase email/password sign-in, a Hindi/English toggle for core navigation and form labels, and Director-managed account provisioning for staff and admission-number student logins. Teacher class assignments must use exact class labels such as `Class 5`.
 - Role profiles and a permission manager aligned with Firestore's default role matrix.
 - One consolidated Teacher Workspace; student/parent portal views for own fee statement, attendance and published results.
 - DDMMYYYY dates and HHMMSS time validation/display conventions.
@@ -21,7 +21,7 @@
 - Additional custom fields and double confirmation for deletion.
 
 ## Verification and release status
-This is still a work in progress and is not approved for production use. Automated GitHub Actions checks validate JavaScript syntax and Firestore/Storage rules, but they do not replace full browser end-to-end tests with real Firebase Authentication and Firestore accounts. The latest branch commit must pass CI, and the remaining role, workflow, security, mobile and bilingual UI tests must be completed before deployment. Do not deploy the rebuild or publish new security rules until those checks are complete.
+This is still a work in progress and is not approved for production use. Automated GitHub Actions checks validate JavaScript syntax and run Firestore/Storage emulators. Firestore authorization tests cover student own-record isolation, teacher assigned-class scope, Principal/VP staff-attendance restrictions and Director access. These checks do not replace full browser end-to-end tests with real Firebase Authentication and Firestore accounts. The latest branch commit must pass CI, and the remaining role, workflow, security, mobile and bilingual UI tests must be completed before deployment. Do not deploy the rebuild or publish new security rules until those checks are complete.
 
 ## Run locally
 Serve the repository root over HTTPS or localhost so ES modules and Firebase SDK imports can load, then open `/fresh-app/`.
