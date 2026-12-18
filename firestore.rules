@@ -213,7 +213,7 @@ service cloud.firestore {
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
-      allow get, list: if (schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) || (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) || ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') || (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) || (schoolTeacher() && module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) || (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))) && (
+      allow get, list: if (schoolPermission(module, 'view') || (studentReadableCollection(module) && studentOwnsRecord()) || (module == 'schoolSettings' && hasProfile()) || (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) || ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') || (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) || (schoolTeacher() && module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) || (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))) && (
         schoolDirector() ||
         ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
         (schoolTeacher() && (
