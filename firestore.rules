@@ -223,6 +223,7 @@ service cloud.firestore {
         teacherCanReadRecord(module) ||
         ((schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) ||
           (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
+          ((schoolPrincipal() || schoolVicePrincipal()) && module in ['staff','otherStaff']) ||
           ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
           (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) ||
           (schoolTeacher() && module == 'personSchedules' &&
