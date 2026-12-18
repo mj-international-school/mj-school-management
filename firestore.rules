@@ -333,12 +333,17 @@ service cloud.firestore {
         (schoolTeacher() && (
           (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' &&
             resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
-            request.resource.data.staffId == resource.data.staffId && teacherOwnsStaff(resource.data.staffId)) ||
+            request.resource.data.staffId == resource.data.staffId &&
+            request.resource.data.recordType == 'staffAttendance' && request.resource.data.markedBy == request.auth.uid &&
+            request.resource.data.date == resource.data.date && request.resource.data.departure is string &&
+            request.resource.data.departurePhotoUrl is string && teacherOwnsStaff(resource.data.staffId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['departure','departurePhotoUrl','departurePhotoPath','departureCapturedAt','earlyMinutes','updatedAt'])) ||
           teacherCanWriteRecord(module, 'edit')
         ))
       );
       allow delete: if schoolPermission(module, 'delete') && (
-        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module))
+        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) &&
+          (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
       match /changeHistory/{historyId} {
         allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
