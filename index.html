@@ -898,12 +898,33 @@ async function render(){
   $("#reload")?.addEventListener("click",loadList);
 }
 function cancelStudentEdit(){editingStudentId=null;editingStudentOriginal=null;loadedStudentDraftData=null;editingStudentDraftId=null;$("#recordForm")?.reset();clearStudentFileSelections();$("#f_admissionNo")?.removeAttribute("readonly");$("#saveRecordButton").textContent="Save record";$("#cancelStudentEdit")?.classList.add("hidden");wireStudentForm();$("#moduleStatus").textContent="Edit cancelled. No changes were saved."}
+function formatDateDDMMYYYY(value){
+ if(value===undefined||value===null||value==="")return "";
+ if(typeof value==="string"){
+  const s=value.trim(),iso=s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/),dmy=s.match(/^(\\d{2})[-/.](\\d{2})[-/.](\\d{4})$/);
+  if(iso)return iso[3]+iso[2]+iso[1];
+  if(dmy)return dmy[1]+dmy[2]+dmy[3];
+ }
+ const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
+ if(!d||Number.isNaN(d.getTime()))return String(value);
+ return String(d.getDate()).padStart(2,"0")+String(d.getMonth()+1).padStart(2,"0")+d.getFullYear();
+}
+function formatTimeHHMMSS(value){
+ if(value===undefined||value===null||value==="")return "";
+ if(typeof value==="string"){
+  const m=value.trim().match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);
+  if(m)return m[1].padStart(2,"0")+m[2]+(m[3]||"00");
+ }
+ const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
+ if(!d||Number.isNaN(d.getTime()))return "";
+ return String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+String(d.getSeconds()).padStart(2,"0");
+}
 function renderMidtermPromotionHistory(value){
  const items=Array.isArray(value)?value:(value&&typeof value==="object"?[value]:[]);
  if(!items.length)return "—";
  return "<div style='display:grid;gap:10px'>"+items.map((h,i)=>{
   if(!h||typeof h!=="object")return "<div>"+esc(h)+"</div>";
-  const details=[["Academic session",h.academicYear],["Change",h.type],["From class",h.fromClass],["To class",h.toClass],["Date",h.date],["Reason",h.reason]];
+  const details=[["Academic session",h.academicYear],["Change",h.type],["From class",h.fromClass],["To class",h.toClass],["Date",h.date?formatDateDDMMYYYY(h.date):""],["Time",h.recordedAt?formatTimeHHMMSS(h.recordedAt):""],["Reason",h.reason]];
   return "<div style='border:1px solid #d7dde5;border-radius:8px;padding:10px;background:#f8fafc'><strong>Record "+(i+1)+"</strong><dl style='margin:6px 0 0;display:grid;gap:5px'>"+details.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!=="").map(([label,v])=>"<div style='display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:8px'><dt style='font-weight:600'>"+esc(label)+"</dt><dd style='margin:0;overflow-wrap:anywhere'>"+esc(v)+"</dd></div>").join("")+"</dl></div>";
  }).join("")+"</div>";
 }
