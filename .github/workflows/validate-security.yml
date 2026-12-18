@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refactor/unified-school-management-workspaces
+      - fresh-app-rebuild
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,7 @@ jobs:
           node --check firebase-auth.js
           node --check firestore-data.js
           node --check academic-module.js
+          node --check fresh-app/app.js
       - name: Confirm rule files are present
         run: test -s firestore.rules && test -s storage.rules && test -s firebase.json
       - name: Check school app requirements remain wired
@@ -38,6 +40,7 @@ jobs:
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
           rules = Path("firestore.rules").read_text(encoding="utf-8")
+          fresh = Path("fresh-app/app.js").read_text(encoding="utf-8")
           required = {
               "single teacher workspace": 'id:"teacherWorkspace"' in html and 'data-teacher-module' in html,
               "DDMMYYYY date formatter": "formatDateDDMMYYYY" in html,
@@ -64,7 +67,9 @@ jobs:
           for rule in legacy_grants:
               if rule in rules:
                   raise SystemExit("Overlapping legacy Firestore grant remains: " + rule)
-          print("Teacher workspace, date/time formatters, canonical data path and Firestore rule boundaries verified.")
+          if "schoolDataFresh2027" not in fresh or "DDMMYYYY" not in Path("fresh-app/index.html").read_text(encoding="utf-8"):
+              raise SystemExit("Fresh app data namespace or date format missing")
+          print("Existing app safeguards and fresh app namespace/date format verified.")
           PY
       - name: Validate Firestore and Storage rules with emulators
         run: |
