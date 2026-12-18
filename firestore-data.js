@@ -27,8 +27,8 @@ function recordsCollection(db, name) {
 }
 // Keep the original app field names (cls/adm) intact while adding stable,
 // queryable access fields for the future least-privilege staff portal.
-// These fields are metadata only; Firestore rules remain Director-only until
-// every client query has been migrated to matching scoped queries.
+// These fields support class-scoped staff/student queries. Firestore rules must
+// be published with the matching class, subject and permission checks.
 function withAccessMetadata(data) {
   const out = { ...data };
   const className = out.className ?? out.cls;
