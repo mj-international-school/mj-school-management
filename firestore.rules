@@ -75,7 +75,7 @@ service cloud.firestore {
         (teacher() && classInList(resource.data.className, profile().assignedClasses)) ||
         ownStudent(resource.data.admissionNo);
       allow create, update: if schoolAdmin() || vicePrincipal() ||
-        (teacher() && request.classInList(resource.data.className, profile().assignedClasses) &&
+        (teacher() && classInList(request.resource.data.className, profile().assignedClasses) &&
           request.resource.data.subject in profile().assignedSubjects);
       allow delete: if director() || principal();
     }
