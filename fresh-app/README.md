@@ -1,23 +1,27 @@
-# M.J. International School — Fresh App
-
-This is a separate rebuild workspace. The previous application files and all existing Firestore records are left untouched.
+# M.J. International School — Fresh App Rebuild
 
 ## Data boundary
-- New school records are written only under `schoolDataFresh2027/{module}/records/{recordId}`.
-- No legacy data is imported, copied, migrated, or deleted.
-- Firebase Authentication user profiles remain at `users/{uid}`; this is account/role metadata, not legacy school transaction data.
+- New school records use `schoolDataFresh2027/{module}/records/{recordId}`.
+- No legacy records are copied or migrated into this namespace.
+- The live app branch and its existing data are not changed by this rebuild.
+- Firebase Authentication role profiles use `users/{uid}`.
 - Firestore and Storage rules are not automatically published by GitHub Pages.
 
-## Current foundation
-- Responsive web interface for mobile and desktop.
-- Firebase email/password sign-in and role-profile check.
-- Consolidated Teacher Workspace.
-- Shared collection-backed record views for initial student, attendance, fees, exams, staff/payroll, inventory and school setup modules.
-- DDMMYYYY input and display convention; HHMMSS clock convention.
-- Additional custom field definitions are planned for the next implementation pass.
+## Implemented in the rebuild branch
+- Responsive Firebase email/password sign-in and Director-managed account provisioning for staff and admission-number student logins.
+- Role profiles and a permission manager aligned with Firestore's default role matrix.
+- One consolidated Teacher Workspace; student/parent portal views for own fee statement, attendance and published results.
+- DDMMYYYY dates and HHMMSS time validation/display conventions.
+- Shared records with stable identifiers for admissions, fee charges, discounts, receipts, stock items, stock movements and attendance.
+- Monthly, quarterly, half-yearly and annual fee generation; optional recurring transport charges and sibling discount grouping.
+- Fixed/percentage discounts, student balances, daily/monthly/yearly collections, printable fee invoices and receipts.
+- Staff attendance rules, payroll drafts, support-staff inclusion, advance recovery, approval/payment protection and printable salary slips.
+- Inventory stock derived from opening balances and movements, with negative-stock prevention, GST and valuation fields.
+- Published exam totals, percentages, class ranks and printable report cards.
+- Additional custom fields and double confirmation for deletion.
 
-## Important status
-This is the first rebuild foundation, not a completed production school ERP. Fee reconciliation, payroll calculations, attendance deduction rules, permission matrix enforcement, parent/student workflows, report-card printing, inventory valuation, audit history and automated tests still require implementation and verification before live use.
+## Verification and release status
+This is still a work in progress and is not approved for production use. Automated GitHub Actions checks validate JavaScript syntax and Firestore/Storage rules, but they do not replace full browser end-to-end tests with real Firebase Authentication and Firestore accounts. The latest branch commit must pass CI, and the remaining role, workflow, security, mobile and bilingual UI tests must be completed before deployment. Do not deploy the rebuild or publish new security rules until those checks are complete.
 
-## Run
-Serve the repository root over HTTPS or localhost so ES modules and Firebase SDK can load. Open `/fresh-app/`. Do not publish live student records until the full role/rules test suite passes.
+## Run locally
+Serve the repository root over HTTPS or localhost so ES modules and Firebase SDK imports can load, then open `/fresh-app/`.
