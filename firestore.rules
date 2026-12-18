@@ -239,7 +239,9 @@ service cloud.firestore {
             request.resource.data.staffId == resource.data.staffId &&
             request.resource.data.recordType == 'staffAttendance' &&
             request.resource.data.date == resource.data.date && request.resource.data.departure is string &&
-            request.resource.data.departurePhotoUrl is string && teacherOwnsStaff(resource.data.staffId) &&
+            request.resource.data.departurePhotoUrl is string && request.resource.data.departureCapturedAt == request.time &&
+            request.resource.data.updatedAt == request.time && teacherOwnsStaff(resource.data.staffId) &&
+            recordId == resource.data.staffId + '-' + resource.data.date &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['departure','departurePhotoUrl','departurePhotoPath','departureCapturedAt','earlyMinutes','updatedAt'])) ||
           teacherCanWriteRecord(module, 'edit')
         ))
