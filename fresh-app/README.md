@@ -8,7 +8,7 @@
 - Firestore and Storage rules are not automatically published by GitHub Pages.
 
 ## Implemented in the rebuild branch
-- Responsive Firebase email/password sign-in and Director-managed account provisioning for staff and admission-number student logins.
+- Responsive Firebase email/password sign-in, a Hindi/English toggle for core navigation and form labels, and Director-managed account provisioning for staff and admission-number student logins.
 - Role profiles and a permission manager aligned with Firestore's default role matrix.
 - One consolidated Teacher Workspace; student/parent portal views for own fee statement, attendance and published results.
 - DDMMYYYY dates and HHMMSS time validation/display conventions.
@@ -16,8 +16,8 @@
 - Monthly, quarterly, half-yearly and annual fee generation; optional recurring transport charges and sibling discount grouping.
 - Fixed/percentage discounts, student balances, daily/monthly/yearly collections, printable fee invoices and receipts.
 - Staff attendance rules, payroll drafts, support-staff inclusion, advance recovery, approval/payment protection and printable salary slips.
-- Inventory stock derived from opening balances and movements, with negative-stock prevention, GST and valuation fields.
-- Published exam totals, percentages, class ranks and printable report cards.
+- Inventory stock derived from opening balances and movements, with negative-stock prevention, GST and valuation fields, plus daily sales summaries.
+- Published exam totals, percentages, class ranks, subject-wise marks and printable report cards.
 - Additional custom fields and double confirmation for deletion.
 
 ## Verification and release status
