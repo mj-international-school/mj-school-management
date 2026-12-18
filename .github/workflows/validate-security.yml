@@ -88,4 +88,6 @@ jobs:
       - name: Validate Firestore and Storage rules with emulators
         run: |
           npm install --global firebase-tools
-          firebase emulators:exec --only firestore,storage --project demo-mj-school "echo Firestore and Storage rules validated"
+          npm install --no-save @firebase/rules-unit-testing firebase
+          node --check tests/firestore.rules.test.mjs
+          firebase emulators:exec --only firestore --project demo-mj-school "node tests/firestore.rules.test.mjs"
