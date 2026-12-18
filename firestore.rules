@@ -171,7 +171,8 @@ service cloud.firestore {
           (m in ['students','attendance','aiAcademics','exams','leaveRequests'] && actionName == 'add') ||
           (m in ['attendance','aiAcademics','exams'] && actionName == 'edit')
         )) ||
-        (schoolRole('student') && m in ['aiAcademics','exams','holidays'] && actionName == 'view');
+        (schoolRole('student') && m in ['aiAcademics','exams','holidays'] && actionName == 'view') ||
+        (schoolRole('student') && moduleName == 'assignmentSubmissions' && actionName == 'add');
     }
     function schoolPermission(moduleName, actionName) {
       let override = permissionValue(moduleName, actionName);
@@ -227,7 +228,7 @@ service cloud.firestore {
         (module == 'homework' && studentCanReadHomework()) ||
         (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
       );
-      allow create: if (schoolPermission(module, 'add') || (module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId))) && (
+      allow create: if schoolPermission(module, 'add') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
