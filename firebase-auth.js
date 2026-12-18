@@ -4,6 +4,20 @@ import { getFirestore, doc, getDoc, setDoc, serverTimestamp, collection, getDocs
 import { firebaseConfig } from "./firebase-config.js";
 import { createSchoolDataStore } from "./firestore-data.js?v=20261215-student-full-access-2";
 
+function formatDateDisplay(value){
+ if(value===undefined||value===null||value==="")return "—";
+ if(typeof value==="string"){const s=value.trim(),iso=s.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/),dmy=s.match(/^(\\d{2})[-/.](\\d{2})[-/.](\\d{4})$/);if(iso)return iso[3]+iso[2]+iso[1];if(dmy)return dmy[1]+dmy[2]+dmy[3]}
+ const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
+ if(!d||Number.isNaN(d.getTime()))return String(value);
+ return String(d.getDate()).padStart(2,"0")+String(d.getMonth()+1).padStart(2,"0")+d.getFullYear();
+}
+function formatTimeDisplay(value){
+ if(value===undefined||value===null||value==="")return "—";
+ if(typeof value==="string"){const m=value.trim().match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);if(m)return m[1].padStart(2,"0")+m[2]+(m[3]||"00")}
+ const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
+ if(!d||Number.isNaN(d.getTime()))return String(value);
+ return String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+String(d.getSeconds()).padStart(2,"0");
+}
 const root = document.getElementById("mj-auth-root");
 const appRoot = document.getElementById("mj-school-app");
 const DIRECTOR_UID = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
@@ -212,7 +226,7 @@ if (!root || !appRoot) {
             target.innerHTML="<h3>My Daily Attendance</h3><p>Take a live photo for each punch. Time is recorded automatically.</p><label>Date</label><input id='my-date' type='date' value='"+esc(date)+"'><p><b>Check-in:</b> "+esc(old.inTime||"Not marked")+"</p>"+(old.inPhoto?"<img alt='Check-in photo' style='max-width:130px;border-radius:8px' src='"+old.inPhoto+"'>":"")+"<label>Check-in photo</label><input id='my-in-photo' type='file' accept='image/*' capture='user'><button class='action' id='save-in' type='button' "+(old.inTime?"disabled":"")+">Mark Check-in</button><hr><p><b>Check-out:</b> "+esc(old.outTime||"Not marked")+"</p>"+(old.outPhoto?"<img alt='Check-out photo' style='max-width:130px;border-radius:8px' src='"+old.outPhoto+"'>":"")+"<label>Check-out photo</label><input id='my-out-photo' type='file' accept='image/*' capture='user'><button class='action' id='save-out' type='button' "+(!old.inTime||old.outTime?"disabled":"")+">Mark Check-out</button><p id='my-msg' role='status'></p>";
             target.querySelector("#my-date").onchange=e=>render(e.target.value);
             const readPhoto=async input=>{const file=input.files?.[0];if(!file)throw new Error("Please take a photo first.");if(!file.type.startsWith("image/"))throw new Error("Select a valid photo.");const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const scale=Math.min(1,900/Math.max(img.width,img.height)),canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL("image/jpeg",0.68);}finally{URL.revokeObjectURL(url);}};
-            const savePunch=async kind=>{const msg=target.querySelector("#my-msg"),btn=target.querySelector(kind==="in"?"#save-in":"#save-out");btn.disabled=true;msg.textContent="Saving photo and attendance…";try{const photo=await readPhoto(target.querySelector(kind==="in"?"#my-in-photo":"#my-out-photo"));const now=new Date(),time=now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:true});await store.putAdminSelfAttendance({date:target.querySelector("#my-date").value,status:"Present",[kind==="in"?"inTime":"outTime"]:time,[kind==="in"?"inPhoto":"outPhoto"]:photo});msg.textContent=(kind==="in"?"Check-in":"Check-out")+" saved at "+time+".";const refreshed=await store.listScoped("adminAttendance");rows.splice(0,rows.length,...refreshed);render(target.querySelector("#my-date").value);}catch(err){msg.textContent="Could not save: "+err.message;btn.disabled=false;}};
+            const savePunch=async kind=>{const msg=target.querySelector("#my-msg"),btn=target.querySelector(kind==="in"?"#save-in":"#save-out");btn.disabled=true;msg.textContent="Saving photo and attendance…";try{const photo=await readPhoto(target.querySelector(kind==="in"?"#my-in-photo":"#my-out-photo"));const now=new Date(),time=formatTimeDisplay(now);await store.putAdminSelfAttendance({date:target.querySelector("#my-date").value,status:"Present",[kind==="in"?"inTime":"outTime"]:time,[kind==="in"?"inPhoto":"outPhoto"]:photo});msg.textContent=(kind==="in"?"Check-in":"Check-out")+" saved at "+time+".";const refreshed=await store.listScoped("adminAttendance");rows.splice(0,rows.length,...refreshed);render(target.querySelector("#my-date").value);}catch(err){msg.textContent="Could not save: "+err.message;btn.disabled=false;}};
             target.querySelector("#save-in").onclick=()=>savePunch("in");target.querySelector("#save-out").onclick=()=>savePunch("out");
           };render(today);return;
         }
