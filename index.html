@@ -400,7 +400,23 @@ $("#purchaseStatus").textContent="Invoice saved. "+lines.length+" item lines add
 }catch(err){$("#purchaseStatus").textContent="Purchase may have saved partially or failed: "+err.message+". Check purchase and stock registers before retrying."}};
 addPurchaseItemRow();updatePurchaseTotals();
 $("#vendorDueForm").onsubmit=async e=>{e.preventDefault();const name=$("#dueVendorName").value.trim(),amount=money($("#dueOpeningAmount").value),date=$("#dueDate").value;if(!name||amount<=0||!date){$("#vendorDueStatus").textContent="Enter vendor name, previous dues and due date.";return}try{const v=await findOrCreateVendor(name,$("#dueVendorAddress").value.trim(),$("#dueVendorPhone").value.trim()),id="OPEN-DUE-"+Date.now();await setDoc(doc(col("vendorTransactions"),id),{type:"opening_due",vendorId:v.id,vendorName:v.name,amount,date,reference:$("#dueReference").value.trim(),description:$("#dueDescription").value.trim(),createdAt:serverTimestamp(),createdBy:currentUser.uid});$("#vendorDueStatus").textContent="Previous dues recorded for "+v.name+".";e.target.reset();await refreshVendors()}catch(err){$("#vendorDueStatus").textContent="Could not save previous dues: "+err.message}};
-$("#vendorPaymentForm").onsubmit=async e=>{e.preventDefault();const vendorId=$("#vendorPaySelect").value,vendor=(await getRows("vendors")).find(v=>v.id===vendorId),amount=money($("#vendorPayAmount").value),date=$("#vendorPayDate").value;if(!vendor||amount<=0||!date){$("#vendorPayStatus").textContent="Select a vendor and enter a valid date and payment amount.";return}try{const {balances}=await accountBalances(),due=money(balances[vendorId]?.balance||0);if(amount>due){$("#vendorPayStatus").textContent="Payment exceeds vendor outstanding ₹"+due.toFixed(2);return}const id="VPAY-"+Date.now();await setDoc(doc(col("vendorTransactions"),id),{type:"payment",vendorId,vendorName:vendor.name,amount,date,paymentMode:$("#vendorPayMode").value,reference:$("#vendorPayReference").value.trim(),remarks:$("#vendorPayRemarks").value.trim(),createdAt:serverTimestamp(),createdBy:currentUser.uid});$("#vendorPayStatus").textContent="Vendor payment saved. Remaining due: ₹"+money(due-amount).toFixed(2);e.target.reset();$("#vendorPayDate").value=today;await refreshVendors()}catch(err){$("#vendorPayStatus").textContent="Could not save vendor payment: "+err.message}};
+$("#vendorPaymentForm").onsubmit=async e=>{
+ e.preventDefault();const vendorId=$("#vendorPaySelect").value,vendor=(await getRows("vendors")).find(v=>v.id===vendorId),amount=money($("#vendorPayAmount").value),date=$("#vendorPayDate").value,mode=$("#vendorPayMode").value,reference=$("#vendorPayReference").value.trim(),remarks=$("#vendorPayRemarks").value.trim();
+ if(!vendor||amount<=0||!date){$("#vendorPayStatus").textContent="Select a vendor and enter a valid date and payment amount.";return}
+ const paymentKey=(reference||[date,amount.toFixed(2),mode].join("-")).trim().toLowerCase(),id="VPAY-"+encodeURIComponent(vendorId+"-"+paymentKey).replace(/%/g,"_").slice(0,170),ref=doc(col("vendorTransactions"),id);
+ try{
+  let remaining=0;
+  await runTransaction(db,async tx=>{
+   const [rows,existing]=await Promise.all([tx.get(query(col("vendorTransactions"),where("vendorId","==",vendorId))),tx.get(ref)]);
+   if(existing.exists()||rows.docs.some(d=>{const x=d.data();return x.type==="payment"&&((reference&&String(x.reference||"").trim().toLowerCase()===reference.toLowerCase())||(!reference&&String(x.date||"")===date&&money(x.amount)===amount&&String(x.paymentMode||"")===mode))}))throw new Error("This vendor payment appears to have already been recorded. No duplicate was saved.");
+   const balance=rows.docs.reduce((n,d)=>{const x=d.data();return n+(x.type==="opening_due"||x.type==="purchase"?money(x.amount):x.type==="payment"?-money(x.amount):0)},0);
+   if(amount>balance+0.001)throw new Error("Payment exceeds vendor outstanding ₹"+money(balance).toFixed(2));
+   remaining=money(balance-amount);
+   tx.set(ref,{type:"payment",vendorId,vendorName:vendor.name,amount,date,paymentMode:mode,reference,remarks,createdAt:serverTimestamp(),createdBy:currentUser.uid});
+  });
+  $("#vendorPayStatus").textContent="Vendor payment saved. Remaining due: ₹"+remaining.toFixed(2);e.target.reset();$("#vendorPayDate").value=today;await refreshVendors();
+ }catch(err){$("#vendorPayStatus").textContent="Could not save vendor payment: "+err.message}
+};
 
 async function removeStockMovement({itemType,itemName,size,quantity,sourceType,date,sourceRef,notes,issuedTo}){
  const cleanSize=String(size||"").trim()||"Not applicable",name=String(itemName||"").trim(),qty=Number(quantity),rows=await getRows("inventory");
