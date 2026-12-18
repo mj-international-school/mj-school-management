@@ -312,7 +312,7 @@ async function getRows(name){
  if(role==="teacher"&&name==="leaveRequests")reads=[getDocs(query(base,where("submittedBy","==",currentUser.uid)))];
  else if(role==="teacher"&&classScoped.includes(name)){
   const classes=aliases(profile?.assignedClasses||[]);if(!classes.length)return[];
-  const values=classes.slice(0,30);reads=[getDocs(query(base,where("className","in",values))),getDocs(query(base,where("cls","in",values)))];
+  const values=classes.slice(0,30),published=["assignments","academicResources"].includes(name)?[where("status","==","Published")]:[];reads=[getDocs(query(base,where("className","in",values),...published)),getDocs(query(base,where("cls","in",values),...published))];
  }else if(role==="student"&&["assignments","academicSyllabus","academicResources","homework"].includes(name)){
   const classes=aliases([profile?.className]);if(!classes.length)return[];
   const values=classes.slice(0,30);reads=[getDocs(query(base,where("className","in",values))),getDocs(query(base,where("cls","in",values)))];
