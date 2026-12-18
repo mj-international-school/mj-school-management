@@ -171,7 +171,7 @@ let currentUser=null,profile=null,role="",activeModule="dashboard",loaded=[],edi
 let cls=["Play House","Nursery","LKG","UKG","1","2","3","4","5","6","7","8","9","10"];
 // Backward-compatible class option list used by older tab renderers.
 let clsOptions=cls.map(v=>`<option value="${esc(v)}">${esc(/^[0-9]+$/.test(v)?"Class "+v:v)}</option>`).join("");
-window.clsOptions=clsOptions;
+window.clsOptions=clsOptions;if(Array.isArray(classOrder))classOrder.splice(0,classOrder.length,...cls);
 let sections=["A","B","C","D","E","F","Other"];
 function col(name){return collection(db,"schoolData",name,"records")}
 const PERMISSION_ACTIONS=[["view","View"],["add","Add / Entry"],["edit","Edit"],["delete","Modify / Delete"],["print","Print"],["approve","Approve"],["export","Export / Download"]];
