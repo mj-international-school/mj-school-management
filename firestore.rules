@@ -65,7 +65,7 @@ service cloud.firestore {
       return userData.get('active', false) == true && userData.get('role', '') == 'teacher' &&
         userAction != false && roleAction != false &&
         (name == 'academicAttachments' ||
-         (academicCollection(name) &&
+         (name in ['students','attendance','homework','teachingDiary','remedialPlans','examPlans','examMarks','examSchemes'] &&
           ((resource.data.className is string && resource.data.className in assigned) ||
            (resource.data.cls is string && resource.data.cls in assigned))));
     }
