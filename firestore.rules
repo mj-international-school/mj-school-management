@@ -92,8 +92,8 @@ service cloud.firestore {
       let assignmentPath = /databases/$(database)/documents/schoolData/assignments/records/$(request.resource.data.assignmentId);
       return student() && request.resource.data.assignmentId is string &&
         exists(assignmentPath) && get(assignmentPath).data.status == 'Published' &&
-        get(assignmentPath).data.className == profile().className &&
-        request.resource.data.className == profile().className &&
+        get(assignmentPath).data.className is string && classInList(get(assignmentPath).data.className, [profile().className]) &&
+        request.resource.data.className is string && classInList(request.resource.data.className, [profile().className]) &&
         request.resource.data.studentUid == request.auth.uid &&
         request.resource.data.recordType == 'assignmentSubmission' &&
         request.resource.data.subject == get(assignmentPath).data.subject &&
