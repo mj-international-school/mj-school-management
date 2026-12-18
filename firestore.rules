@@ -218,6 +218,7 @@ service cloud.firestore {
         ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
         (schoolTeacher() && (
           module == 'schoolSettings' ||
+          module in ['schoolHolidays','holidays','studentClosures'] ||
           (module == 'students' && ((resource.data.className is string && classInList(resource.data.className, profile().get('assignedClasses', []))) ||
             (resource.data.cls is string && classInList(resource.data.cls, profile().get('assignedClasses', []))))) ||
           teacherCanReadRecord(module) ||
@@ -228,6 +229,7 @@ service cloud.firestore {
             (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))
         )) ||
         (schoolRole('student') && module == 'schoolSettings') ||
+        (schoolRole('student') && module in ['schoolHolidays','holidays','studentClosures']) ||
         (schoolRole('student') && module in ['examMarks','examReportDetails'] &&
           resource.data.admissionNo == profile().get('admissionNo','') &&
           (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
