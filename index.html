@@ -182,8 +182,16 @@ function defaultPermission(roleName,moduleId,action){
  if(roleName==="director")return true;
  if(!m||!m.roles.includes(roleName))return false;
  if(action==="view")return true;
- if(action==="add")return ["students","attendance","aiAcademics","exams","leaveRequests","holidays","inventory","fees","income","staff"].includes(moduleId)&&["principal","vice_principal","teacher"].includes(roleName);
- if(action==="edit")return ["students","attendance","aiAcademics","exams","leaveRequests","holidays"].includes(moduleId)&&["principal","vice_principal","teacher"].includes(roleName);
+ if(action==="add"){
+  if(["principal","vice_principal"].includes(roleName))return !["dashboard","permissions"].includes(moduleId);
+  if(roleName==="teacher")return ["attendance","aiAcademics","exams","leaveRequests"].includes(moduleId);
+  return false;
+ }
+ if(action==="edit"){
+  if(["principal","vice_principal"].includes(roleName))return !["dashboard","permissions"].includes(moduleId);
+  if(roleName==="teacher")return ["attendance","aiAcademics","exams"].includes(moduleId);
+  return false;
+ }
  if(action==="delete")return false;
  if(action==="print")return ["students","fees","attendance","exams","staff","reports"].includes(moduleId);
  if(action==="approve")return ["principal","vice_principal"].includes(roleName)&&["leaveRequests","exams"].includes(moduleId);
