@@ -41,6 +41,15 @@ service firebase.storage {
       return request.resource != null && request.resource.size < 5 * 1024 * 1024 &&
         request.resource.contentType.matches('image/(png|jpeg|webp)');
     }
+    function academicPermission(actionName) {
+      let permissionPath = /databases/(default)/documents/schoolData/rolePermissions/records/settings;
+      let settings = firestore.exists(permissionPath) ? firestore.get(permissionPath).data : {};
+      let userAction = settings.get('users', {}).get(request.auth.uid, {}).get('aiAcademics', {}).get(actionName, null);
+      let roleAction = settings.get('roles', {}).get(userRole(), {}).get('aiAcademics', {}).get(actionName, null);
+      let defaultAllowed = userRole() in ['principal','vice_principal','teacher'] &&
+        (actionName in ['view','add','edit'] || actionName == 'delete');
+      return schoolDirector() || (userAction is bool ? userAction : (roleAction is bool ? roleAction : defaultAllowed));
+    }
 
     // Teacher attendance selfies: teachers may access only their linked staff record.
     match /schoolSettings/staffAttendance/{staffId}/{date}/{kind}/{fileName} {
@@ -52,10 +61,12 @@ service firebase.storage {
 
     // Shared academic attachments: active teaching staff and school managers share access.
     match /academicAttachments/{attachmentId}/{fileName} {
-      allow read: if activeUser() && userRole() in ['director','principal','vice_principal','teacher'];
-      allow create, update: if activeUser() && userRole() in ['director','principal','vice_principal','teacher'] &&
+      allow read: if activeUser() && academicPermission('view');
+      allow create: if activeUser() && academicPermission('add') &&
         request.resource != null && request.resource.size <= 15 * 1024 * 1024;
-      allow delete: if activeUser() && userRole() in ['director','principal','vice_principal','teacher'];
+      allow update: if activeUser() && academicPermission('edit') &&
+        request.resource != null && request.resource.size <= 15 * 1024 * 1024;
+      allow delete: if activeUser() && academicPermission('delete');
     }
 
     // School identity artwork is readable to active accounts; attendance photos are excluded.
