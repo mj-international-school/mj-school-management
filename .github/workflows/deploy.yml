@@ -1,5 +1,5 @@
 name: Deploy school management app to GitHub Pages
-# Keep each deployment on a fresh push run; do not retry a run with stale Pages artifacts.
+# The public school website is hosted separately. This repository publishes the management app only.
 
 on:
   push:
@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -24,32 +25,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check JavaScript syntax
+      - name: Check fresh app JavaScript syntax
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("index.html").read_text(encoding="utf-8")
-          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
-          if not match:
-              raise SystemExit("Module script not found in index.html")
-          Path("/tmp/school-app-module.mjs").write_text(match.group(1), encoding="utf-8")
-          PY
-          node --check /tmp/school-app-module.mjs
+          node --check --input-type=module < fresh-app/app.js
           node --check firebase-config.js
-          node --check firebase-auth.js
-          node --check firestore-data.js
-          node --check academic-module.js
-      - name: Validate Firestore rules
+      - name: Validate Firestore and Storage rules
         run: |
           npm install --global firebase-tools
-          firebase emulators:exec --only firestore --project demo-mj-school "echo Firestore rules validated"
+          firebase emulators:exec --only firestore,storage --project demo-mj-school "echo Firestore and Storage rules validated"
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload site
+      - name: Upload management app
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
-      - name: Deploy to GitHub Pages
+      - name: Deploy management app
         id: deployment
         uses: actions/deploy-pages@v4
