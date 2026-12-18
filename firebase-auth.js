@@ -13,7 +13,7 @@ function formatDateDisplay(value){
 }
 function formatTimeDisplay(value){
  if(value===undefined||value===null||value==="")return "—";
- if(typeof value==="string"){const m=value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);if(m){let h=Number(m[1]);if(m[4])h=(h%12)+(m[4].toUpperCase()==="PM"?12:0);return String(h).padStart(2,"0")+m[2]+(m[3]||"00")}}
+ if(typeof value==="string"){const s=value.trim();if(/^\d{6}$/.test(s))return s;if(/^\d{4}$/.test(s))return s+"00";const m=s.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);if(m){let h=Number(m[1]);if(m[4])h=(h%12)+(m[4].toUpperCase()==="PM"?12:0);return String(h).padStart(2,"0")+m[2]+(m[3]||"00")}}
  const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
  if(!d||Number.isNaN(d.getTime()))return String(value);
  return String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+String(d.getSeconds()).padStart(2,"0");
