@@ -56,14 +56,14 @@ service cloud.firestore {
       let userPath = /databases/$(database)/documents/users/$(uid);
       let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
       let assigned = userData.get('assignedClasses', []);
-      let key = permissionModuleName(name);
+      let key = name in ['homework','teachingDiary','remedialPlans','assignments','academicResources','academicAttachments','academicTests','questionBank','assignmentSubmissions'] ? 'aiAcademics' :
+        (name in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' : name);
       let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
       let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get('view', null);
       let roleAction = settings.get('roles', {}).get('teacher', {}).get(key, {}).get('view', null);
-      let defaultAllowed = key in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'];
       return userData.get('active', false) == true && userData.get('role', '') == 'teacher' &&
-        (userAction is bool ? userAction : (roleAction is bool ? roleAction : defaultAllowed)) &&
+        userAction != false && roleAction != false &&
         (name == 'academicAttachments' ||
          (academicCollection(name) &&
           ((resource.data.className is string && resource.data.className in assigned) ||
