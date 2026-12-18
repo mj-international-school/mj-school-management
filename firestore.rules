@@ -167,7 +167,7 @@ service cloud.firestore {
     }
     function teacherCanWriteRecord(name, actionName) {
       return teacher() && (
-        (name == 'students' && permissionGranted('students', actionName) &&
+        (name == 'students' && (permissionGranted('students', actionName) || (actionName == 'add' && permissionValue('students', 'add') == null)) &&
           request.resource.data.className is string &&
           classInList(request.resource.data.className, profile().assignedClasses)) ||
         (academicCollection(name) &&
