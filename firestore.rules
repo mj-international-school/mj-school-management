@@ -150,8 +150,7 @@ service cloud.firestore {
     }
     function teacherCanReadRecord(name) {
       return teacher() && academicCollection(name) &&
-        resource.data.className is string &&
-        resource.data.className in profile().assignedClasses &&
+        ((resource.data.className is string && resource.data.className in profile().assignedClasses) || (resource.data.cls is string && resource.data.cls in profile().assignedClasses)) &&
         (name == 'attendance' || (resource.data.subject is string && resource.data.subject in profile().assignedSubjects));
     }
     function teacherCanWriteRecord(name) {
@@ -253,7 +252,7 @@ service cloud.firestore {
     match /schoolData/{module}/records/{recordId} {
       allow read: if !permissionDenied(module, 'view') && (
         schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && (module == 'schoolSettings' || (module == 'students' && resource.data.className is string && resource.data.className in profile().assignedClasses) || teacherCanReadRecord(module) || (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) || module == 'schoolHolidays')) ||
+        (schoolTeacher() && (module == 'schoolSettings' || (module == 'students' && ((resource.data.className is string && resource.data.className in profile().assignedClasses) || (resource.data.cls is string && resource.data.cls in profile().assignedClasses))) || (teacherCanReadRecord(module)) || (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) || module == 'schoolHolidays')) ||
         (schoolRole('student') && module == 'schoolSettings') ||
         (schoolRole('student') && module in ['examMarks','examReportDetails'] && resource.data.admissionNo == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admissionNo && (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
         studentCanReadClassRecord(module) ||
