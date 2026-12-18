@@ -46,6 +46,9 @@ Each document in `students`, `fees`, `attendance`, `homework`, and `assessments`
 ## Apply rules
 Firebase Console → Firestore Database → Rules. Replace the rules with the complete contents of `firestore.rules`, then Publish.
 
+## Shared school input options (18 December 2026)
+The application stores Director-managed dropdown options and custom form-field definitions at `schoolData/schoolSettings/records/inputOptions`. Teacher and student roles have read-only access to `schoolSettings` so the same classes, sections, academic sessions and other shared input options can load consistently in their portals. Only the Director can create, edit or delete these settings. Publish the latest `firestore.rules` from this repository in Firebase Console before relying on the shared input lists in teacher/student portals. GitHub Pages deployment does not publish Firestore rules.
+
 ## Examination module access (17 December 2026)
 The examination module stores plans, question-paper records, assessment schemes, marks and report-card details under `schoolData/{module}/records/{recordId}`.
 
