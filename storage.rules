@@ -48,7 +48,8 @@ service firebase.storage {
       let roleAction = settings.get('roles', {}).get(userRole(), {}).get('aiAcademics', {}).get(actionName, null);
       let defaultAllowed = userRole() in ['principal','vice_principal','teacher'] &&
         (actionName in ['view','add','edit'] || actionName == 'delete');
-      return schoolDirector() || (userAction is bool ? userAction : (roleAction is bool ? roleAction : defaultAllowed));
+      return userRole() in ['director','principal','vice_principal','teacher'] &&
+        (schoolDirector() || (userAction is bool ? userAction : (roleAction is bool ? roleAction : defaultAllowed)));
     }
 
     // Teacher attendance selfies: teachers may access only their linked staff record.
