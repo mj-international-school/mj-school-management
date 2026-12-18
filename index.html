@@ -1155,19 +1155,29 @@ function formatDateDisplay(value){
 function formatTimeDisplay(value){
  if(value===undefined||value===null||value==="")return "—";
  if(typeof value==="string"){
-  const m=value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if(m)return m[1].padStart(2,"0")+m[2]+(m[3]||"00");
+  const m=value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+  if(m){let h=Number(m[1]);if(m[4])h=(h%12)+(m[4].toUpperCase()==="PM"?12:0);return String(h).padStart(2,"0")+m[2]+(m[3]||"00")}
  }
  const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
  if(!d||Number.isNaN(d.getTime()))return String(value);
  return String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+String(d.getSeconds()).padStart(2,"0");
 }
 function formatDateTimeDisplay(value){
- const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
+ const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"||typeof value==="string"?new Date(value):null));
  if(!d||Number.isNaN(d.getTime()))return formatDateDisplay(value);
  return formatDateDisplay(d)+" "+formatTimeDisplay(d);
 }
-function formatRecordCell(value){if(value===null||value===undefined||value==="")return "—";if(typeof value==="object"&&!Array.isArray(value)){if(Number.isFinite(Number(value.seconds)))return formatDateTimeDisplay(new Date(Number(value.seconds)*1000));if(value instanceof Date||value.toDate)return formatDateTimeDisplay(value);return JSON.stringify(value)}if(Array.isArray(value))return value.map(v=>typeof v==="object"?formatRecordCell(v):formatRecordCell(v)).join(", ");if(typeof value==="string"){if(/^\\d{4}-\\d{2}-\\d{2}(?:$|T)/.test(value))return formatDateDisplay(value);if(/^\\d{1,2}:\\d{2}(?::\\d{2})?$/.test(value))return formatTimeDisplay(value)}return String(value)}
+function formatRecordCell(value){
+ if(value===null||value===undefined||value==="")return "—";
+ if(typeof value==="object"&&!Array.isArray(value)){if(Number.isFinite(Number(value.seconds)))return formatDateTimeDisplay(new Date(Number(value.seconds)*1000));if(value instanceof Date||value.toDate)return formatDateTimeDisplay(value);return JSON.stringify(value)}
+ if(Array.isArray(value))return value.map(v=>formatRecordCell(v)).join(", ");
+ if(typeof value==="string"){
+  if(/^\d{4}-\d{2}-\d{2}T/.test(value))return formatDateTimeDisplay(value);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(value))return formatDateDisplay(value);
+  if(/^\d{1,2}:\d{2}(?::\d{2})?\s*(AM|PM)?$/i.test(value))return formatTimeDisplay(value);
+ }
+ return String(value);
+}
 function renderStudentSummary(){const box=$("#studentModuleStats");if(!box)return;const active=loaded.filter(r=>!["inactive","transferred","left"].includes(String(r.status||"Active").toLowerCase()));const now=new Date(),month=String(now.getMonth()+1).padStart(2,"0"),year=String(now.getFullYear());const recent=loaded.filter(r=>String(r.admissionDate||"").startsWith(year+"-"+month));const classes=[...new Set(loaded.map(r=>String(r.className||r.class||"").trim()).filter(Boolean))].length;const cards=[["Total students",loaded.length],["Active students",active.length],["New this month",recent.length],["Inactive / transferred",loaded.length-active.length],["Classes represented",classes]];box.innerHTML=cards.map(([label,value])=>'<div class="stat"><span>'+esc(label)+'</span><strong>'+value+'</strong></div>').join("")}
 function tableMarkup(rows){if(!rows.length)return '<p class="empty">No records yet.</p>';const keys=[...new Set(rows.flatMap(r=>Object.keys(r).filter(k=>!k.startsWith("_")&&k!=="id")))];return '<div class="tablewrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k.replace(/([A-Z])/g," $1").replace(/^./,c=>c.toUpperCase()))+'</th>').join("")+'<th class="no-print">Action</th></tr></thead><tbody>'+rows.map(r=>'<tr>'+keys.map(k=>'<td>'+esc(formatRecordCell(r[k]))+'</td>').join("")+'<td class="no-print">'+(activeModule==="students"?'<button class="light" data-view-student="'+esc(r.id)+'">View profile</button> <button class="light" data-docs-student="'+esc(r.id)+'">Documents</button> <button class="light" data-print-student="'+esc(r.id)+'">Print</button> '+(role==="director"||role==="principal"||role==="vice_principal"?'<button class="light" data-edit-student="'+esc(r.id)+'">Edit</button> <button class="light" data-history-student="'+esc(r.id)+'">View history</button> ':'')+(r.status==="Inactive"||r.status==="Transferred"?'<button class="primary" data-tc-student="'+esc(r.id)+'">Create transfer certificate</button> ':''):'')+(activeModule==="students"?(role==="director"?'<button class="danger" data-del="'+esc(r.id)+'">Delete</button>':""):(role==="director"||role==="principal"?'<button class="danger" data-del="'+esc(r.id)+'">Delete</button>':""))+'</td></tr>').join("")+'</tbody></table></div>'}
 const classOrder=["Play House","Nursery","LKG","UKG","1","2","3","4","5","6","7","8","9","10"];
