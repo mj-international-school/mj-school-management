@@ -268,7 +268,7 @@ service cloud.firestore {
     }
     function teacherOwnsStaff(staffId) {
       return schoolTeacher() && staffId is string && exists(staffRecordPath(staffId)) &&
-        (get(staffRecordPath(staffId)).data.get('userId','') == request.auth.uid ||
+        (staffId == request.auth.uid || get(staffRecordPath(staffId)).data.get('userId','') == request.auth.uid ||
          get(staffRecordPath(staffId)).data.get('uid','') == request.auth.uid ||
          get(staffRecordPath(staffId)).data.get('authUid','') == request.auth.uid ||
          (request.auth.token.email is string &&
