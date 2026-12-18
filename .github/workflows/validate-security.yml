@@ -30,6 +30,8 @@ jobs:
           node --check firebase-auth.js
           node --check firestore-data.js
           node --check academic-module.js
+      - name: Confirm rule files are present
+        run: test -s firestore.rules && test -s storage.rules && test -s firebase.json
       - name: Validate Firestore and Storage rules with emulators
         run: |
           npm install --global firebase-tools
