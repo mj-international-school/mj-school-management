@@ -1561,8 +1561,8 @@ async function deleteRecord(id){
   }
   if(activeModule==="staff"){
    if(role!=="director"){alert("Only the Director can remove a staff master record. Mark the employee Inactive or Resigned instead.");return;}
-   const [payments,advances,payroll,work]=await Promise.all([getRows("staffPayments"),getRows("staffAdvances"),getRows("payrollRecords"),getRows("staffWork")]);
-   const hasHistory=payments.some(x=>x.staffId===id)||advances.some(x=>x.staffId===id)||payroll.some(p=>(p.rows||[]).some(x=>x.id===id))||work.some(x=>x.staffId===id||x.employeeId===id);
+   const [payments,advances,payroll,work,staffAttendance,teacherAttendance,adminAttendance,otherAttendance]=await Promise.all([getRows("staffPayments"),getRows("staffAdvances"),getRows("payrollRecords"),getRows("staffWork"),getRows("staffAttendance"),getRows("teacherAttendance"),getRows("adminAttendance"),getRows("otherStaffAttendance")]);
+   const attendanceHistory=[...staffAttendance,...teacherAttendance,...adminAttendance,...otherAttendance],hasHistory=payments.some(x=>x.staffId===id)||advances.some(x=>x.staffId===id)||payroll.some(p=>(p.rows||[]).some(x=>x.id===id))||work.some(x=>x.staffId===id||x.employeeId===id)||attendanceHistory.some(x=>x.staffId===id||x.teacherId===id||x.employeeUid===id||String(x.staffName||x.teacherName||"").trim().toLowerCase()===String(row.staffName||row.name||"").trim().toLowerCase());
    if(hasHistory){alert("This staff member has payroll, advance or work history. Mark the employee Inactive or Resigned instead of deleting the master record.");return;}
   }
   if(activeModule==="inventory"){
