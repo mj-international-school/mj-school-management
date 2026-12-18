@@ -29,14 +29,17 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal" });
   });
 
+  console.log("TEST student own fee access");
   const student = env.authenticatedContext("student-a").firestore();
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-a")));
   await assertFails(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-b")));
 
+  console.log("TEST teacher assigned class scope");
   const teacher = env.authenticatedContext("teacher-a").firestore();
   await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class5-a")));
   await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class6-a")));
 
+  console.log("TEST principal staff attendance scope");
   const principal = env.authenticatedContext("principal-a").firestore();
   await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026"), {
     staffId: "teacher-1", staffName: "Teacher One", staffCategory: "Teacher", date: "18122026", recordType: "staffAttendance"
@@ -45,6 +48,7 @@ try {
     staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "18122026", recordType: "staffAttendance"
   }));
 
+  console.log("TEST Director access");
   const director = env.authenticatedContext("director-a").firestore();
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
   console.log("Firestore authorization tests passed: student isolation, teacher class scope, staff attendance manager limits, Director access.");
