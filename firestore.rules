@@ -230,7 +230,7 @@ service cloud.firestore {
       allow update: if schoolPermission(module, 'edit') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
-         ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId))) ||
+         ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId))) ||
         (schoolTeacher() && (
           (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' &&
             resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
