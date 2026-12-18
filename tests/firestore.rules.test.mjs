@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc } from "firebase/firestore";
+import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
 const projectId = "demo-mj-school";
@@ -19,6 +20,7 @@ try {
     await setDoc(doc(db, "users/student-a"), { role: "student", active: true, admissionNo: "A-001", className: "Class 5" });
     await setDoc(doc(db, "users/student-b"), { role: "student", active: true, admissionNo: "B-002", className: "Class 5" });
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
+    await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
     await setDoc(doc(db, "users/principal-a"), { role: "principal", active: true });
     await setDoc(doc(db, "users/director-a"), { role: "director", active: true });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
@@ -26,6 +28,7 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class6-a"), { className: "Class 6", admissionNo: "C-003", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-1"), { staffId: "teacher-1", staffCategory: "Teacher", userId: "teacher-a" });
+    await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-2"), { staffId: "teacher-2", staffCategory: "Teacher", userId: "teacher-b" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal" });
     await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
   });
@@ -53,9 +56,15 @@ try {
   }));
 
   console.log("TEST Director access");
+  console.log("TEST teacher attendance photo ownership");
+  const teacherStorage = env.authenticatedContext("teacher-a").storage();
+  const image = new Blob(["attendance-photo"], { type: "image/jpeg" });
+  await assertSucceeds(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-1/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
+  await assertFails(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-2/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
+
   const director = env.authenticatedContext("director-a").firestore();
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
-  console.log("Firestore authorization tests passed: student isolation, teacher class scope, staff attendance manager limits, Director access.");
+  console.log("Firestore and Storage authorization tests passed: student isolation, teacher class scope, staff attendance manager limits, teacher photo ownership and Director access.");
 } finally {
   await env.cleanup();
 }
