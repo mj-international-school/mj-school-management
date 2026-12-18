@@ -283,7 +283,7 @@ service cloud.firestore {
     }
     match /schoolData/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
-      allow get, list: if schoolPermission(module, 'view') && (
+      allow get, list: if (schoolPermission(module, 'view') || (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord()) || ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') || (schoolTeacher() && module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) || (resource.data.personId == '' && resource.data.category in ['Teachers','All'])))) && (
         schoolDirector() ||
         ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
         (schoolTeacher() && (
