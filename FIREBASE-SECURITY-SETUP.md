@@ -62,3 +62,20 @@ Other limitations:
 - Student/parent photographs and identity-document uploads need Firebase Storage rules and integration; do not treat these as covered by the examination rules.
 - The browser cache is retained for application compatibility. This does not prove every data type or upload has been migrated.
 - Test with non-production/sample records first. Confirm saves, edits, published-result isolation and report-card printing before entering live student data.
+
+## Staff attendance, payroll and permission-control hardening (18 December 2026)
+
+The updated `firestore.rules` source restricts these collections to the Director:
+- `rolePermissions`
+- `payrollRecords`
+- `staffPayments`
+- `staffPolicyRules`
+- `staffPolicyAudit`
+
+Principal and Vice Principal access to other school modules is retained. Publish the complete updated `firestore.rules` in Firebase Console before relying on these restrictions. GitHub Pages deployment does not publish Firestore rules.
+
+The staff workbench now saves attendance, teaching-day/session entries, advances, salary payments and policy rules to the nested `schoolData/{collection}/records/{recordId}` collections. Monthly payroll is stored as a Director-approved snapshot; salary disbursement requires an approved snapshot.
+
+### Staff attendance photo storage
+
+The staff attendance camera controls upload images to Firebase Storage under `schoolSettings/staffAttendance/{staffId}/{date}/...`. Firestore rules do not secure Firebase Storage. Add and publish Storage rules that restrict uploads and photo reads to authorized school accounts before using real staff photos. A successful GitHub Pages build does not verify Storage permissions or photo upload.
