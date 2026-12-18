@@ -253,7 +253,7 @@ service cloud.firestore {
     match /schoolData/{module}/records/{recordId} {
       allow read: if !permissionDenied(module, 'view') && (
         schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && (module == 'schoolSettings' || module == 'students' || teacherCanReadRecord(module) || module == 'staffAttendance' || module == 'leaveRequests' || module == 'schoolHolidays')) ||
+        (schoolTeacher() && (module == 'schoolSettings' || (module == 'students' && resource.data.className is string && resource.data.className in profile().assignedClasses) || teacherCanReadRecord(module) || (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) || module == 'schoolHolidays')) ||
         (schoolRole('student') && module == 'schoolSettings') ||
         (schoolRole('student') && module in ['examMarks','examReportDetails'] && resource.data.admissionNo == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admissionNo && (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
         studentCanReadClassRecord(module) ||
@@ -262,11 +262,11 @@ service cloud.firestore {
       );
       allow create: if !permissionDenied(module, 'add') && (
         schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && (module == 'leaveRequests' || module == 'staffAttendance' || teacherCanWriteRecord(module)))
+        (schoolTeacher() && (module == 'leaveRequests' || teacherCanWriteRecord(module)))
       );
       allow update: if !permissionDenied(module, 'edit') && (
         schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && (module == 'staffAttendance' || teacherCanWriteRecord(module)))
+        (schoolTeacher() && teacherCanWriteRecord(module))
       );
       allow delete: if !permissionDenied(module, 'delete') && (
         schoolDirector() || (schoolPrincipal() && module != 'students' && !directorOnlyCollection(module)) ||
