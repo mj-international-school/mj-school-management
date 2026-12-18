@@ -298,7 +298,7 @@ service cloud.firestore {
             (resource.data.cls is string && classInList(resource.data.cls, profile().get('assignedClasses', []))))) ||
           teacherCanReadRecord(module) ||
           (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) ||
-          (module == 'staff' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
+          (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
           (module == 'staff' && teacherOwnStaffRecord()) ||
           (module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
             (resource.data.personId == '' && resource.data.category in ['Teachers','All'])))
@@ -317,7 +317,7 @@ service cloud.firestore {
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && managerCanMarkStaff(request.resource.data.staffId))) ||
         (schoolTeacher() && (
           (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
-          (module == 'staff' && request.resource.data.recordType == 'staffAttendance' &&
+          (module == 'staffAttendance' && request.resource.data.recordType == 'staffAttendance' &&
             request.resource.data.staffUid == request.auth.uid && teacherOwnsStaff(request.resource.data.staffId) &&
             request.resource.data.markedBy == request.auth.uid &&
             request.resource.data.date is string &&
@@ -331,7 +331,7 @@ service cloud.firestore {
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId))) ||
         (schoolTeacher() && (
-          (module == 'staff' && resource.data.recordType == 'staffAttendance' &&
+          (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' &&
             resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
             request.resource.data.staffId == resource.data.staffId && teacherOwnsStaff(resource.data.staffId)) ||
           teacherCanWriteRecord(module, 'edit')
