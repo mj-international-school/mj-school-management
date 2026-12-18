@@ -139,9 +139,10 @@ service cloud.firestore {
       let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
       let key = permissionModuleName(moduleName);
-      let userAction = settings.get('users', {}).get(request.auth.uid, {}).get(key, {}).get(actionName, null);
+      let uid = signedIn() ? request.auth.uid : '';
+      let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get(actionName, null);
       let roleAction = settings.get('roles', {}).get(role(), {}).get(key, {}).get(actionName, null);
-      return schoolDirector() ? true : (userAction is bool ? userAction : (roleAction is bool ? roleAction : null));
+      return userAction is bool ? userAction : (roleAction is bool ? roleAction : null);
     }
     function permissionDenied(moduleName, actionName) {
       let value = permissionValue(moduleName, actionName);
@@ -177,11 +178,10 @@ service cloud.firestore {
       // Fee structures, recurring discounts and transport rates may be created by the Principal,
       // but existing entries and deletions remain Director-only as required by the billing workflow.
       let feeModule = moduleName in ['feeStructures','feeDiscounts','studentTransportFees'];
-      let feeOverride = permissionValue(moduleName, actionName);
       let override = permissionValue(moduleName, actionName);
       return schoolDirector() ||
         (feeModule && schoolPrincipal() && actionName in ['view','add'] &&
-          (feeOverride is bool ? feeOverride : true)) ||
+          (override is bool ? override : true)) ||
         (!feeModule && (override is bool ? override : defaultModulePermission(moduleName, actionName)));
     }
     function staffRecordPath(staffId) {
