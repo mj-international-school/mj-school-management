@@ -766,8 +766,8 @@ async function prepareBulkMonthlyBills(){
    const paid=money(payments.filter(p=>String(p.paymentDate||"")<=cutoff).reduce((n,p)=>n+studentBills.reduce((m,b)=>m+getStudentPaymentShare(p,b,st.id),0),0));
    const credits=money(adjustments.filter(a=>a.studentId===st.id&&String(a.adjustmentDate||"")<=cutoff&&(a.adjustmentType==="concession"||(a.adjustmentType==="settlement"&&a.treatment==="writeoff")).reduce((n,a)=>n+money(a.amount),0));
    const previousDue=Math.max(0,money(billed-paid-credits));
-   const alreadyBilledThisMonth=studentBills.some(b=>String(b.billDate||"").slice(0,7)===monthKey&&(b.lines||[]).some(l=>(!l.studentId||l.studentId===st.id)&&l.frequency==="Monthly"&&(l.itemName==="Monthly Tuition Fee"||l.itemName==="Monthly Transport Fee")));
-   const current=alreadyBilledThisMonth?[]:await getMonthlyChargesForStudent(st,date);
+   const configuredCurrent=await getMonthlyChargesForStudent(st,date);
+   const current=configuredCurrent.filter(charge=>!studentBills.some(b=>String(b.billDate||"").slice(0,7)===monthKey&&(b.lines||[]).some(l=>(!l.studentId||l.studentId===st.id)&&l.frequency==="Monthly"&&l.itemName===charge.itemName)));
    const currentTotal=money(current.reduce((n,x)=>n+money(x.amount),0));
    const total=money(previousDue+currentTotal);
    const currentRows=current.map(x=>'<tr><td>'+feeEsc(x.itemName)+(x.discountDescription?' · '+feeEsc(x.discountDescription):'')+'</td><td>Current month</td><td>₹'+money(x.amount).toFixed(2)+'</td></tr>').join("");
