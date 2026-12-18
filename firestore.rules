@@ -240,7 +240,8 @@ service cloud.firestore {
     function freshSchoolAdmin() { return schoolDirector() || schoolPrincipal(); }
     match /schoolData/{module}/records/{recordId} {
       allow read: if schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && module in ['students','attendance','assignments','exams','examPlans','examPapers','examMarks','examSchemes','examReportDetails','holidays','staff','staffAttendance','leaveRequests']) ||
+        (schoolTeacher() && (module in ['students','attendance','assignments','exams','examPlans','examPapers','examMarks','examSchemes','examReportDetails','holidays','staff','staffAttendance','leaveRequests'] || module == 'schoolSettings')) ||
+        (schoolRole('student') && module == 'schoolSettings') ||
         (schoolRole('student') && module in ['examMarks','examReportDetails'] && resource.data.admissionNo == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admissionNo && (module != 'examMarks' || resource.data.resultStatus == 'Published'));
       allow create: if schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
         (schoolTeacher() && module in ['attendance','assignments','leaveRequests','staffAttendance','examPlans','examPapers','examMarks','examSchemes','examReportDetails']);
