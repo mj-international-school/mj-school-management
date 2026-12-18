@@ -178,7 +178,8 @@ service cloud.firestore {
     }
     function studentOwnsRecord() {
       return student() && profile().admissionNo is string &&
-        resource.data.admissionNo == profile().admissionNo;
+        ((resource.data.admissionNo is string && resource.data.admissionNo == profile().admissionNo) ||
+         (resource.data.adm is string && resource.data.adm == profile().admissionNo));
     }
     function studentCanReadHomework() {
       return student() && profile().className is string &&
@@ -190,7 +191,8 @@ service cloud.firestore {
     }
     function studentOwnsNewRecord() {
       return student() && profile().admissionNo is string &&
-        request.resource.data.admissionNo == profile().admissionNo;
+        ((request.resource.data.admissionNo is string && request.resource.data.admissionNo == profile().admissionNo) ||
+         (request.resource.data.adm is string && request.resource.data.adm == profile().admissionNo));
     }
     match /schoolData/{collectionName}/records/{recordId} {
       allow get, list: if !permissionDenied(collectionName, 'view') && ((collectionName == 'rolePermissions' && recordId == 'settings' && hasProfile()) || director() || (collectionName == 'leaveRequests' && (principal() || vicePrincipal() || teacher()) && resource.data.submittedBy == request.auth.uid) || (collectionName == 'studentClosures' && hasProfile()) || (principal() && collectionName in ['otherStaff','otherStaffAttendance','teachers','teacherAttendanceRequests','adminAttendance']) || (vicePrincipal() && collectionName in ['teachers','otherStaff','otherStaffAttendance','teacherAttendance','teacherAttendanceRequests','adminAttendance']) || (principal() && collectionName != 'schoolHolidays' && collectionName != 'leaveRequests' && !directorOnlyCollection(collectionName)) ||
