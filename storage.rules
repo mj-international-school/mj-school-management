@@ -50,6 +50,14 @@ service firebase.storage {
       allow delete: if schoolDirector();
     }
 
+    // Shared academic attachments: active teaching staff and school managers share access.
+    match /academicAttachments/{attachmentId}/{fileName} {
+      allow read: if activeUser() && userRole() in ['director','principal','vice_principal','teacher'];
+      allow create, update: if activeUser() && userRole() in ['director','principal','vice_principal','teacher'] &&
+        request.resource != null && request.resource.size <= 15 * 1024 * 1024;
+      allow delete: if activeUser() && userRole() in ['director','principal','vice_principal','teacher'];
+    }
+
     // School identity artwork is readable to active accounts; attendance photos are excluded.
     match /schoolSettings/{filePath=**} {
       allow read: if activeUser() && !filePath.matches('staffAttendance/.*');
