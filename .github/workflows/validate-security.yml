@@ -32,6 +32,33 @@ jobs:
           node --check academic-module.js
       - name: Confirm rule files are present
         run: test -s firestore.rules && test -s storage.rules && test -s firebase.json
+      - name: Check school app requirements remain wired
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          rules = Path("firestore.rules").read_text(encoding="utf-8")
+          required = {
+              "single teacher workspace": 'id:"teacherWorkspace"' in html and 'data-teacher-module' in html,
+              "DDMMYYYY date formatter": "formatDateDDMMYYYY" in html,
+              "HHMMSS time formatter": "formatTimeHHMMSS" in html,
+              "canonical shared school data path": 'collection(db,"schoolData"' in html or 'collection(db, "schoolData"' in html,
+          }
+          legacy_grants = [
+              "match /students/{admissionNo}",
+              "match /attendance/{recordId}",
+              "match /fees/{recordId}",
+              "match /payments/{recordId}",
+              "match /teacherAttendance/{recordId}",
+          ]
+          for name, ok in required.items():
+              if not ok:
+                  raise SystemExit("Missing required app feature: " + name)
+          for rule in legacy_grants:
+              if rule in rules:
+                  raise SystemExit("Overlapping legacy Firestore grant remains: " + rule)
+          print("Teacher workspace, date/time formatters, canonical data path and Firestore rule boundaries verified.")
+          PY
       - name: Validate Firestore and Storage rules with emulators
         run: |
           npm install --global firebase-tools
