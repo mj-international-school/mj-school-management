@@ -40,6 +40,10 @@ jobs:
           node --check firebase-auth.js
           node --check firestore-data.js
           node --check academic-module.js
+      - name: Validate Firestore rules
+        run: |
+          npm install --global firebase-tools
+          firebase emulators:exec --only firestore --project demo-mj-school "echo Firestore rules validated"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
