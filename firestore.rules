@@ -14,7 +14,7 @@ service cloud.firestore {
     function hasProfile() { return role() != ''; }
     // The existing Director Firebase Auth account is trusted for initial bootstrap.
     function directorOnlyCollection(name) {
-      return name in ['rolePermissions','payrollRecords','staffPayments','staffAdvances','staffPolicyRules','staffPolicyAudit'];
+      return name in ['rolePermissions','payrollRecords','staffPayments','staffAdvances','staffPolicyRules','staffPolicyAudit','staffCompensation'];
     }
     function director() {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' ||
@@ -65,7 +65,7 @@ service cloud.firestore {
       return userData.get('active', false) == true && userData.get('role', '') == 'teacher' &&
         userAction != false && roleAction != false &&
         (name == 'academicAttachments' ||
-         (name in ['students','attendance','homework','teachingDiary','remedialPlans','examPlans','examMarks','examSchemes'] &&
+         (name in ['students','attendance','homework','teachingDiary','remedialPlans','examPlans','examMarks','examSchemes','academicSyllabus','academicResources','questionBank','academicTests'] &&
           ((resource.data.className is string && resource.data.className in assigned) ||
            (resource.data.cls is string && resource.data.cls in assigned))));
     }
@@ -133,7 +133,7 @@ service cloud.firestore {
         collectionName in ['expenses','vendors','vendorTransactions','accountSettings'] ? 'accounts' :
         collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance','teacherAttendanceRequests'] ? 'attendance' :
         collectionName in ['staffAttendance'] ? 'attendance' :
-        collectionName in ['staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork','otherStaff'] ? 'staff' :
+        collectionName in ['staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork','otherStaff','staffCompensation'] ? 'staff' :
         collectionName in ['personSchedules','scheduleTemplates','specialDutyAssignments','schoolCalendarOverrides','staffWork'] ? 'schedules' :
         collectionName in ['schoolHolidays','studentClosures','holidays'] ? 'holidays' :
         collectionName == 'studentDrafts' ? 'students' :
@@ -223,6 +223,7 @@ service cloud.firestore {
         teacherCanReadRecord(module) ||
         ((schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) ||
           (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
+          ((schoolPrincipal() || schoolVicePrincipal()) && module in ['staff','otherStaff']) ||
           ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
           (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) ||
           (schoolTeacher() && module == 'personSchedules' &&
@@ -237,6 +238,7 @@ service cloud.firestore {
                (resource.data.cls is string && classInList(resource.data.cls, profile().get('assignedClasses', []))))) ||
              teacherCanReadRecord(module) ||
              (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) ||
+             (module == 'teacherAttendanceRequests' && resource.data.submittedBy == request.auth.uid) ||
              (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
              (module == 'staff' && teacherOwnStaffRecord(recordId)) ||
              (module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
@@ -258,6 +260,7 @@ service cloud.firestore {
         (schoolRole('student') && module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) ||
         (schoolTeacher() && (
           (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
+          (module == 'teacherAttendanceRequests' && request.resource.data.submittedBy == request.auth.uid && request.resource.data.status == 'Pending') ||
           (module == 'staffAttendance' && request.resource.data.recordType == 'staffAttendance' &&
             request.resource.data.staffUid == request.auth.uid && teacherOwnsStaff(request.resource.data.staffId) &&
             request.resource.data.markedBy == request.auth.uid && request.resource.data.id == request.resource.data.staffId &&
