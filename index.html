@@ -76,7 +76,7 @@ const DIRECTOR_UID="RBOpftGUzKhH5LZZmZsFYQzCb9s2";
 const appFirebase=initializeApp(firebaseConfig),auth=getAuth(appFirebase),db=getFirestore(appFirebase),storage=getStorage(appFirebase);
 const $=s=>document.querySelector(s);
 const ACADEMIC_SESSIONS=["2025-26","2026-27"];
-function academicSessionOptions(selected="2026-27",includeBlank=false){return (includeBlank?'<option value="">Select session</option>':"")+ACADEMIC_SESSIONS.map(v=>'<option value="'+v+'"'+(v===selected? " selected":"")+">'+v+"</option>").join("")}
+function academicSessionOptions(selected="2026-27",includeBlank=false){return (includeBlank?'<option value="">Select session</option>':"")+ACADEMIC_SESSIONS.map(v=>'<option value="'+v+'"'+(v===selected? " selected":"")+'>'+v+"</option>").join("")}
 function labelMobileReportTables(root=document){
  const tables=root.querySelectorAll?root.querySelectorAll(".tablewrap table,.table-wrap table"):[];
  tables.forEach(table=>{
