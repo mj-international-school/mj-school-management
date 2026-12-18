@@ -378,7 +378,7 @@ if(billFile){const path="purchaseBills/"+id+"/"+Date.now()+"-"+billFile.name,upl
 const first=lines[0],purchaseRef=doc(col("expenses"),id),dueRef=doc(col("vendorTransactions"),id+"-DUE"),payRef=doc(col("vendorTransactions"),id+"-PAY");
 const invPlans=lines.map((line,i)=>{const cleanSize=String(line.size||"").trim()||"Not applicable",cleanClass=String(line.className||"").trim(),itemId="INV-"+String(line.itemType||"Other").replace(/[^a-z0-9]/gi,"")+"-"+String(line.itemName).replace(/[^a-z0-9]/gi,"")+"-"+cleanClass.replace(/[^a-z0-9]/gi,"")+"-"+cleanSize.replace(/[^a-z0-9]/gi,"");return {...line,itemId,cleanSize,moveRef:doc(col("stockMovements"),"STM-"+encodeURIComponent(id+"-LINE-"+String(i+1)).replace(/%/g,"_").slice(0,180))}});
 await runTransaction(db,async tx=>{
- const invoiceQuery=invoiceNo?query(col("expenses"),where("vendorId","==",vendor.id),where("entryType","==","purchase")):null;
+ const invoiceQuery=invoiceNo?query(col("expenses"),where("vendorId","==",vendor.id)):null;
  const reads=[tx.get(purchaseRef),...invPlans.map(x=>tx.get(doc(col("inventory"),x.itemId))),...invPlans.map(x=>tx.get(x.moveRef)),tx.get(dueRef),tx.get(payRef)];
  if(invoiceQuery)reads.push(tx.get(invoiceQuery));
  const snaps=await Promise.all(reads);let cursor=0;
@@ -387,7 +387,7 @@ await runTransaction(db,async tx=>{
  const movementSnaps=snaps.slice(cursor,cursor+invPlans.length);cursor+=invPlans.length;
  const dueSnap=snaps[cursor++],paySnap=snaps[cursor++];
  if(dueSnap.exists()||paySnap.exists()||movementSnaps.some(x=>x.exists()))throw new Error("A related purchase or stock movement already exists. No duplicate was saved.");
- if(invoiceQuery){const prior=snaps[cursor].docs.find(d=>String(d.data().invoiceNo||"").trim().toLowerCase()===invoiceNo.trim().toLowerCase());if(prior)throw new Error("This supplier invoice number is already recorded for this vendor.");}
+ if(invoiceQuery){const prior=snaps[cursor].docs.find(d=>d.data().entryType==="purchase"&&String(d.data().invoiceNo||"").trim().toLowerCase()===invoiceNo.trim().toLowerCase());if(prior)throw new Error("This supplier invoice number is already recorded for this vendor.");}
  const stockMap=new Map();
  invPlans.forEach((line,i)=>{const old=invSnaps[i].exists()?invSnaps[i].data():{},oldQty=Number(old.stock||0),oldRate=Number(old.purchasePrice||0),qty=Number(line.quantity),rate=money(line.unitCost||0),newQty=oldQty+qty,avg=newQty>0?((oldQty*oldRate)+(qty*rate))/newQty:rate;const prev=stockMap.get(line.itemId);if(prev){prev.qty+=qty;prev.value+=qty*rate;}else stockMap.set(line.itemId,{old,qty,value:qty*rate,item:line,avg});});
  for(const [itemId,x] of stockMap){const totalQty=x.qty,oldQty=Number(x.old.stock||0),oldRate=Number(x.old.purchasePrice||0),newQty=oldQty+totalQty,avg=newQty>0?((oldQty*oldRate)+x.value)/newQty:0;tx.set(doc(col("inventory"),itemId),{itemType:x.item.itemType,itemName:x.item.itemName,className:x.item.className||"",size:x.item.cleanSize,purchasePrice:money(avg),sellingPrice:Number(x.old.sellingPrice||0),stock:money(newQty),reorderLevel:Number(x.old.reorderLevel||0),updatedAt:serverTimestamp(),createdBy:x.old.createdBy||currentUser.uid},{merge:true});}
