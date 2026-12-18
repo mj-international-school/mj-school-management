@@ -3,7 +3,7 @@
 ## Files added
 - `firebase-config.js`: Firebase web app identifiers; add the Web API key.
 - `firebase-auth.js`: Firebase Email/Password sign-in, Director role check, first-login local-record migration, and cloud bootstrap.
-- `firestore-data.js`: Director-only Firestore data access for the nested `schoolData/{collection}/records/{recordId}` path.
+- `firestore-data.js`: Director-only Firestore data access for the nested `schoolDataFresh2027/{collection}/records/{recordId}` path.
 - `index.html`: the existing school modules now use a local cache backed by Firestore saves.
 - `firestore.rules`: canonical server-side role, permission, student, academic, staff and attendance rules.
 - `storage.rules`: server-side image upload/read restrictions for school identity artwork and staff attendance selfies.
@@ -48,10 +48,10 @@ Each document in `students`, `fees`, `attendance`, `homework`, and `assessments`
 Firebase Console → Firestore Database → Rules. Replace the rules with the complete contents of `firestore.rules`, then Publish.
 
 ## Shared school input options (18 December 2026)
-The application stores Director-managed dropdown options and custom form-field definitions at `schoolData/schoolSettings/records/inputOptions`. Teacher and student roles have read-only access to `schoolSettings` so the same classes, sections, academic sessions and other shared input options can load consistently in their portals. Only the Director can create, edit or delete these settings. Publish the latest `firestore.rules` from this repository in Firebase Console before relying on the shared input lists in teacher/student portals. GitHub Pages deployment does not publish Firestore rules.
+The application stores Director-managed dropdown options and custom form-field definitions at `schoolDataFresh2027/schoolSettings/records/inputOptions`. Teacher and student roles have read-only access to `schoolSettings` so the same classes, sections, academic sessions and other shared input options can load consistently in their portals. Only the Director can create, edit or delete these settings. Publish the latest `firestore.rules` from this repository in Firebase Console before relying on the shared input lists in teacher/student portals. GitHub Pages deployment does not publish Firestore rules.
 
 ## Examination module access (17 December 2026)
-The examination module stores plans, question-paper records, assessment schemes, marks and report-card details under `schoolData/{module}/records/{recordId}`.
+The examination module stores plans, question-paper records, assessment schemes, marks and report-card details under `schoolDataFresh2027/{module}/records/{recordId}`.
 
 - Director, Principal, Vice Principal and Teachers have the same examination read/write permissions in the rules source.
 - Student accounts are intended to read only their own published `examMarks` and their own `examReportDetails`. The app filters these queries by the signed-in profile's `admissionNo`; Firestore rules independently check the same admission number.
@@ -70,7 +70,7 @@ Other limitations:
 
 ## Canonical Firestore access hardening (18 December 2026)
 
-The root-level legacy access rules for `students`, `attendance`, `fees`, `payments`, `teachers`, payroll-related collections and other operational collections have been removed. Firestore combines overlapping `match` grants with OR logic; a restrictive nested rule cannot cancel a permissive root-level grant. The application uses the canonical `schoolData/{collection}/records/{recordId}` path, so operational client access is now governed by the canonical role and permission checks only.
+The root-level legacy access rules for `students`, `attendance`, `fees`, `payments`, `teachers`, payroll-related collections and other operational collections have been removed. Firestore combines overlapping `match` grants with OR logic; a restrictive nested rule cannot cancel a permissive root-level grant. The application uses the canonical `schoolDataFresh2027/{collection}/records/{recordId}` path, so operational client access is now governed by the canonical role and permission checks only.
 
 **Existing root-level legacy documents have not been deleted, migrated, or modified.** They remain in Firestore but are not accessible through the app's client rules. Do not delete or migrate those records as part of publishing these rules. Publish the complete updated `firestore.rules` in Firebase Console after reviewing it, then test with separate Director, Principal, Vice Principal, Teacher and Student accounts. GitHub Pages deployment does not publish Firestore rules.
 
@@ -85,7 +85,7 @@ The updated `firestore.rules` source restricts these collections to the Director
 
 Principal and Vice Principal access to other school modules is retained. Publish the complete updated `firestore.rules` in Firebase Console before relying on these restrictions. GitHub Pages deployment does not publish Firestore rules.
 
-The staff workbench now saves attendance, teaching-day/session entries, advances, salary payments and policy rules to the nested `schoolData/{collection}/records/{recordId}` collections. Monthly payroll is stored as a Director-approved snapshot; salary disbursement requires an approved snapshot.
+The staff workbench now saves attendance, teaching-day/session entries, advances, salary payments and policy rules to the nested `schoolDataFresh2027/{collection}/records/{recordId}` collections. Monthly payroll is stored as a Director-approved snapshot; salary disbursement requires an approved snapshot.
 
 ### Staff attendance photo storage and access
 
@@ -106,3 +106,8 @@ Publish the complete contents of `storage.rules` in Firebase Console → Storage
 Teacher check-in/check-out records use the stable `staffId-date` document ID. Teachers can create their own check-in and append a check-out to that same record; they cannot change another staff member's record, alter its employee/date identity, or delete it. Manager-created attendance rows also store the teacher's linked UID so the teacher can securely view their own entry.
 
 Principal and Vice Principal can mark other employees' attendance, but cannot mark or modify a Principal or Vice Principal record. Those records are Director-only. Existing attendance documents are not deleted or rewritten by these rule changes.
+
+
+## Fresh school database (2027)
+The application now uses the isolated Firestore namespace `schoolDataFresh2027/{collection}/records/{recordId}`.
+This namespace is intentionally separate from all older school data paths. No legacy records are migrated or copied. The older data remains untouched. Start with new school settings, roles, students, staff, fee structures, balances, inventory and academic records in the fresh namespace. Publish the Firestore and Storage rules in this repository before using the fresh app.
