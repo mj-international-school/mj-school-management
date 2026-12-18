@@ -46,16 +46,16 @@ service cloud.firestore {
         (teacher() && classInList(resource.data.className, profile().assignedClasses)) ||
         ownStudent(admissionNo);
       allow create, update: if director() || schoolAdmin() || vicePrincipal();
-      allow delete: if !permissionDenied(collectionName, 'delete') && (director());
+      allow delete: if director();
     }
 
     match /attendance/{recordId} {
       allow read: if director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && classInList(resource.data.className, profile().assignedClasses)) ||
         ownStudent(resource.data.admissionNo);
-      allow create: if !permissionDenied(collectionName, 'add') && (director() || schoolAdmin() || vicePrincipal() ||
+      allow create: if (director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && classInList(request.resource.data.className, profile().assignedClasses)));
-      allow update: if !permissionDenied(collectionName, 'edit') && (director() || schoolAdmin() || vicePrincipal() ||
+      allow update: if (director() || schoolAdmin() || vicePrincipal() ||
         (teacher() && classInList(resource.data.className, profile().assignedClasses)));
       allow delete: if director() || principal();
     }
@@ -199,54 +199,6 @@ service cloud.firestore {
         ((request.resource.data.admissionNo is string && request.resource.data.admissionNo == profile().admissionNo) ||
          (request.resource.data.adm is string && request.resource.data.adm == profile().admissionNo));
     }
-    match /schoolData/{collectionName}/records/{recordId} {
-      allow get, list: if !permissionDenied(collectionName, 'view') && ((collectionName == 'rolePermissions' && recordId == 'settings' && hasProfile()) || director() || (collectionName == 'leaveRequests' && (principal() || vicePrincipal() || teacher()) && resource.data.submittedBy == request.auth.uid) || (collectionName == 'studentClosures' && hasProfile()) || (principal() && collectionName in ['otherStaff','otherStaffAttendance','teachers','teacherAttendanceRequests','adminAttendance']) || (vicePrincipal() && collectionName in ['teachers','otherStaff','otherStaffAttendance','teacherAttendance','teacherAttendanceRequests','adminAttendance']) || (principal() && collectionName != 'schoolHolidays' && collectionName != 'leaveRequests' && !directorOnlyCollection(collectionName)) ||
-        (vicePrincipal() && (academicCollection(collectionName) || collectionName in ['students','charges','payments'])) ||
-        teacherCanReadRecord(collectionName) || (teacher() && collectionName == 'schoolHolidays') || (teacher() && collectionName == 'adminAttendance' && resource.data.employeeUid == request.auth.uid) ||
-        (studentReadableCollection(collectionName) && studentOwnsRecord()) ||
-        (collectionName == 'homework' && studentCanReadHomework()) ||
-        studentCanReadOwnFinance(collectionName));
-      allow create: if !permissionDenied(collectionName, 'add') && (director() || (collectionName == 'leaveRequests' && (principal() || vicePrincipal() || teacher()) && request.resource.data.keys().hasOnly(['leaveType','fromDate','toDate','days','reason','status','submittedBy','submittedByRole','submittedByName','createdAt','_migrationUpdatedAt']) && request.resource.data.keys().hasAll(['leaveType','fromDate','toDate','days','reason','status','submittedBy','submittedByRole','submittedByName','createdAt']) && request.resource.data.submittedBy == request.auth.uid && request.resource.data.submittedByRole == role() && request.resource.data.leaveType in ['Casual Leave','Sick Leave','Emergency Leave','Other'] && request.resource.data.fromDate is string && request.resource.data.fromDate.size() == 10 && request.resource.data.toDate is string && request.resource.data.toDate.size() == 10 && request.resource.data.toDate >= request.resource.data.fromDate && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 90 && request.resource.data.reason is string && request.resource.data.reason.size() >= 5 && request.resource.data.reason.size() <= 1000 && request.resource.data.status == 'Pending' && request.resource.data.submittedByName is string && request.resource.data.createdAt is string) || ((principal() || vicePrincipal() || teacher()) && collectionName == 'adminAttendance' && request.resource.data.employeeUid == request.auth.uid && request.resource.data.employeeRole == role() && request.resource.data.markedBy == request.auth.uid && request.resource.data.date is string && request.resource.data.status == 'Present' && ((request.resource.data.inTime is string && request.resource.data.inPhoto is string) || (request.resource.data.outTime is string && request.resource.data.outPhoto is string))) || ((principal() || vicePrincipal()) && collectionName == 'teacherAttendanceRequests' && request.resource.data.submittedBy == request.auth.uid && request.resource.data.submittedByRole == role() && request.resource.data.status == 'Pending' && request.resource.data.teacherId is string && request.resource.data.date is string && request.resource.data.reason is string && request.resource.data.reason.size() >= 5 && (request.resource.data.inTime is string || request.resource.data.outTime is string)) || ((principal() || vicePrincipal()) && collectionName == 'otherStaffAttendance' && request.resource.data.employeeRole == 'other_staff' && request.resource.data.markedBy == request.auth.uid && request.resource.data.markedByRole == role() && request.resource.data.staffId is string && request.resource.data.category in ['Driver','Office Staff','Support Staff','Sweeper','Security','Other'] && request.resource.data.status in ['Present','Absent','Late','Leave'] && request.resource.data.date is string && exists(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)) && get(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)).data.category == request.resource.data.category && get(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)).data.status == 'Active') || (principal() && collectionName == 'otherStaffAttendance' && request.resource.data.employeeRole == 'other_staff' && request.resource.data.markedBy == request.auth.uid && request.resource.data.markedByRole == role() && request.resource.data.staffId is string && request.resource.data.staffId != 'PRINCIPAL' && request.resource.data.category in ['Driver','Office Staff','Support Staff','Sweeper','Security','Other'] && request.resource.data.status in ['Present','Absent','Late','Leave'] && request.resource.data.date is string && exists(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)) && get(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)).data.category == request.resource.data.category && get(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)).data.status == 'Active') || ((principal() || vicePrincipal()) && collectionName == 'teacherAttendance' && request.resource.data.teacherId is string && request.resource.data.date is string && request.resource.data.status in ['Present','Absent','Late','Leave'] && request.resource.data.entryReason is string && request.resource.data.entryReason.size() >= 5 && request.resource.data.enteredBy == request.auth.uid && request.resource.data.enteredByRole == role() && exists(/databases/$(database)/documents/schoolData/teachers/records/$(request.resource.data.teacherId))) || (principal() && collectionName != 'schoolHolidays' && collectionName != 'leaveRequests' && collectionName != 'studentClosures' && collectionName != 'otherStaffAttendance' && collectionName != 'otherStaff' && collectionName != 'teacherAttendanceRequests' && collectionName != 'adminAttendance' && collectionName != 'teacherAttendance' && !directorOnlyCollection(collectionName)) ||
-        (vicePrincipal() && collectionName in ['students','attendance','exams','homework','assessments','charges','payments']) ||
-        teacherCanWriteRecord(collectionName, 'add'));
-      allow update: if !permissionDenied(collectionName, 'edit') && (director() || ((principal() || vicePrincipal() || teacher()) && collectionName == 'adminAttendance' && request.resource.data.employeeUid == request.auth.uid && request.resource.data.employeeRole == role() && request.resource.data.markedBy == request.auth.uid) || (director() && collectionName == 'teacherAttendanceRequests') || ((principal() || vicePrincipal()) && collectionName == 'otherStaffAttendance' && request.resource.data.employeeRole == 'other_staff' && request.resource.data.markedBy == request.auth.uid && request.resource.data.markedByRole == role() && request.resource.data.staffId is string && request.resource.data.staffId != 'PRINCIPAL' && request.resource.data.category in ['Driver','Office Staff','Support Staff','Sweeper','Security','Other'] && request.resource.data.status in ['Present','Absent','Late','Leave'] && request.resource.data.date is string && exists(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)) && get(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)).data.category == request.resource.data.category && get(/databases/$(database)/documents/schoolData/otherStaff/records/$(request.resource.data.staffId)).data.status == 'Active') || ((principal() || vicePrincipal()) && collectionName == 'teacherAttendance' && request.resource.data.teacherId is string && request.resource.data.date is string && request.resource.data.status in ['Present','Absent','Late','Leave'] && request.resource.data.entryReason is string && request.resource.data.entryReason.size() >= 5 && request.resource.data.enteredBy == request.auth.uid && request.resource.data.enteredByRole == role() && exists(/databases/$(database)/documents/schoolData/teachers/records/$(request.resource.data.teacherId))) || (principal() && collectionName != 'schoolHolidays' && collectionName != 'leaveRequests' && collectionName != 'studentClosures' && collectionName != 'otherStaffAttendance' && collectionName != 'otherStaff' && collectionName != 'teacherAttendanceRequests' && collectionName != 'adminAttendance' && collectionName != 'teacherAttendance' && !directorOnlyCollection(collectionName)) ||
-        (vicePrincipal() && collectionName == 'attendance') ||
-        teacherCanWriteRecord(collectionName, 'edit'));
-      allow delete: if !permissionDenied(collectionName, 'delete') && (director() || (vicePrincipal() && collectionName in ['students','attendance','exams','homework','assessments','charges','payments']) || (principal() && collectionName != 'leaveRequests' && collectionName != 'studentClosures' && collectionName != 'otherStaff' && collectionName != 'otherStaffAttendance' && !directorOnlyCollection(collectionName)));
-    }
-
-
-    // Recruitment applications: public applicants may submit only validated records.
-    // Only active Director/Principal accounts can view and manage candidates.
-    match /jobApplications/{applicationId} {
-      allow create: if request.resource.data.keys().hasOnly([
-          'applicantName','applicantPhone','applicantEmail','position','qualification',
-          'experience','expertise','gender','expectedSalary','details','status','adminNotes','createdAt'
-        ]) && request.resource.data.keys().hasAll([
-          'applicantName','applicantPhone','applicantEmail','position','qualification',
-          'experience','expertise','gender','expectedSalary','details','status','adminNotes','createdAt'
-        ]) &&
-        request.resource.data.applicantName is string && request.resource.data.applicantName.size() > 1 && request.resource.data.applicantName.size() <= 100 &&
-        request.resource.data.applicantPhone is string && request.resource.data.applicantPhone.size() >= 8 && request.resource.data.applicantPhone.size() <= 16 &&
-        request.resource.data.applicantEmail is string && request.resource.data.applicantEmail.size() <= 150 &&
-        request.resource.data.position is string && request.resource.data.position.size() > 0 && request.resource.data.position.size() <= 80 &&
-        request.resource.data.qualification is string && request.resource.data.qualification.size() > 0 && request.resource.data.qualification.size() <= 120 &&
-        request.resource.data.experience is string && request.resource.data.experience.size() <= 120 &&
-        request.resource.data.expertise is string && request.resource.data.expertise.size() <= 180 &&
-        request.resource.data.gender in ['Male','Female'] &&
-        request.resource.data.expectedSalary is string && request.resource.data.expectedSalary.size() > 0 && request.resource.data.expectedSalary.size() <= 80 &&
-        request.resource.data.details is string && request.resource.data.details.size() <= 1500 &&
-        request.resource.data.status == 'New' && request.resource.data.adminNotes == '' &&
-        request.resource.data.createdAt == request.time;
-      allow read: if schoolAdmin();
-      allow update: if schoolAdmin() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','adminNotes','updatedAt']) &&
-        request.resource.data.status in ['New','Shortlisted','Interview','Selected','Rejected'] &&
-        request.resource.data.adminNotes is string && request.resource.data.adminNotes.size() <= 1500 &&
-        request.resource.data.updatedAt == request.time;
-      allow delete: if director();
-    }
-
     // Fresh application data model. Records are stored separately from legacy collections.
     function schoolRole(roleName) {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
@@ -262,7 +214,8 @@ service cloud.firestore {
         collectionName in ['stockMovements'] ? 'inventory' :
         collectionName in ['expenses','vendors','vendorTransactions','accountSettings'] ? 'accounts' :
         collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance','teacherAttendanceRequests'] ? 'attendance' :
-        collectionName in ['staffAttendance','staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork'] ? 'staff' :
+        collectionName in ['staffAttendance'] ? 'attendance' :
+        collectionName in ['staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork'] ? 'staff' :
         collectionName in ['personSchedules','scheduleTemplates','specialDutyAssignments','schoolCalendarOverrides','staffWork'] ? 'schedules' :
         collectionName in ['schoolHolidays','studentClosures'] ? 'holidays' :
         collectionName == 'schoolSettings' ? 'schoolDetails' :
@@ -290,27 +243,94 @@ service cloud.firestore {
     function schoolVicePrincipal() { return schoolRole('vice_principal'); }
     function schoolTeacher() { return schoolRole('teacher'); }
     function freshSchoolAdmin() { return schoolDirector() || schoolPrincipal(); }
+
+    // Mirror the app's default role matrix unless an explicit Director permission override exists.
+    function defaultModulePermission(moduleName, actionName) {
+      let m = permissionModuleName(moduleName);
+      return schoolDirector() ||
+        (schoolPrincipal() && m in ['students','fees','income','attendance','aiAcademics','exams','staff','leaveRequests','holidays','inventory','reports'] &&
+          actionName in ['view','add','edit']) ||
+        (schoolVicePrincipal() && m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports'] &&
+          actionName in ['view','add','edit']) ||
+        (schoolTeacher() && (
+          (m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'] && actionName == 'view') ||
+          (m in ['students','attendance','aiAcademics','exams','leaveRequests'] && actionName == 'add') ||
+          (m in ['attendance','aiAcademics','exams'] && actionName == 'edit')
+        )) ||
+        (schoolRole('student') && m in ['aiAcademics','exams','holidays'] && actionName == 'view');
+    }
+    function schoolPermission(moduleName, actionName) {
+      let override = permissionValue(moduleName, actionName);
+      return schoolDirector() || (override is bool ? override : defaultModulePermission(moduleName, actionName));
+    }
+    function staffRecordPath(staffId) {
+      return /databases/$(database)/documents/schoolData/staff/records/$(staffId);
+    }
+    function teacherOwnsStaff(staffId) {
+      return schoolTeacher() && staffId is string && exists(staffRecordPath(staffId)) &&
+        (get(staffRecordPath(staffId)).data.get('userId','') == request.auth.uid ||
+         get(staffRecordPath(staffId)).data.get('uid','') == request.auth.uid ||
+         get(staffRecordPath(staffId)).data.get('authUid','') == request.auth.uid ||
+         (request.auth.token.email is string &&
+          get(staffRecordPath(staffId)).data.get('email','') == request.auth.token.email));
+    }
+    function teacherOwnStaffRecord() {
+      return schoolTeacher() &&
+        (resource.data.get('userId','') == request.auth.uid ||
+         resource.data.get('uid','') == request.auth.uid ||
+         resource.data.get('authUid','') == request.auth.uid ||
+         (request.auth.token.email is string && resource.data.get('email','') == request.auth.token.email));
+    }
     match /schoolData/{module}/records/{recordId} {
-      allow read: if !permissionDenied(module, 'view') && (
-        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && (module == 'schoolSettings' || (module == 'students' && ((resource.data.className is string && classInList(resource.data.className, profile().assignedClasses)) || (resource.data.cls is string && resource.data.cls in profile().assignedClasses))) || (teacherCanReadRecord(module)) || (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) || module == 'schoolHolidays')) ||
+      // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
+      allow get, list: if schoolPermission(module, 'view') && (
+        schoolDirector() ||
+        ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+        (schoolTeacher() && (
+          module == 'schoolSettings' ||
+          (module == 'students' && ((resource.data.className is string && classInList(resource.data.className, profile().get('assignedClasses', []))) ||
+            (resource.data.cls is string && classInList(resource.data.cls, profile().get('assignedClasses', []))))) ||
+          teacherCanReadRecord(module) ||
+          (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) ||
+          (module == 'staff' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
+          (module == 'staff' && teacherOwnStaffRecord()) ||
+          (module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
+            (resource.data.personId == '' && resource.data.category in ['Teachers','All'])))
+        )) ||
         (schoolRole('student') && module == 'schoolSettings') ||
-        (schoolRole('student') && module in ['examMarks','examReportDetails'] && resource.data.admissionNo == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.admissionNo && (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
+        (schoolRole('student') && module in ['examMarks','examReportDetails'] &&
+          resource.data.admissionNo == profile().get('admissionNo','') &&
+          (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
         studentCanReadClassRecord(module) ||
         (studentReadableCollection(module) && studentOwnsRecord()) ||
         (module == 'homework' && studentCanReadHomework())
       );
-      allow create: if !permissionDenied(module, 'add') && (
-        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && (module == 'leaveRequests' || teacherCanWriteRecord(module, 'add')))
+      allow create: if schoolPermission(module, 'add') && (
+        schoolDirector() ||
+        ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+        (schoolTeacher() && (
+          (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
+          (module == 'staff' && request.resource.data.recordType == 'staffAttendance' &&
+            request.resource.data.staffUid == request.auth.uid && teacherOwnsStaff(request.resource.data.staffId) &&
+            request.resource.data.markedBy == request.auth.uid &&
+            request.resource.data.date is string &&
+            ((request.resource.data.arrival is string && request.resource.data.arrivalPhotoUrl is string) ||
+             (request.resource.data.departure is string && request.resource.data.departurePhotoUrl is string)))
+          || teacherCanWriteRecord(module, 'add')
+        ))
       );
-      allow update: if !permissionDenied(module, 'edit') && (
-        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-        (schoolTeacher() && teacherCanWriteRecord(module, 'edit'))
+      allow update: if schoolPermission(module, 'edit') && (
+        schoolDirector() ||
+        ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+        (schoolTeacher() && (
+          (module == 'staff' && resource.data.recordType == 'staffAttendance' &&
+            resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
+            request.resource.data.staffId == resource.data.staffId && teacherOwnsStaff(resource.data.staffId)) ||
+          teacherCanWriteRecord(module, 'edit')
+        ))
       );
-      allow delete: if !permissionDenied(module, 'delete') && (
-        schoolDirector() || (schoolPrincipal() && module != 'students' && !directorOnlyCollection(module)) ||
-        (schoolVicePrincipal() && module in ['students','attendance','exams','homework','assessments','charges','payments']) || (schoolTeacher() && false)
+      allow delete: if schoolPermission(module, 'delete') && (
+        schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module))
       );
       match /changeHistory/{historyId} {
         allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
