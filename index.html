@@ -528,14 +528,25 @@ async function wireStaffWorkspace(){
  };
  $("#addStaffPayment").onclick=async()=>{
   if(role!=="director"){show("staffPaymentStatusMsg","Only the Director can record salary disbursements.","error");return}
-  const id=$("#staffPaymentPerson").value,month=$("#staffPaymentMonth").value,date=$("#staffPaymentDate").value,amount=money($("#staffPaymentAmount").value),p=byId(id);let row=null;try{const approved=await getDoc(doc(col("payrollRecords"),"PAYROLL-"+month));if(approved.exists()&&approved.data().status==="Approved")row=(approved.data().rows||[]).find(x=>x.id===id)||null}catch(e){show("staffPaymentStatusMsg","Could not verify approved payroll: "+e.message,"error");return}
+  const staffId=$("#staffPaymentPerson").value,month=$("#staffPaymentMonth").value,date=$("#staffPaymentDate").value,amount=money($("#staffPaymentAmount").value),p=byId(staffId),method=$("#staffPaymentMethod").value,reference=$("#staffPaymentReference").value.trim(),remarks=$("#staffPaymentRemarks").value.trim();
   if(!p||!month||!date||amount<=0){show("staffPaymentStatusMsg","Select employee, salary month, payment date and a positive amount.","error");return}
-  if(!row){show("staffPaymentStatusMsg","Director-approved payroll for this salary month is required before recording payment.","error");return}
-  const paid=payments.filter(x=>x.staffId===id&&x.month===month).reduce((n,x)=>n+x.amount,0),balance=Math.max(0,row.net-paid);
-  if(amount>balance+0.001){show("staffPaymentStatusMsg","Payment exceeds outstanding salary balance of ₹"+balance.toFixed(2)+".","error");return}
-  const payment={id,staffId:id,name:row.name,month,date,amount,method:$("#staffPaymentMethod").value,reference:$("#staffPaymentReference").value.trim(),remarks:$("#staffPaymentRemarks").value.trim(),recordedAt:new Date().toISOString(),recordedBy:currentUser.uid};try{await setDoc(doc(col("staffPayments"),"SALPAY-"+Date.now()),payment);payments.push(payment)}catch(e){show("staffPaymentStatusMsg","Salary payment could not be saved: "+e.message,"error");return}
-  $("#staffPaymentAmount").value="";$("#staffPaymentReference").value="";$("#staffPaymentRemarks").value="";
-  show("staffPaymentStatusMsg","Salary payment saved permanently.","success");renderPayments();
+  const paymentKey=(reference||[date,amount.toFixed(2),method].join("-")).trim().toLowerCase(),paymentId="SALPAY-"+encodeURIComponent(staffId+"-"+month+"-"+paymentKey).replace(/%/g,"_").slice(0,170);
+  try{
+   await runTransaction(db,async tx=>{
+    const payrollRef=doc(col("payrollRecords"),"PAYROLL-"+month),paymentRef=doc(col("staffPayments"),paymentId);
+    const [approvedSnap,existingSnap,staffPaymentSnap]=await Promise.all([tx.get(payrollRef),tx.get(paymentRef),tx.get(query(col("staffPayments"),where("staffId","==",staffId)))]);
+    if(existingSnap.exists()||staffPaymentSnap.docs.some(d=>String(d.data().month||"")===month&&((reference&&String(d.data().reference||"").trim().toLowerCase()===reference.toLowerCase())||(!reference&&String(d.data().date||"")===date&&money(d.data().amount)===amount&&String(d.data().method||"")===method))))throw new Error("This salary payment appears to have already been recorded. No duplicate was saved.");
+    if(!approvedSnap.exists()||approvedSnap.data().status!=="Approved")throw new Error("Director-approved payroll for this salary month is required before recording payment.");
+    const row=(approvedSnap.data().rows||[]).find(x=>x.id===staffId);if(!row)throw new Error("This employee is not included in the approved payroll.");
+    const paid=staffPaymentSnap.docs.filter(d=>String(d.data().month||"")===month).reduce((n,d)=>n+money(d.data().amount),0),balance=Math.max(0,money(row.net-paid));
+    if(amount>balance+0.001)throw new Error("Payment exceeds outstanding salary balance of ₹"+balance.toFixed(2)+".");
+    const payment={staffId,id:staffId,name:row.name,month,date,amount,method,reference,remarks,recordedAt:new Date().toISOString(),recordedBy:currentUser.uid};
+    tx.set(paymentRef,payment);
+   });
+   const saved={id:paymentId,staffId,name:p.staffName||p.name||"",month,date,amount,method,reference,remarks,recordedAt:new Date().toISOString(),recordedBy:currentUser.uid};payments.push(saved);
+   $("#staffPaymentAmount").value="";$("#staffPaymentReference").value="";$("#staffPaymentRemarks").value="";
+   show("staffPaymentStatusMsg","Salary payment saved permanently.","success");renderPayments();
+  }catch(e){show("staffPaymentStatusMsg","Salary payment could not be saved: "+e.message,"error")}
  };
  $("#staffPaymentMonth").addEventListener("change",renderPayments);
 
