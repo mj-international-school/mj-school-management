@@ -6,7 +6,8 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
     function role() {
-      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let uid = signedIn() ? request.auth.uid : 'anonymous';
+      let userPath = /databases/$(database)/documents/users/$(uid);
       let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
       return userData.get('active', false) == true ? userData.get('role', '') : '';
     }
