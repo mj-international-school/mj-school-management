@@ -150,8 +150,7 @@ service cloud.firestore {
     }
     function teacherCanReadRecord(name) {
       return teacher() && academicCollection(name) &&
-        ((resource.data.className is string && resource.data.className in profile().assignedClasses) || (resource.data.cls is string && resource.data.cls in profile().assignedClasses)) &&
-        (name == 'attendance' || (resource.data.subject is string && resource.data.subject in profile().assignedSubjects));
+        ((resource.data.className is string && resource.data.className in profile().assignedClasses) || (resource.data.cls is string && resource.data.cls in profile().assignedClasses));
     }
     function teacherCanWriteRecord(name) {
       return teacher() && academicCollection(name) &&
