@@ -53,7 +53,7 @@ service firebase.storage {
     // School identity artwork is readable to active accounts; attendance photos are excluded.
     match /schoolSettings/{filePath=**} {
       allow read: if activeUser() && !filePath.matches('staffAttendance/.*');
-      allow create, update: if schoolManager() && validImage() && !filePath.matches('staffAttendance/.*');
+      allow create, update: if schoolDirector() && validImage() && !filePath.matches('staffAttendance/.*');
       allow delete: if schoolDirector() && !filePath.matches('staffAttendance/.*');
     }
 
