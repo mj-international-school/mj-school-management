@@ -1,0 +1,53 @@
+import { readFileSync } from "node:fs";
+import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import assert from "node:assert/strict";
+
+const projectId = "demo-mj-school";
+const env = await initializeTestEnvironment({
+  projectId,
+  firestore: {
+    rules: readFileSync("firestore.rules", "utf8"),
+    host: "127.0.0.1",
+    port: 8080
+  }
+});
+
+try {
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, "users/student-a"), { role: "student", active: true, admissionNo: "A-001", className: "Class 5" });
+    await setDoc(doc(db, "users/student-b"), { role: "student", active: true, admissionNo: "B-002", className: "Class 5" });
+    await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
+    await setDoc(doc(db, "users/principal-a"), { role: "principal", active: true });
+    await setDoc(doc(db, "users/director-a"), { role: "director", active: true });
+    await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
+    await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
+    await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", status: "Present" });
+    await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class6-a"), { className: "Class 6", admissionNo: "C-003", status: "Present" });
+    await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-1"), { staffId: "teacher-1", staffCategory: "Teacher", userId: "teacher-a" });
+    await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal" });
+  });
+
+  const student = env.authenticatedContext("student-a").firestore();
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-a")));
+  await assertFails(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-b")));
+
+  const teacher = env.authenticatedContext("teacher-a").firestore();
+  await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class5-a")));
+  await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class6-a")));
+
+  const principal = env.authenticatedContext("principal-a").firestore();
+  await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026"), {
+    staffId: "teacher-1", staffName: "Teacher One", staffCategory: "Teacher", date: "18122026", recordType: "staffAttendance"
+  }));
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/principal-1-18122026"), {
+    staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "18122026", recordType: "staffAttendance"
+  }));
+
+  const director = env.authenticatedContext("director-a").firestore();
+  await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
+  console.log("Firestore authorization tests passed: student isolation, teacher class scope, staff attendance manager limits, Director access.");
+} finally {
+  await env.cleanup();
+}
