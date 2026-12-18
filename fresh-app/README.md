@@ -13,10 +13,10 @@
 - One consolidated Teacher Workspace; student/parent portal views for own fee statement, attendance and published results.
 - DDMMYYYY dates and HHMMSS time validation/display conventions.
 - Shared records with stable identifiers for admissions, fee charges, discounts, receipts, stock items, stock movements and attendance.
-- Monthly, quarterly, half-yearly and annual fee generation; optional recurring transport charges and sibling discount grouping.
+- Automatic current-month fee generation on admin login (with duplicate protection), plus monthly, quarterly, half-yearly and annual fee generation; recurring transport charges and sibling discount grouping.
 - Fixed/percentage discounts, sibling billing discounts, transport charges, student balances, daily/monthly/yearly collections, printable fee invoices and receipts, and WhatsApp due reminders.
-- Staff attendance rules, payroll drafts, support-staff inclusion, advance recovery, approval/payment protection and printable salary slips.
-- Inventory stock derived from opening balances and movements, with negative-stock prevention, GST and valuation fields, plus daily sales summaries.
+- Staff attendance with camera photo capture and server timestamps, payroll drafts and Director approval, support-staff inclusion, advance recovery, duplicate-safe salary payments and printable salary slips.
+- Inventory stock derived from opening balances and movements, multi-line invoice support, negative-stock prevention, separate cost/selling prices, GST and valuation fields, plus daily sales summaries.
 - Published exam totals, percentages, class ranks, subject-wise marks and printable report cards.
 - Additional custom fields and double confirmation for deletion.
 
