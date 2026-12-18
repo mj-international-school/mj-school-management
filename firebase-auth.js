@@ -6,14 +6,14 @@ import { createSchoolDataStore } from "./firestore-data.js?v=20261215-student-fu
 
 function formatDateDisplay(value){
  if(value===undefined||value===null||value==="")return "—";
- if(typeof value==="string"){const s=value.trim(),iso=s.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:$|T)/),dmy=s.match(/^(\\d{2})[-/.](\\d{2})[-/.](\\d{4})$/);if(iso)return iso[3]+iso[2]+iso[1];if(dmy)return dmy[1]+dmy[2]+dmy[3]}
+ if(typeof value==="string"){const s=value.trim(),iso=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/),dmy=s.match(/^(\d{2})[-/.](\d{2})[-/.](\d{4})$/);if(iso)return iso[3]+iso[2]+iso[1];if(dmy)return dmy[1]+dmy[2]+dmy[3]}
  const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
  if(!d||Number.isNaN(d.getTime()))return String(value);
  return String(d.getDate()).padStart(2,"0")+String(d.getMonth()+1).padStart(2,"0")+d.getFullYear();
 }
 function formatTimeDisplay(value){
  if(value===undefined||value===null||value==="")return "—";
- if(typeof value==="string"){const m=value.trim().match(/^(\\d{1,2}):(\\d{2})(?::(\\d{2}))?$/);if(m)return m[1].padStart(2,"0")+m[2]+(m[3]||"00")}
+ if(typeof value==="string"){const m=value.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(m)return m[1].padStart(2,"0")+m[2]+(m[3]||"00")}
  const d=value?.toDate?value.toDate():(value instanceof Date?value:(typeof value==="number"?new Date(value):null));
  if(!d||Number.isNaN(d.getTime()))return String(value);
  return String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+String(d.getSeconds()).padStart(2,"0");
