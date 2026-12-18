@@ -5,12 +5,12 @@ service cloud.firestore {
     function profile() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
-    function hasProfile() {
-      return signedIn() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        profile().active == true;
+    function role() {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      return userData.get('active', false) == true ? userData.get('role', '') : '';
     }
-    function role() { return hasProfile() ? profile().role : ''; }
+    function hasProfile() { return role() != ''; }
     // The existing Director Firebase Auth account is trusted for initial bootstrap.
     function directorOnlyCollection(name) {
       return name in ['rolePermissions','payrollRecords','staffPayments','staffPolicyRules','staffPolicyAudit'];
@@ -113,10 +113,7 @@ service cloud.firestore {
          (request.resource.data.adm is string && request.resource.data.adm == profile().admissionNo));
     }
     // Fresh application data model. Records are stored separately from legacy collections.
-    function schoolRole(roleName) {
-      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        profile().active == true && profile().role == roleName;
-    }
+    function schoolRole(roleName) { return role() == roleName; }
     function schoolDirector() {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
     }
