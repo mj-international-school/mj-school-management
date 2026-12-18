@@ -1554,9 +1554,9 @@ async function deleteRecord(id){
  try{
   const row=loaded.find(x=>x.id===id)||{};
   if(activeModule==="students"){
-   const [feeRows,attendance,exams,assessments]=await Promise.all([getRows("fees"),getRows("attendance"),getRows("exams"),getRows("assessments")]);
+   const [feeRows,attendance,exams,assessments,marks,reports,homework,assignments]=await Promise.all([getRows("fees"),getRows("attendance"),getRows("exams"),getRows("assessments"),getRows("examMarks"),getRows("examReportDetails"),getRows("homework"),getRows("assignments")]);
    const hasFee=feeRows.some(x=>(x.items||[]).some(v=>v.studentId===id)||x.studentId===id||x.admissionNo===row.admissionNo);
-   const hasHistory=hasFee||[...attendance,...exams,...assessments].some(x=>x.studentId===id||x.admissionNo===row.admissionNo||x.adm===row.admissionNo);
+   const hasHistory=hasFee||[...attendance,...exams,...assessments,...marks,...reports,...homework,...assignments].some(x=>x.studentId===id||x.admissionNo===row.admissionNo||x.adm===row.admissionNo);
    if(hasHistory){alert("This student has fee, attendance or academic history. Do not delete the record. Change the student's status to Inactive or Transferred so all historical records remain linked.");return;}
   }
   if(activeModule==="staff"){
