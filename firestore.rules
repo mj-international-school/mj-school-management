@@ -85,9 +85,14 @@ service cloud.firestore {
         (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
     function studentOwnsRecord() {
-      return student() && profile().admissionNo is string &&
-        ((resource.data.admissionNo is string && resource.data.admissionNo == profile().admissionNo) ||
-         (resource.data.adm is string && resource.data.adm == profile().admissionNo));
+      let uid = signedIn() ? request.auth.uid : 'anonymous';
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      let admissionNo = userData.get('admissionNo', '');
+      return userData.get('active', false) == true && userData.get('role', '') == 'student' &&
+        admissionNo is string &&
+        ((resource.data.admissionNo is string && resource.data.admissionNo == admissionNo) ||
+         (resource.data.adm is string && resource.data.adm == admissionNo));
     }
     function studentCanSubmitAssignment(recordId) {
       let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
