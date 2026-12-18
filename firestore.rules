@@ -208,10 +208,13 @@ service cloud.firestore {
          (request.auth.token.email is string && resource.data.get('email','') == request.auth.token.email));
     }
     function managerCanMarkStaff(staffId) {
+      let teacherStaffPath = staffRecordPath(staffId);
+      let supportStaffPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
       return schoolDirector() ||
         ((schoolPrincipal() || schoolVicePrincipal()) && staffId is string &&
-         exists(staffRecordPath(staffId)) &&
-         !(get(staffRecordPath(staffId)).data.get('staffCategory','') in ['Principal', 'Vice Principal']));
+         ((exists(teacherStaffPath) &&
+           !(get(teacherStaffPath).data.get('staffCategory','') in ['Principal', 'Vice Principal'])) ||
+          exists(supportStaffPath)));
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
