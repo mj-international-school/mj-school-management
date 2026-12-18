@@ -27,6 +27,7 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class6-a"), { className: "Class 6", admissionNo: "C-003", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-1"), { staffId: "teacher-1", staffCategory: "Teacher", userId: "teacher-a" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal" });
+    await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
   });
 
   console.log("TEST student own fee access");
@@ -43,6 +44,9 @@ try {
   const principal = env.authenticatedContext("principal-a").firestore();
   await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026"), {
     staffId: "teacher-1", staffName: "Teacher One", staffCategory: "Teacher", date: "18122026", recordType: "staffAttendance"
+  }));
+  await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/driver-1-18122026"), {
+    staffId: "driver-1", staffName: "Driver One", staffCategory: "Driver", date: "18122026", recordType: "staffAttendance"
   }));
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/principal-1-18122026"), {
     staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "18122026", recordType: "staffAttendance"
