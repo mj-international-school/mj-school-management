@@ -1292,7 +1292,7 @@ async function loadIncome(){const out=$("#paymentStatus");try{feeStudents=await 
  const w=window.open("","_blank");if(!w){alert("Allow pop-ups to print the A4 income report.");return}writeSchoolPrintDocument(w,reportHtml);w.document.close();w.focus();w.print();
 };await refreshFeeBills();await refreshIncomeRegister()}catch(e){if(out)out.textContent="Could not load income: "+e.message}}
 async function saveOtherIncome(){
- const out=$("#otherIncomeStatus"),date=$("#otherIncomeDate").value,category=$("#otherIncomeCategory").value,description=$("#otherIncomeDescription").value.trim(),amount=money($("#otherIncomeAmount").value),mode=$("#otherIncomeMode").value,receipt=$("#otherIncomeReceipt").value.trim()||"OIN-"+Date.now(),receivedBy=$("#otherIncomeReceivedBy").value.trim(),reference=$("#otherIncomeReference").value.trim(),normalizedReceipt=receipt.trim().toLowerCase();
+ const out=$("#otherIncomeStatus"),date=$("#otherIncomeDate").value,category=$("#otherIncomeCategory").value,description=$("#otherIncomeDescription").value.trim(),amount=money($("#otherIncomeAmount").value),mode=$("#otherIncomeMode").value,receipt=$("#otherIncomeReceipt").value.trim()||(window.__otherIncomeSubmissionKey||(window.__otherIncomeSubmissionKey="OIN-"+Date.now()+"-"+Math.random().toString(36).slice(2,8))),receivedBy=$("#otherIncomeReceivedBy").value.trim(),reference=$("#otherIncomeReference").value.trim(),normalizedReceipt=receipt.trim().toLowerCase();
  if(!date||!description||amount<=0){out.textContent="Enter the date, description and a valid amount.";return}
  if(!normalizedReceipt||normalizedReceipt.length>100){out.textContent="Enter a receipt number of 1–100 characters.";return}
  const id="OIN-RECEIPT-"+encodeURIComponent(normalizedReceipt).replace(/%/g,"_");
@@ -1308,7 +1308,7 @@ async function saveOtherIncome(){
    tx.set(doc(col("fees"),id),{recordType:"other_income",receiptNo:receipt,incomeDate:date,category,description,amount,paymentMode:mode,transactionReference:reference,receivedBy,createdAt:serverTimestamp(),createdBy:currentUser.uid,createdByName:profile?.displayName||currentUser.email||""});
   });
   out.textContent="Other income of ₹"+amount.toFixed(2)+" saved. Receipt "+receipt+".";
-  $("#otherIncomeAmount").value="";$("#otherIncomeDescription").value="";$("#otherIncomeReceipt").value="";$("#otherIncomeReference").value="";
+  window.__otherIncomeSubmissionKey=null;$("#otherIncomeAmount").value="";$("#otherIncomeDescription").value="";$("#otherIncomeReceipt").value="";$("#otherIncomeReference").value="";
   await refreshIncomeRegister();
  }catch(e){out.textContent="Could not save other income: "+e.message}
 }
@@ -1463,20 +1463,21 @@ async function collectFeePayment(){
  const out=$("#paymentStatus"),studentId=$("#paymentStudent").value,student=feeStudents.find(x=>x.id===studentId),amount=money($("#paymentAmount").value),date=$("#paymentDate").value;
  if(!student){out.textContent="Select the student whose payment is being collected.";return}
  if(!date||amount<=0){out.textContent="Enter a valid payment date and amount.";return}
- const receipt=$("#paymentReceipt").value.trim()||"RCP-"+Date.now(),reference=$("#paymentReference").value.trim(),normalizedReceipt=receipt.trim().toLowerCase();
+ const receipt=$("#paymentReceipt").value.trim()||(window.__feePaymentSubmissionKey||(window.__feePaymentSubmissionKey="RCP-"+Date.now()+"-"+Math.random().toString(36).slice(2,8))),reference=$("#paymentReference").value.trim(),normalizedReceipt=receipt.trim().toLowerCase();
  if(!normalizedReceipt||normalizedReceipt.length>100){out.textContent="Enter a receipt number of 1–100 characters.";return}
  const paymentId="PAY-RECEIPT-"+encodeURIComponent(normalizedReceipt).replace(/%/g,"_");
  out.textContent="Verifying current dues and saving payment securely…";
  try{
   await runTransaction(db,async tx=>{
-   const [billSnap,paymentSnap,receiptSnap]=await Promise.all([
+   const [billSnap,paymentSnap,otherSnap,receiptSnap]=await Promise.all([
     tx.get(query(col("fees"),where("recordType","==","bill"))),
     tx.get(query(col("fees"),where("recordType","==","payment"))),
+    tx.get(query(col("fees"),where("recordType","==","other_income"))),
     tx.get(doc(col("fees"),paymentId))
    ]);
    const bills=billSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.billDate||"").localeCompare(String(b.billDate||"")));
    const payments=paymentSnap.docs.map(d=>({id:d.id,...d.data()}));
-   if(receiptSnap.exists()||payments.some(p=>String(p.receiptNo||"").trim().toLowerCase()===normalizedReceipt))throw new Error("Receipt number already exists. No payment was saved.");
+   if(receiptSnap.exists()||payments.some(p=>String(p.receiptNo||"").trim().toLowerCase()===normalizedReceipt)||otherSnap.docs.some(d=>String(d.data().receiptNo||"").trim().toLowerCase()===normalizedReceipt))throw new Error("Receipt number already exists. No payment was saved.");
    let due=0;
    for(const bill of bills){const share=getStudentBillShare(bill,studentId);if(share>0){const paid=payments.reduce((n,p)=>n+getStudentPaymentShare(p,bill,studentId),0);due=money(due+Math.max(0,money(share-paid)))}}
    if(amount>due+0.001)throw new Error("Payment exceeds the latest outstanding dues of ₹"+due.toFixed(2)+". Refresh the ledger and enter a lower amount.");
@@ -1494,7 +1495,7 @@ async function collectFeePayment(){
    tx.set(doc(col("fees"),paymentId),{recordType:"payment",receiptNo:receipt,paymentDate:date,paymentMode:$("#paymentMode").value,transactionReference:reference,amount,allocations,studentAllocations,messageRecipients:studentAllocations,createdAt:serverTimestamp(),createdBy:currentUser.uid,createdByName:profile?.displayName||currentUser.email||"",receiptVersion:2});
   });
   out.textContent="Payment of ₹"+amount.toFixed(2)+" saved for "+(student.name||"selected student")+". Receipt "+receipt+" generated.";
-  $("#paymentAmount").value="";$("#paymentReceipt").value="";$("#paymentReference").value="";
+  window.__feePaymentSubmissionKey=null;$("#paymentAmount").value="";$("#paymentReceipt").value="";$("#paymentReference").value="";
   await refreshFeeBills();await renderPaymentStudentLedger();await refreshIncomeRegister();
   $("#latestReceipt").innerHTML="<p class=\"success\">Receipt "+feeEsc(receipt)+" saved. Use Print in the Income Register.</p>";
  }catch(e){out.textContent="Payment failed: "+e.message}
