@@ -5,7 +5,8 @@
 - `firebase-auth.js`: Firebase Email/Password sign-in, Director role check, first-login local-record migration, and cloud bootstrap.
 - `firestore-data.js`: Director-only Firestore data access for the nested `schoolData/{collection}/records/{recordId}` path.
 - `index.html`: the existing school modules now use a local cache backed by Firestore saves.
-- `firestore.rules`: server-side role rules for users, students, fees, attendance, homework and assessments.
+- `firestore.rules`: canonical server-side role, permission, student, academic, staff and attendance rules.
+- `storage.rules`: server-side image upload/read restrictions for school identity artwork and staff attendance selfies.
 
 ## Firebase project
 Project ID: `mj-international-sch`  
@@ -62,7 +63,7 @@ The examination module stores plans, question-paper records, assessment schemes,
 Firebase Console → Firestore Database → Rules. Replace the rules with the complete contents of `firestore.rules`, review the diff, then Publish. GitHub Pages deployment does not publish Firestore rules. Until the updated rules are published, student result access must be treated as unverified and must not be used for live student data.
 
 Other limitations:
-- Student/parent photographs and identity-document uploads need Firebase Storage rules and integration; do not treat these as covered by the examination rules.
+- Student/parent photographs and identity-document uploads are not yet integrated into a complete Storage workflow. The new Storage rules cover school logo/signature artwork and staff attendance selfies only.
 - The browser cache is retained for application compatibility. This does not prove every data type or upload has been migrated.
 - The per-role/per-user permission matrix now also has server-side Firestore checks for explicit view/add/edit/delete denials. Teacher reads are scoped to assigned classes; teacher writes are scoped to assigned classes and subjects; student academic reads are scoped to the student's class or own admission number. These controls take effect only after the latest `firestore.rules` is published in Firebase Console. Test each role with sample accounts before live use.
 - Test with non-production/sample records first. Confirm saves, edits, published-result isolation and report-card printing before entering live student data.
@@ -86,6 +87,22 @@ Principal and Vice Principal access to other school modules is retained. Publish
 
 The staff workbench now saves attendance, teaching-day/session entries, advances, salary payments and policy rules to the nested `schoolData/{collection}/records/{recordId}` collections. Monthly payroll is stored as a Director-approved snapshot; salary disbursement requires an approved snapshot.
 
-### Staff attendance photo storage
+### Staff attendance photo storage and access
 
-The staff attendance camera controls upload images to Firebase Storage under `schoolSettings/staffAttendance/{staffId}/{date}/...`. Firestore rules do not secure Firebase Storage. Add and publish Storage rules that restrict uploads and photo reads to authorized school accounts before using real staff photos. A successful GitHub Pages build does not verify Storage permissions or photo upload.
+The staff attendance camera controls upload images under `schoolSettings/staffAttendance/{staffId}/{date}/{kind}/...`.
+
+The new `storage.rules` file applies these controls:
+- Director can read, upload, replace and delete all school identity images and attendance selfies.
+- Principal and Vice Principal can read staff attendance photos and upload photos only for staff records that are not categorized as Principal or Vice Principal. The Director alone records Principal and Vice Principal attendance.
+- A teacher can read and upload only the teacher's own attendance photos, after the staff record is linked to the signed-in Firebase UID (staff document ID, `userId`, `uid`, `authUid`, or matching account email).
+- Attendance images must be PNG, JPEG or WEBP and smaller than 5 MB.
+- Active school accounts can read school logo/signature artwork. Only the Director can create, replace or delete that artwork.
+- All other Storage paths are denied by default.
+
+Publish the complete contents of `storage.rules` in Firebase Console → Storage → Rules. The repository's `firebase.json` also points Firebase CLI deployments to this file and configures the Storage emulator. Firestore and Storage rules were both successfully validated in the development-branch emulator workflow. This does not publish the rules to the production Firebase project.
+
+### Attendance record security
+
+Teacher check-in/check-out records use the stable `staffId-date` document ID. Teachers can create their own check-in and append a check-out to that same record; they cannot change another staff member's record, alter its employee/date identity, or delete it. Manager-created attendance rows also store the teacher's linked UID so the teacher can securely view their own entry.
+
+Principal and Vice Principal can mark other employees' attendance, but cannot mark or modify a Principal or Vice Principal record. Those records are Director-only. Existing attendance documents are not deleted or rewritten by these rule changes.
