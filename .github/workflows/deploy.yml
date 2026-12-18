@@ -43,7 +43,7 @@ jobs:
       - name: Validate Firestore rules
         run: |
           npm install --global firebase-tools
-          firebase emulators:exec --only firestore --project demo-mj-school "echo Firestore rules validated"
+          firebase emulators:exec --only firestore,storage --project demo-mj-school "echo Firestore and Storage rules validated"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
