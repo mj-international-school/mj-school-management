@@ -185,7 +185,7 @@ function defaultPermission(roleName,moduleId,action){
  if(action==="view")return true;
  if(action==="add"){
   if(["principal","vice_principal"].includes(roleName))return !["dashboard","permissions"].includes(moduleId);
-  if(roleName==="teacher")return ["attendance","aiAcademics","exams","leaveRequests"].includes(moduleId);
+  if(roleName==="teacher")return ["students","attendance","aiAcademics","exams","leaveRequests"].includes(moduleId);
   return false;
  }
  if(action==="edit"){
