@@ -256,7 +256,8 @@ service cloud.firestore {
         collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs'] ? 'fees' :
         collectionName in ['stockMovements'] ? 'inventory' :
         collectionName in ['expenses','vendors','vendorTransactions','accountSettings'] ? 'accounts' :
-        collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance'] ? 'attendance' :
+        collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance','teacherAttendanceRequests'] ? 'attendance' :
+        collectionName in ['staffAttendance','staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork'] ? 'staff' :
         collectionName in ['personSchedules','scheduleTemplates','specialDutyAssignments','schoolCalendarOverrides','staffWork'] ? 'schedules' :
         collectionName in ['schoolHolidays','studentClosures'] ? 'holidays' :
         collectionName == 'schoolSettings' ? 'schoolDetails' :
