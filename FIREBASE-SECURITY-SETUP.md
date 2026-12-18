@@ -67,6 +67,12 @@ Other limitations:
 - The per-role/per-user permission matrix now also has server-side Firestore checks for explicit view/add/edit/delete denials. Teacher reads are scoped to assigned classes; teacher writes are scoped to assigned classes and subjects; student academic reads are scoped to the student's class or own admission number. These controls take effect only after the latest `firestore.rules` is published in Firebase Console. Test each role with sample accounts before live use.
 - Test with non-production/sample records first. Confirm saves, edits, published-result isolation and report-card printing before entering live student data.
 
+## Canonical Firestore access hardening (18 December 2026)
+
+The root-level legacy access rules for `students`, `attendance`, `fees`, `payments`, `teachers`, payroll-related collections and other operational collections have been removed. Firestore combines overlapping `match` grants with OR logic; a restrictive nested rule cannot cancel a permissive root-level grant. The application uses the canonical `schoolData/{collection}/records/{recordId}` path, so operational client access is now governed by the canonical role and permission checks only.
+
+**Existing root-level legacy documents have not been deleted, migrated, or modified.** They remain in Firestore but are not accessible through the app's client rules. Do not delete or migrate those records as part of publishing these rules. Publish the complete updated `firestore.rules` in Firebase Console after reviewing it, then test with separate Director, Principal, Vice Principal, Teacher and Student accounts. GitHub Pages deployment does not publish Firestore rules.
+
 ## Staff attendance, payroll and permission-control hardening (18 December 2026)
 
 The updated `firestore.rules` source restricts these collections to the Director:
