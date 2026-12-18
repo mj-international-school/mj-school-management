@@ -160,19 +160,18 @@ service cloud.firestore {
     // Mirror the app's default role matrix unless an explicit Director permission override exists.
     function defaultModulePermission(moduleName, actionName) {
       let m = permissionModuleName(moduleName);
-      return schoolDirector() ||
-        (schoolPrincipal() && m in ['students','fees','income','attendance','aiAcademics','exams','staff','leaveRequests','holidays','inventory','reports'] &&
-          actionName in ['view','add','edit']) ||
-        (schoolVicePrincipal() && m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports'] &&
-          actionName in ['view','add','edit']) ||
-        ((schoolPrincipal() || schoolVicePrincipal() || schoolTeacher()) && moduleName == 'academicAttachments' && actionName == 'delete') ||
-        (schoolTeacher() && (
+      let currentRole = role();
+      return currentRole == 'director' ||
+        (currentRole == 'principal' && m in ['students','fees','income','attendance','aiAcademics','exams','staff','leaveRequests','holidays','inventory','reports'] && actionName in ['view','add','edit']) ||
+        (currentRole == 'vice_principal' && m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports'] && actionName in ['view','add','edit']) ||
+        (currentRole in ['principal','vice_principal','teacher'] && moduleName == 'academicAttachments' && actionName == 'delete') ||
+        (currentRole == 'teacher' && (
           (m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'] && actionName == 'view') ||
           (m in ['students','attendance','aiAcademics','exams','leaveRequests'] && actionName == 'add') ||
           (m in ['attendance','aiAcademics','exams'] && actionName == 'edit')
         )) ||
-        (schoolRole('student') && m in ['aiAcademics','exams','holidays'] && actionName == 'view') ||
-        (schoolRole('student') && moduleName == 'assignmentSubmissions' && actionName == 'add');
+        (currentRole == 'student' && m in ['aiAcademics','exams','holidays'] && actionName == 'view') ||
+        (currentRole == 'student' && moduleName == 'assignmentSubmissions' && actionName == 'add');
     }
     function schoolPermission(moduleName, actionName) {
       // Fee structures, recurring discounts and transport rates may be created by the Principal,
