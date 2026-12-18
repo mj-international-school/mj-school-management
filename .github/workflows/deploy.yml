@@ -37,6 +37,9 @@ jobs:
           PY
           node --check /tmp/school-app-module.mjs
           node --check firebase-config.js
+          node --check firebase-auth.js
+          node --check firestore-data.js
+          node --check academic-module.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
