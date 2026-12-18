@@ -27,7 +27,7 @@ service firebase.storage {
     }
     function linkedTeacher(staffId) {
       return activeUser() && userRole() == 'teacher' && firestore.exists(staffPath(staffId)) &&
-        (staffRecord(staffId).get('userId','') == request.auth.uid ||
+        (staffId == request.auth.uid || staffRecord(staffId).get('userId','') == request.auth.uid ||
          staffRecord(staffId).get('uid','') == request.auth.uid ||
          staffRecord(staffId).get('authUid','') == request.auth.uid ||
          (request.auth.token.email is string &&
