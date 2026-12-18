@@ -61,6 +61,7 @@ Firebase Console → Firestore Database → Rules. Replace the rules with the co
 Other limitations:
 - Student/parent photographs and identity-document uploads need Firebase Storage rules and integration; do not treat these as covered by the examination rules.
 - The browser cache is retained for application compatibility. This does not prove every data type or upload has been migrated.
+- The custom per-role/per-user action matrix is still enforced in the application layer for general modules; complete server-side enforcement of every custom action override remains pending.
 - Test with non-production/sample records first. Confirm saves, edits, published-result isolation and report-card printing before entering live student data.
 
 ## Staff attendance, payroll and permission-control hardening (18 December 2026)
