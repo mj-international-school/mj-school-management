@@ -1025,7 +1025,7 @@ async function render(){
     const rupee=n=>"₹"+money(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
     const card=(label,value,go,sub="")=>'<div class="stat" '+(go?'role="button" tabindex="0" data-dash-go="'+go+'" style="cursor:pointer"':'')+'><span>'+esc(label)+'</span><strong>'+esc(String(value))+'</strong>'+(sub?'<small class="muted">'+esc(sub)+'</small>':"")+'</div>';
     const renderDash=()=>{
-      const [from,to]=period();$("#dashPeriodStatus").textContent=(from||to)?("Showing "+(from||"beginning")+" to "+(to||"today")+"."):"Showing all available dates.";
+      const [from,to]=period();$("#dashPeriodStatus").textContent=(from||to)?("Showing "+(from?formatDateDDMMYYYY(from):"beginning")+" to "+(to?formatDateDDMMYYYY(to):"today")+"."):"Showing all available dates.";
       const activeCount=active.length,inactive=students.length-activeCount;
       $("#dashStudents").innerHTML=card("Active students",activeCount,"students")+card("New admissions",students.filter(x=>inRange(x.admissionDate||x.dateOfAdmission,from,to)).length,"students")+card("Inactive / transferred",inactive,"students")+card("Class-wise strength","View register","reports");
       const statuses=[...uniqueToday.values()],countStatus=k=>statuses.filter(x=>String(x.status||"").toLowerCase()===k).length;
