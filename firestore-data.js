@@ -4,7 +4,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Canonical school records live at:
-// schoolDataFresh/{collectionName}/records/{recordId}
+// schoolDataFresh2027/{collectionName}/records/{recordId}
 // Keep the older top-level collections untouched.
 const ALLOWED_COLLECTIONS = new Set([
   "students", "fees", "charges", "payments", "ledgerPayments", "discounts",
@@ -23,7 +23,7 @@ function safeId(value) {
 }
 function recordsCollection(db, name) {
   assertCollection(name);
-  return collection(db, "schoolDataFresh", name, "records");
+  return collection(db, "schoolDataFresh2027", name, "records");
 }
 // Keep the original app field names (cls/adm) intact while adding stable,
 // queryable access fields for the future least-privilege staff portal.
@@ -100,8 +100,8 @@ export function createSchoolDataStore(db, authContext) {
   assertActiveProfile(authContext);
 
   return {
-    async getRolePermissions(role) { const snap = await getDoc(doc(db, "schoolDataFresh", "rolePermissions", "records", String(role))); return snap.exists() && Array.isArray(snap.data().modules) ? snap.data().modules : null; },
-    async putRolePermissions(role, modules) { assertDirector(authContext); const roles = new Set(["principal","vice_principal","teacher","student"]); const allowed = new Set(["students","attendance","exams","homework","assessments","charges","payments","studentClosures","schoolHolidays","otherStaffAttendance","teacherAttendance","adminAttendance"]); if (!roles.has(role) || !Array.isArray(modules) || modules.some(x => !allowed.has(x))) throw new Error("Invalid role permissions."); await setDoc(doc(db,"schoolDataFresh","rolePermissions","records",role),{role,modules:[...new Set(modules)],updatedAt:new Date().toISOString(),updatedBy:authContext.user.uid}); return true; },
+    async getRolePermissions(role) { const snap = await getDoc(doc(db, "schoolDataFresh2027", "rolePermissions", "records", String(role))); return snap.exists() && Array.isArray(snap.data().modules) ? snap.data().modules : null; },
+    async putRolePermissions(role, modules) { assertDirector(authContext); const roles = new Set(["principal","vice_principal","teacher","student"]); const allowed = new Set(["students","attendance","exams","homework","assessments","charges","payments","studentClosures","schoolHolidays","otherStaffAttendance","teacherAttendance","adminAttendance"]); if (!roles.has(role) || !Array.isArray(modules) || modules.some(x => !allowed.has(x))) throw new Error("Invalid role permissions."); await setDoc(doc(db,"schoolDataFresh2027","rolePermissions","records",role),{role,modules:[...new Set(modules)],updatedAt:new Date().toISOString(),updatedBy:authContext.user.uid}); return true; },
     // Scoped, read-only path for staff and student portals. No unfiltered fallback.
     async listScoped(name) {
       const constraints = scopedConstraints(name, authContext.profile, authContext.user.uid);
