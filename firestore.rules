@@ -187,7 +187,7 @@ service cloud.firestore {
     }
     function studentCanReadOwnFinance(collectionName) {
       return student() && collectionName in ['charges', 'payments'] &&
-        profile().admissionNo is string && resource.data.admissionNo == profile().admissionNo;
+        profile().admissionNo is string && ((resource.data.admissionNo is string && resource.data.admissionNo == profile().admissionNo) || (resource.data.adm is string && resource.data.adm == profile().admissionNo));
     }
     function studentOwnsNewRecord() {
       return student() && profile().admissionNo is string &&
