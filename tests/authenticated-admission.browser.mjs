@@ -55,7 +55,7 @@ try {
   await page.locator("#password").fill("TestOnly-2027!");
   await page.getByRole("button", { name: "Sign in" }).click();
   try { await page.getByText("Temporary Test Director", { exact: true }).waitFor({ timeout: 15000 }); } catch (error) { console.error("Login diagnostic:", await page.locator("#loginMessage").textContent()); console.error("Visible notice:", await page.locator("#notice").textContent()); throw error; }
-  await page.getByRole("button", { name: "Students" }).click();
+  await page.locator("#nav").getByRole("button", { name: "Students" }).click();
   await page.getByText("Admission No.").waitFor();
   for (const field of ["studentName","className","section","dob","guardianName","phone","siblingName","siblingAdmissionNo","siblingGroup"]) {
     assert.ok(await page.locator(`[name="${field}"]`).count(), `admission field missing: ${field}`);
