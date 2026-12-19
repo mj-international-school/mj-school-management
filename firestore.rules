@@ -51,6 +51,15 @@ service cloud.firestore {
     function studentReadableCollection(name) {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts'];
     }
+    function validExamMark(data) {
+      return data.get('examName', '') is string && data.get('examName', '') != '' &&
+        data.get('className', '') is string && data.get('className', '') != '' &&
+        data.get('admissionNo', '') is string && data.get('admissionNo', '') != '' &&
+        data.get('subject', '') is string && data.get('subject', '') != '' &&
+        data.get('maxMarks', 0) is number && data.get('maxMarks', 0) > 0 &&
+        data.get('marks', -1) is number && data.get('marks', -1) >= 0 &&
+        data.get('marks', -1) <= data.get('maxMarks', 0);
+    }
     function studentOwnsNewRecord() {
       return student() && profile().admissionNo is string &&
         ((request.resource.data.admissionNo is string && request.resource.data.admissionNo == profile().admissionNo) ||
@@ -221,7 +230,7 @@ service cloud.firestore {
             (module == 'assignmentSubmissions' && resource.data.studentUid == request.auth.uid)
           ))
         ));
-      allow create: if schoolPermission(module, 'add') && (
+      allow create: if (module != 'examMarks' || validExamMark(request.resource.data)) && schoolPermission(module, 'add') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
@@ -238,7 +247,7 @@ service cloud.firestore {
           || teacherCanWriteRecord(module, 'add')
         ))
       );
-      allow update: if schoolPermission(module, 'edit') && (
+      allow update: if (module != 'examMarks' || validExamMark(request.resource.data)) && schoolPermission(module, 'edit') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId))) ||
