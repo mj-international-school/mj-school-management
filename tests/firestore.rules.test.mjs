@@ -90,6 +90,17 @@ try {
     staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "19122026", recordType: "staffAttendance"
   }));
 
+  console.log("TEST ungranted writes are denied");
+  await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/attendance/records/teacher-new"), {
+    className: "Class 5", admissionNo: "A-001", status: "Present"
+  }));
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/charges/records/principal-charge"), {
+    admissionNo: "A-001", amount: 500
+  }));
+  await assertFails(setDoc(doc(student, "schoolDataFresh2027/charges/records/student-charge"), {
+    admissionNo: "A-001", amount: 500
+  }));
+
   console.log("TEST Director access");
   console.log("TEST teacher attendance photo ownership");
   const teacherStorage = env.authenticatedContext("teacher-a").storage();
