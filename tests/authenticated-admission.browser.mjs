@@ -56,14 +56,22 @@ try {
   await page.getByRole("button", { name: "Sign in" }).click();
   try { await page.getByText("Temporary Test Director", { exact: true }).waitFor({ timeout: 15000 }); } catch (error) { console.error("Login diagnostic:", await page.locator("#loginMessage").textContent()); console.error("Visible notice:", await page.locator("#notice").textContent()); throw error; }
   await page.locator("#nav").getByRole("button", { name: "Students" }).click();
-  await page.getByText("Admission No.").waitFor();
-  for (const field of ["studentName","className","section","dob","guardianName","phone","siblingName","siblingAdmissionNo","siblingGroup"]) {
+  await page.locator("#recordForm").waitFor();
+  for (const field of ["admissionNo","studentName","className","section","dob","guardianName","phone","siblingName","siblingAdmissionNo","siblingGroup"]) {
     assert.ok(await page.locator(`[name="${field}"]`).count(), `admission field missing: ${field}`);
   }
   for (const field of ["fee","transportFee","discount"]) {
     assert.equal(await page.locator(`[name*="${field}" i]`).count(), 0, `fee field must not appear in admission form: ${field}`);
   }
-  console.log("Authenticated admission browser test passed: temporary emulator Director sign-in, Students screen, required existing fields, and no fee fields.");
+  const dummy = {
+    admissionNo: "TEST-AUTO-001", studentName: "Test Student", className: "Class 1",
+    section: "A", dob: "01012018", guardianName: "Test Guardian", phone: "9000000001"
+  };
+  for (const [field, value] of Object.entries(dummy)) await page.locator(`[name="${field}"]`).fill(value);
+  await page.locator("#recordForm button[type=submit]").click();
+  await page.getByText("Saved successfully. Shared record ID: TEST-AUTO-001", { exact: true }).waitFor({ timeout: 10000 });
+  assert.ok(await page.getByText("TEST-AUTO-001", { exact: true }).count(), "saved dummy admission should appear in records");
+  console.log("Authenticated admission browser test passed: temporary emulator Director sign-in, Students screen, existing fields, no fee fields, and dummy admission save/read.");
 } finally {
   if (browser) await browser.close();
   if (credential) { try { await deleteUser(credential.user); } catch {} }
