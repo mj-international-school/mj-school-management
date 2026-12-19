@@ -23,6 +23,13 @@ try {
     await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
     await setDoc(doc(db, "users/principal-a"), { role: "principal", active: true });
     await setDoc(doc(db, "users/director-a"), { role: "director", active: true });
+    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), {
+      roles: {
+        student: { fees: { view: true } },
+        teacher: { attendance: { view: true } },
+        principal: { attendance: { add: true } }
+      }
+    });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", status: "Present" });
@@ -32,6 +39,11 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal" });
     await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
   });
+
+  console.log("TEST deny-by-default role access");
+  const ungrantedPrincipal = env.authenticatedContext("principal-a").firestore();
+  await assertFails(getDoc(doc(ungrantedPrincipal, "schoolDataFresh2027/charges/records/fee-a")));
+  await assertFails(getDoc(doc(ungrantedPrincipal, "schoolDataFresh2027/attendance/records/class5-a")));
 
   console.log("TEST student own fee access");
   const student = env.authenticatedContext("student-a").firestore();
@@ -55,6 +67,10 @@ try {
     staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "18122026", recordType: "staffAttendance"
   }));
 
+  console.log("TEST explicit permission overrides");
+  const noViewStudent = env.authenticatedContext("student-b").firestore();
+  await assertFails(getDoc(doc(noViewStudent, "schoolDataFresh2027/charges/records/fee-b")));
+
   console.log("TEST Director access");
   console.log("TEST teacher attendance photo ownership");
   const teacherStorage = env.authenticatedContext("teacher-a").storage();
@@ -64,7 +80,7 @@ try {
 
   const director = env.authenticatedContext("director-a").firestore();
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
-  console.log("Firestore and Storage authorization tests passed: student isolation, teacher class scope, staff attendance manager limits, teacher photo ownership and Director access.");
+  console.log("Firestore and Storage authorization tests passed: deny-by-default, explicit student fee view, student isolation, teacher class scope, principal attendance add grant, teacher photo ownership and Director access.");
 } finally {
   await env.cleanup();
 }
