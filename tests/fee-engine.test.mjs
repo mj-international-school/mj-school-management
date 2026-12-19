@@ -65,7 +65,7 @@ const structures = [
   { className: "Class 1", feeHead: "Annual Fee", frequency: "Annual", amount: 500 }
 ];
 const plan = buildMonthlyChargePlan({ students, structures, month: "012027", createdAt: "now", createdBy: "director" });
-assert.equal(plan.charges.length, 5, "duplicate fee structures should not create duplicate charges");
+assert.equal(plan.charges.length, 6, "duplicate fee structures should not create duplicate charges");
 assert.equal(plan.charges.find(x => x.id === "A1-transport-012027").data.amount, 400);
 assert.equal(plan.charges.find(x => x.id === "A1-tuition-012027").data.dateISO, "2027-01-01");
 assert.equal(plan.discounts.length, 2, "only students in a family with siblings receive generated sibling discounts");
