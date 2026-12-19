@@ -36,6 +36,7 @@ jobs:
           node --check --input-type=module < tests/inventory-engine.test.mjs
           node --check --input-type=module < tests/exam-engine.test.mjs
           node --check --input-type=module < tests/payroll-engine.test.mjs
+          node --check --input-type=module < tests/browser-smoke.mjs
 
       - name: Confirm Firebase emulator files
         run: test -s firestore.rules && test -s storage.rules && test -s firebase.json && test -s fresh-app/index.html
@@ -93,6 +94,12 @@ jobs:
               raise SystemExit("Storage rules must not grant default academic access")
           print("Fresh app entry point, fee/payroll engines, permission wiring and deny-by-default Firestore/Storage checks verified.")
           PY
+
+      - name: Run browser smoke tests at desktop and mobile widths
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node --experimental-default-type=module tests/browser-smoke.mjs
 
       - name: Validate Firestore and Storage rules with emulators
         run: |
