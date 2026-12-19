@@ -169,15 +169,20 @@ try {
     unitCost: 5, unitPrice: 0, gstPercent: 5, discountAmount: 0,
     referenceId: "BILL-001", lineId: "PEN-01"
   }));
-  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BAD-SALE"), {
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BILL-002-PEN-01"), {
     sku: "PEN-01", transactionType: "Sale", quantity: 2,
     unitCost: 0, unitPrice: 0, gstPercent: 5, discountAmount: 0,
     referenceId: "BILL-002"
   }));
-  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BAD-GST"), {
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BILL-003-PEN-01"), {
     sku: "PEN-01", transactionType: "Purchase", quantity: 2,
     unitCost: 5, unitPrice: 0, gstPercent: 125, discountAmount: 0,
     referenceId: "BILL-003"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BILL-004-PEN-01"), {
+    sku: "PEN-01", transactionType: "Purchase", quantity: 2,
+    unitCost: 5, unitPrice: 0, gstPercent: 5, discountAmount: 100,
+    referenceId: "BILL-004"
   }));
   await assertFails(setDoc(stockMovement, {
     sku: "PEN-01", transactionType: "Purchase", quantity: 200,
