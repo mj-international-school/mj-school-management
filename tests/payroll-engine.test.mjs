@@ -3,7 +3,7 @@ import { calculatePayrollRow, isPayrollLocked } from "../fresh-app/payroll-engin
 
 const person = { staffId: "T1", displayName: "Teacher", staffCategory: "Teacher", salary: 30000, advanceRecoveryPerMonth: 1500 };
 const row = (day, extra = {}) => ({ staffId: "T1", date: day + "122026", status: "Present", lateMinutes: 0, earlyMinutes: 0, ...extra });
-let result = calculatePayrollRow(person, [row("01"), row("02"), row("03", { lateMinutes: 15, status: "Late" })], [], "122026");
+let result = calculatePayrollRow(person, [row("01", { lateMinutes: 15, status: "Late" }), row("02", { lateMinutes: 15, status: "Late" }), row("03", { lateMinutes: 15, status: "Late" })], [], "122026");
 assert.equal(result.late, 3);
 assert.equal(result.lateDeduction, 1);
 assert.equal(result.attendanceDeduction, 1000, "three late arrivals deduct one full day");
