@@ -53,9 +53,14 @@ assert.equal(balances[1].balance, 0);
 assert.equal(balances[1].discount, 0);
 
 const students = [
-  { admissionNo: "A1", studentName: "Student A", className: "Class 1", siblingGroup: "F1", siblingDiscountPercent: 10, transportFee: 400, transportRoute: "Route A" },
-  { admissionNo: "A2", studentName: "Student B", className: "Class 1", siblingGroup: "F1", siblingDiscountPercent: 10 },
-  { admissionNo: "B1", studentName: "Student C", className: "Class 2", siblingGroup: "F2", siblingDiscountPercent: 20 }
+  { admissionNo: "A1", studentName: "Student A", className: "Class 1", siblingName: "Student B", siblingAdmissionNo: "A2", siblingGroup: "F1" },
+  { admissionNo: "A2", studentName: "Student B", className: "Class 1", siblingName: "Student A", siblingAdmissionNo: "A1", siblingGroup: "F1" },
+  { admissionNo: "B1", studentName: "Student C", className: "Class 2" }
+];
+const transportFees = [
+  { admissionNo: "A1", route: "Route A", monthlyFee: 400, effectiveFrom: "01012027", status: "Active" },
+  { admissionNo: "A2", route: "Route B", monthlyFee: 500, effectiveFrom: "01022027", status: "Active" },
+  { admissionNo: "B1", route: "Route C", monthlyFee: 300, effectiveFrom: "01012027", status: "Inactive" }
 ];
 const structures = [
   { className: "Class 1", feeHead: "Tuition", frequency: "Monthly", amount: 1000 },
@@ -64,21 +69,22 @@ const structures = [
   { className: "Class 2", feeHead: "Tuition", frequency: "Monthly", amount: 1200 },
   { className: "Class 1", feeHead: "Annual Fee", frequency: "Annual", amount: 500 }
 ];
-const plan = buildMonthlyChargePlan({ students, structures, month: "012027", createdAt: "now", createdBy: "director" });
+const plan = buildMonthlyChargePlan({ students, structures, transportFees, month: "012027", createdAt: "now", createdBy: "director" });
 assert.equal(plan.charges.length, 6, "duplicate fee structures should not create duplicate charges");
 assert.equal(plan.charges.find(x => x.id === "A1-transport-012027").data.amount, 400);
+assert.equal(plan.charges.some(x => x.id === "A2-transport-012027"), false, "future transport assignment must not bill before its effective month");
+assert.equal(plan.charges.some(x => x.id === "B1-transport-012027"), false, "inactive transport assignment must not generate charges");
 assert.equal(plan.charges.find(x => x.id === "A1-tuition-012027").data.dateISO, "2027-01-01");
-assert.equal(plan.discounts.length, 2, "only students in a family with siblings receive generated sibling discounts");
-assert.equal(plan.discounts.find(x => x.id === "A1-sibling-012027").data.amount, 10);
+assert.equal(plan.discounts.length, 0, "sibling details do not automatically create discounts; discounts stay in the separate fee module");
 const rerun = buildMonthlyChargePlan({
   students, structures, month: "012027",
   existingCharges: plan.charges.map(x => ({ id: x.id })),
-  existingDiscounts: plan.discounts.map(x => ({ id: x.id }))
+  transportFees, existingDiscounts: plan.discounts.map(x => ({ id: x.id }))
 });
 assert.equal(rerun.charges.length, 0, "rerunning the same month must not duplicate charges");
-assert.equal(rerun.discounts.length, 0, "rerunning the same month must not duplicate discounts");
+assert.equal(rerun.discounts.length, 0, "monthly generation does not create admission-linked sibling discounts");
 const partial = buildMonthlyChargePlan({
-  students, structures, month: "012027",
+  students, structures, transportFees, month: "012027",
   existingCharges: [{ id: "A1-tuition-012027" }]
 });
 assert.equal(partial.charges.some(x => x.id === "A1-tuition-012027"), false);
@@ -89,7 +95,7 @@ const missingAdmission = buildMonthlyChargePlan({
   structures, month: "012027"
 });
 assert.equal(missingAdmission.charges.length, 0);
-console.log("Fee engine tests passed: student isolation, period matching, percentage/fixed discount caps, overpayment, per-student balances, duplicate structures, transport, sibling discounts, idempotent reruns, invalid month and missing admission number.");
+console.log("Fee engine tests passed: student isolation, period matching, percentage/fixed discount caps, overpayment, per-student balances, duplicate structures, separately managed transport, no admission-form fee coupling, idempotent reruns, invalid month and missing admission number.");
 
 const periodicStructures = [
   { className: "Class 1", feeHead: "Quarterly Tuition", frequency: "Quarterly", amount: 3000 },
