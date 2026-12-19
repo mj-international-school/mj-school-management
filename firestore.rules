@@ -128,7 +128,7 @@ service cloud.firestore {
     function permissionModuleName(collectionName) {
       return collectionName in ['assignments','academicSyllabus','academicResources','homework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
         collectionName in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' :
-        collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs','feeStructures','feeDiscounts','studentTransportFees'] ? 'fees' :
+        collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs','feeStructures','feeDiscounts','studentTransportFees','structureConfigurations','transportRoutes'] ? 'fees' :
         collectionName in ['stockMovements'] ? 'inventory' :
         collectionName in ['expenses','vendors','vendorTransactions','accountSettings'] ? 'accounts' :
         collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance','teacherAttendanceRequests'] ? 'attendance' :
@@ -182,8 +182,11 @@ service cloud.firestore {
       // Fee structures, recurring discounts and transport rates may be created by the Principal,
       // but existing entries and deletions remain Director-only as required by the billing workflow.
       let feeModule = moduleName in ['feeStructures','feeDiscounts','studentTransportFees'];
+      let structureModule = moduleName in ['structureConfigurations','transportRoutes'];
       let override = permissionValue(moduleName, actionName);
       return schoolDirector() ||
+        (structureModule && schoolPrincipal() && actionName in ['view','add','edit'] &&
+          (override is bool ? override : true)) ||
         (feeModule && schoolPrincipal() && actionName in ['view','add'] &&
           (override is bool ? override : true)) ||
         (!feeModule && (override is bool ? override : defaultModulePermission(moduleName, actionName)));
