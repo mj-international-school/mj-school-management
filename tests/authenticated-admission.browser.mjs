@@ -70,7 +70,7 @@ try {
   for (const [field, value] of Object.entries(dummy)) await page.locator(`[name="${field}"]`).fill(value);
   await page.locator("#recordForm button[type=submit]").click();
   await page.getByText("Saved successfully. Shared record ID: TEST-AUTO-001", { exact: true }).waitFor({ timeout: 10000 });
-  assert.ok(await page.getByText("TEST-AUTO-001", { exact: true }).count(), "saved dummy admission should appear in records");
+  await page.getByText("TEST-AUTO-001", { exact: true }).waitFor({ timeout: 10000 });
   console.log("Authenticated admission browser test passed: temporary emulator Director sign-in, Students screen, existing fields, no fee fields, and dummy admission save/read.");
 } finally {
   if (browser) await browser.close();
