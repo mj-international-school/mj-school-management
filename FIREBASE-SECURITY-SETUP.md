@@ -74,18 +74,15 @@ The root-level legacy access rules for `students`, `attendance`, `fees`, `paymen
 
 **Existing root-level legacy documents have not been deleted, migrated, or modified.** They remain in Firestore but are not accessible through the app's client rules. Do not delete or migrate those records as part of publishing these rules. Publish the complete updated `firestore.rules` in Firebase Console after reviewing it, then test with separate Director, Principal, Vice Principal, Teacher and Student accounts. GitHub Pages deployment does not publish Firestore rules.
 
-## Staff attendance, payroll and permission-control hardening (18 December 2026)
+## Director-controlled role permissions (19 December 2026)
 
-The updated `firestore.rules` source restricts these collections to the Director:
-- `rolePermissions`
-- `payrollRecords`
-- `staffPayments`
-- `staffPolicyRules`
-- `staffPolicyAudit`
+The fresh ERP permission matrix is deny-by-default for Principal, Vice Principal, Teacher and Student roles. The Director must explicitly grant View, Add, Edit and Delete access for each available workspace. Per-user boolean overrides take precedence over the saved role setting. The Director retains unrestricted access; the Permission Manager and account-administration controls remain Director-only.
 
-Principal and Vice Principal access to other school modules is retained. Publish the complete updated `firestore.rules` in Firebase Console before relying on these restrictions. GitHub Pages deployment does not publish Firestore rules.
+Firestore rules enforce the same permission matrix on the server, not only in the interface. Teacher and student reads remain scoped to assigned classes, their own records, published results or their own submissions as applicable. Principal and Vice Principal reads and writes also require explicit grants. Payroll and staff workspaces can be granted by the Director rather than being permanently hard-coded as Director-only.
 
-The staff workbench now saves attendance, teaching-day/session entries, advances, salary payments and policy rules to the nested `schoolDataFresh2027/{collection}/records/{recordId}` collections. Monthly payroll is stored as a Director-approved snapshot; salary disbursement requires an approved snapshot.
+The Permission Manager stores its matrix at `schoolDataFresh2027/rolePermissions/records/settings`. Do not grant permissions until the intended role workflow has been reviewed. Parent accounts are not a separate supported role in this build.
+
+**Important:** GitHub commits do not publish Firebase rules. Before live use, review and publish the complete `firestore.rules` and `storage.rules` in Firebase Console. Then test separate sample accounts for all five roles and confirm denied operations fail. Do not use live student data for the first test.
 
 ### Staff attendance photo storage and access
 
