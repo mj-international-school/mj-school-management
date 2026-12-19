@@ -32,7 +32,7 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), {
       roles: {
         student: { fees: { view: true } },
-        teacher: { attendance: { view: true } },
+        teacher: { attendance: { view: true, add: true } },
         principal: { attendance: { add: true } },
         vice_principal: { attendance: { add: true } }
       },
@@ -104,13 +104,23 @@ try {
   console.log("TEST Director access");
   console.log("TEST teacher attendance photo ownership");
   const teacherStorage = env.authenticatedContext("teacher-a").storage();
+  const principalStorage = env.authenticatedContext("principal-a").storage();
   const image = new Blob(["attendance-photo"], { type: "image/jpeg" });
+  console.log("TEST Storage academic attachments deny by default");
+  await assertFails(uploadBytes(storageRef(teacherStorage, "academicAttachments/lesson-1/file.jpg"), image, { contentType: "image/jpeg" }));
+  await assertFails(uploadBytes(storageRef(principalStorage, "academicAttachments/lesson-2/file.jpg"), image, { contentType: "image/jpeg" }));
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "schoolDataFresh2027/rolePermissions/records/settings"), {
+      roles: { teacher: { aiAcademics: { view: true, add: true } } }
+    }, { merge: true });
+  });
+  await assertSucceeds(uploadBytes(storageRef(teacherStorage, "academicAttachments/lesson-3/file.jpg"), image, { contentType: "image/jpeg" }));
   await assertSucceeds(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-1/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
   await assertFails(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-2/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
 
   const director = env.authenticatedContext("director-a").firestore();
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
-  console.log("Firestore and Storage authorization tests passed: deny-by-default, explicit student fee view, student isolation, teacher class scope, Principal and Vice Principal attendance grants, teacher photo ownership and Director access.");
+  console.log("Firestore and Storage authorization tests passed: deny-by-default, explicit student fee view, student isolation, teacher class scope, Principal and Vice Principal attendance grants, attendance photo ownership, academic attachment permission enforcement and Director access.");
 } finally {
   await env.cleanup();
 }
