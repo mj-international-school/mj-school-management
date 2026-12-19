@@ -52,7 +52,7 @@ jobs:
               'arrivalCapturedAt', 'departurePhotoUrl', 'data-approve-payroll',
               'lineId', 'unitPrice', 'printExamReports', 'buildMonthlyChargePlan',
               'buildPeriodicChargePlan', 'calculateFeeTotals', 'calculatePayrollRow',
-              'mergePermissionOverrides', 'advanceRecoveryPerMonth', 'Salary payment records are immutable', 'Approved or paid payroll cannot be deleted'
+              'mergePermissionOverrides', 'advanceRecoveryPerMonth', 'Charge amount must be greater than zero', 'Percentage discount cannot exceed 100%', 'This class already has this fee head and frequency.', 'Salary payment records are immutable', 'Approved or paid payroll cannot be deleted'
           ]
           missing = [item for item in required_app if item not in app]
           if missing:
