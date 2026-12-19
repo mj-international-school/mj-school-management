@@ -13,12 +13,23 @@ const auth = getAuth(app);
 connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
 const builtApp = await build({
   entryPoints: ["fresh-app/app.js"], bundle: true, format: "esm", platform: "browser", write: false,
-  alias: {
-    "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js": "firebase/app",
-    "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js": "firebase/auth",
-    "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js": "firebase/firestore",
-    "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js": "firebase/storage"
-  }
+  plugins: [{
+    name: "firebase-cdn-to-local-sdk",
+    setup(build) {
+      const modules = {
+        "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js": "firebase/app",
+        "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js": "firebase/auth",
+        "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js": "firebase/firestore",
+        "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js": "firebase/storage"
+      };
+      build.onResolve({ filter: /^https:/ }, args => modules[args.path] ? ({ path: modules[args.path], namespace: "firebase-sdk" }) : undefined);
+      build.onLoad({ filter: /.*/, namespace: "firebase-sdk" }, args => ({
+        contents: `export * from "${args.path}";`,
+        loader: "js",
+        resolveDir: process.cwd()
+      }));
+    }
+  }]
 });
 const appBundle = builtApp.outputFiles[0].text;
 const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules: await (await import("node:fs/promises")).readFile("firestore.rules", "utf8") } });
