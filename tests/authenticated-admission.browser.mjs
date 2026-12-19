@@ -10,7 +10,7 @@ const projectId = "demo-mj-school";
 const app = initializeApp({ apiKey: "demo-api-key", authDomain: "${projectId}.firebaseapp.com", projectId }, "admission-browser-test");
 const auth = getAuth(app);
 connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules: (await import("node:fs/promises")).readFile("firestore.rules", "utf8").then(x=>x) } });
+const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules: await (await import("node:fs/promises")).readFile("firestore.rules", "utf8") } });
 const server = spawn("python3", ["-m", "http.server", "4173", "--bind", "127.0.0.1"], { cwd: process.cwd(), stdio: "ignore" });
 let browser, credential;
 try {
