@@ -96,7 +96,7 @@ try {
   assert.equal(transportDoc.amount,1000,"separately configured transport fee should be generated");
 
   await page.locator("#nav").getByRole("button",{name:"Fees & Payments"}).click();
-  await page.getByRole("button",{name:"Payments"}).click();
+  await page.getByRole("button",{name:"Payments",exact:true}).click();
   const payment=page.locator("#recordForm");
   await payment.locator('[name="date"]').fill("01012027");
   await payment.locator('[name="receiptNo"]').fill("TEST-RECEIPT-001");
@@ -107,9 +107,10 @@ try {
   await payment.locator('[name="reference"]').fill("EMULATOR-TEST");
   await payment.locator('button[type="submit"]').click();
   await page.getByText(/Saved successfully.*TEST-RECEIPT-001/).waitFor({timeout:10000});
-  const paymentDoc=await testEnv.withSecurityRulesDisabled(async context=>{
+  let paymentDoc=null;
+  await testEnv.withSecurityRulesDisabled(async context=>{
     const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","payments","records","TEST-RECEIPT-001"));
-    return snap.exists()?snap.data():null;
+    paymentDoc=snap.exists()?snap.data():null;
   });
   assert.equal(paymentDoc?.amount,1000,"payment receipt should be saved");
   console.log("Authenticated Fees & Payments browser test passed: Director sign-in, fee structure, separate transport assignment, monthly tuition and transport charge generation, and payment receipt save/read.");
