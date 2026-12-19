@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,createUserWithEmailAndPassword,deleteUser,connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore,doc,getDoc,collection,getDocs,query,where,setDoc,deleteDoc,serverTimestamp,writeBatch,connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { getStorage,ref as storageRef,uploadBytes,getDownloadURL,runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
+import { getFirestore,doc,getDoc,collection,getDocs,query,where,setDoc,deleteDoc,serverTimestamp,writeBatch,runTransaction,connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getStorage,ref as storageRef,uploadBytes,getDownloadURL } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js";
 import { firebaseConfig } from "../firebase-config.js";
 import { calculateFeeTotals, calculateFinancialBalances, buildMonthlyChargePlan, buildPeriodicChargePlan } from "./fee-engine.js";
 import { calculatePayrollRow, isPayrollLocked } from "./payroll-engine.js";
