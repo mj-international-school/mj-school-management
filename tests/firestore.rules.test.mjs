@@ -141,6 +141,24 @@ try {
 
   const director = env.authenticatedContext("director-a").firestore();
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
+  console.log("TEST exam mark data integrity");
+  const examDirector = env.authenticatedContext("director-a").firestore();
+  await assertSucceeds(setDoc(doc(examDirector, "schoolDataFresh2027/examMarks/records/valid-mark"), {
+    examName: "Unit Test", className: "Class 5", admissionNo: "A-001",
+    subject: "Maths", maxMarks: 100, marks: 75, resultStatus: "Draft"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/examMarks/records/invalid-negative"), {
+    examName: "Unit Test", className: "Class 5", admissionNo: "A-001",
+    subject: "Maths", maxMarks: 100, marks: -1, resultStatus: "Draft"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/examMarks/records/invalid-overmax"), {
+    examName: "Unit Test", className: "Class 5", admissionNo: "A-001",
+    subject: "Maths", maxMarks: 100, marks: 101, resultStatus: "Draft"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/examMarks/records/invalid-zero-max"), {
+    examName: "Unit Test", className: "Class 5", admissionNo: "A-001",
+    subject: "Maths", maxMarks: 0, marks: 0, resultStatus: "Draft"
+  }));
   console.log("Firestore and Storage authorization tests passed: deny-by-default, explicit student fee view, student isolation, teacher class scope, Principal and Vice Principal attendance grants, attendance photo ownership, academic attachment permission enforcement and Director access.");
 } finally {
   await env.cleanup();
