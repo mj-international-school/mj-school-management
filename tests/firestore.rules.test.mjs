@@ -42,7 +42,7 @@ try {
     });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
-    await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", status: "Present" });
+    await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", studentName: "Student A" });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class6-a"), { className: "Class 6", admissionNo: "C-003", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-1"), { staffId: "teacher-1", staffCategory: "Teacher", userId: "teacher-a" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-2"), { staffId: "teacher-2", staffCategory: "Teacher", userId: "teacher-b" });
@@ -91,7 +91,7 @@ try {
   }));
 
   console.log("TEST ungranted writes are denied");
-  await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/attendance/records/teacher-new"), {
+  await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/students/records/teacher-new"), {
     className: "Class 5", admissionNo: "A-001", status: "Present"
   }));
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/charges/records/principal-charge"), {
