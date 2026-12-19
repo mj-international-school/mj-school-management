@@ -97,7 +97,7 @@ export function buildPeriodicChargePlan({ students = [], structures = [], existi
       if (structure.frequency !== frequency || String(structure.className ?? "").trim() !== String(student.className ?? "").trim()) continue;
       const feeHead = String(structure.feeHead || (isAnnual ? "Annual Fee" : frequency + " Fee")).trim();
       const amount = finite(structure.amount);
-      if (!feeHead || amount < 0) continue;
+      if (!feeHead || amount <= 0) continue;
       const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const id = admissionNo + "-" + slug + (isAnnual ? "-annual-" + period : "-" + frequency.toLowerCase() + "-" + period);
       if (ids.has(id)) continue;
