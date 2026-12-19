@@ -83,9 +83,10 @@ try {
   await page.getByText(/Generated \d+ new monthly charges/).waitFor({timeout:10000}).catch(async error=>{ throw new Error("Monthly generation notice missing. Page text: "+(await page.locator("body").innerText())+"; original: "+error.message); });
   const generationNotice=await page.locator("body").innerText();
   assert.match(generationNotice,/Generated \d+ new monthly charges/,"monthly charge generation should report its created charge count");
-  const generatedCharges=await testEnv.withSecurityRulesDisabled(async context=>{
+  let generatedCharges=[];
+  await testEnv.withSecurityRulesDisabled(async context=>{
     const snap=await getDocs(collection(context.firestore(),"schoolDataFresh2027","charges","records"));
-    return snap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.admissionNo===admissionNo&&item.period===month);
+    generatedCharges=snap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.admissionNo===admissionNo&&item.period===month);
   });
   const feeDoc=generatedCharges.find(item=>item.feeHead==="Tuition Fee"&&item.recordType==="charges");
   const transportDoc=generatedCharges.find(item=>item.feeHead==="Transport"&&item.recordType==="charges");
