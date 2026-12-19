@@ -6,6 +6,10 @@ on:
       - design/premium-navy-erp
   workflow_dispatch:
 
+concurrency:
+  group: fresh-school-security-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
