@@ -196,39 +196,31 @@ service cloud.firestore {
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
-      allow get, list: if
-        (studentReadableCollection(module) && studentOwnsRecord(module)) ||
-        teacherCanReadRecord(module) ||
-        ((schoolPermission(module, 'view') || (module == 'schoolSettings' && schoolDirector()) ||
-          (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
-          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
-          (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) ||
-          (schoolTeacher() && module == 'personSchedules' &&
-            ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
-             (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))) &&
-          (schoolDirector() ||
-           ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-           (schoolTeacher() && (
-             (module == 'schoolSettings' && schoolDirector()) ||
-             module in ['schoolHolidays','holidays','studentClosures'] ||
-             (module == 'students' && ((resource.data.className is string && classInList(resource.data.className, profile().get('assignedClasses', []))) ||
-               (resource.data.cls is string && classInList(resource.data.cls, profile().get('assignedClasses', []))))) ||
-             teacherCanReadRecord(module) ||
-             (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) ||
-             (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
-             (module == 'staff' && teacherOwnStaffRecord(recordId)) ||
-             (module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
-               (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))
-           )) ||
-           (schoolRole('student') && permissionGranted('schoolSettings', 'view') && module == 'schoolSettings') ||
-           (schoolRole('student') && permissionGranted(module, 'view') && module in ['schoolHolidays','holidays','studentClosures']) ||
-           (schoolRole('student') && permissionGranted(module, 'view') && module in ['examMarks','examReportDetails'] &&
-             resource.data.admissionNo == profile().get('admissionNo','') &&
-             (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
-           studentCanReadClassRecord(module) ||
-           (module == 'homework' && studentCanReadHomework()) ||
-           (module == 'assignmentSubmissions' && student() && permissionGranted('assignmentSubmissions', 'view') && resource.data.studentUid == request.auth.uid))
-        );
+      // Every non-Director read requires an explicit View grant, followed by role-specific data scoping.
+      allow get, list: if schoolDirector() ||
+        (schoolPermission(module, 'view') && (
+          ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+          (schoolTeacher() && (
+            teacherCanReadRecord(module) ||
+            (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) ||
+            (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
+            (module == 'staff' && teacherOwnStaffRecord(recordId)) ||
+            (module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
+              (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
+            (module in ['schoolHolidays','holidays','studentClosures'])
+          )) ||
+          (schoolRole('student') && (
+            (studentReadableCollection(module) && studentOwnsRecord(module)) ||
+            (module == 'schoolSettings') ||
+            (module in ['schoolHolidays','holidays','studentClosures']) ||
+            (module in ['examMarks','examReportDetails'] &&
+              resource.data.admissionNo == profile().get('admissionNo','') &&
+              (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
+            studentCanReadClassRecord(module) ||
+            (module == 'homework' && studentCanReadHomework()) ||
+            (module == 'assignmentSubmissions' && resource.data.studentUid == request.auth.uid)
+          ))
+        ));
       allow create: if schoolPermission(module, 'add') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
