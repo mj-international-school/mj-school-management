@@ -9,7 +9,9 @@ import { mergePermissionOverrides, permissionAllowed } from "./permission-engine
 import { calculateAvailableStock, stockMovementDelta } from "./inventory-engine.js";
 import { validateExamMark } from "./exam-engine.js";
 
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),accountApp=initializeApp(firebaseConfig,"accountProvisioner"),accountAuth=getAuth(accountApp);\n// Local browser tests use isolated Firebase emulators; deployed hosts always use the configured live services.\nif(["localhost","127.0.0.1"].includes(location.hostname)){connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});connectFirestoreEmulator(db,"127.0.0.1",8080);}
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),accountApp=initializeApp(firebaseConfig,"accountProvisioner"),accountAuth=getAuth(accountApp);
+// Local browser tests use isolated Firebase emulators; deployed hosts always use the configured live services.
+if(["localhost","127.0.0.1"].includes(location.hostname)){connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});connectFirestoreEmulator(db,"127.0.0.1",8080);}
 const DIRECTOR_UID="RBOpftGUzKhH5LZZmZsFYQzCb9s2",ROOT="schoolDataFresh2027";
 const $=s=>document.querySelector(s), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateNow=()=>{const d=new Date();return String(d.getDate()).padStart(2,"0")+String(d.getMonth()+1).padStart(2,"0")+d.getFullYear()};
