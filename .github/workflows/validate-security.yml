@@ -36,7 +36,8 @@ jobs:
           node --check --input-type=module < tests/inventory-engine.test.mjs
           node --check --input-type=module < tests/exam-engine.test.mjs
           node --check --input-type=module < tests/payroll-engine.test.mjs
-          node --check --input-type=module < tests/browser-smoke.mjs\n          node --check --input-type=module < tests/authenticated-admission.browser.mjs
+          node --check --input-type=module < tests/browser-smoke.mjs
+          node --check --input-type=module < tests/authenticated-admission.browser.mjs
 
       - name: Confirm Firebase emulator files
         run: test -s firestore.rules && test -s storage.rules && test -s firebase.json && test -s fresh-app/index.html
