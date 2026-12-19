@@ -40,6 +40,8 @@ try {
         "student-b": { fees: { view: false } }
       }
     });
+    await setDoc(doc(db, "schoolDataFresh2027/students/records/A-001"), { admissionNo: "A-001", studentName: "Student A", className: "Class 5" });
+    await setDoc(doc(db, "schoolDataFresh2027/students/records/B-002"), { admissionNo: "B-002", studentName: "Student B", className: "Class 5" });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
     await setDoc(doc(db, "schoolDataFresh2027/payments/records/payment-a"), { admissionNo: "A-001", amount: 250 });
@@ -158,6 +160,18 @@ try {
   await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/examMarks/records/invalid-zero-max"), {
     examName: "Unit Test", className: "Class 5", admissionNo: "A-001",
     subject: "Maths", maxMarks: 0, marks: 0, resultStatus: "Draft"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/examMarks/records/invalid-class"), {
+    examName: "Unit Test", className: "Class 6", admissionNo: "A-001",
+    subject: "Maths", maxMarks: 100, marks: 75, resultStatus: "Draft"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/examMarks/records/unknown-student"), {
+    examName: "Unit Test", className: "Class 5", admissionNo: "UNKNOWN",
+    subject: "Maths", maxMarks: 100, marks: 75, resultStatus: "Draft"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/examMarks/records/invalid-name"), {
+    examName: "Unit Test", className: "Class 5", admissionNo: "A-001",
+    studentName: "Wrong Student", subject: "Maths", maxMarks: 100, marks: 75, resultStatus: "Draft"
   }));
   console.log("TEST inventory transaction validation and immutable stock history");
   await assertSucceeds(setDoc(doc(examDirector, "schoolDataFresh2027/inventoryItems/records/PEN-01"), {
