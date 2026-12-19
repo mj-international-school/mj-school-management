@@ -111,3 +111,5 @@ const annual = buildPeriodicChargePlan({ students: [students[0]], structures: pe
 assert.equal(annual.charges.length, 1, "duplicate annual fee heads must be collapsed");
 assert.equal(annual.charges[0].data.academicYear, "2027-2028");
 assert.throws(() => buildPeriodicChargePlan({ frequency: "Annual", period: "2027-28" }), /YYYY/);
+const zeroPeriodic = buildPeriodicChargePlan({ students: [students[0]], structures: [{ className: "Class 1", feeHead: "Zero Fee", frequency: "Quarterly", amount: 0 }], frequency: "Quarterly", period: "042027" });
+assert.equal(zeroPeriodic.charges.length, 0, "zero-value periodic fee structures must not generate charge records");
