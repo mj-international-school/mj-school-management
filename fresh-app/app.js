@@ -9,7 +9,8 @@ import { mergePermissionOverrides, permissionAllowed } from "./permission-engine
 import { calculateAvailableStock, stockMovementDelta } from "./inventory-engine.js";
 import { validateExamMark } from "./exam-engine.js";
 
-const runtimeConfig=["localhost","127.0.0.1"].includes(location.hostname)?{...firebaseConfig,projectId:"demo-mj-school"}:firebaseConfig;\nconst app=initializeApp(runtimeConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),accountApp=initializeApp(runtimeConfig,"accountProvisioner"),accountAuth=getAuth(accountApp);
+const runtimeConfig=["localhost","127.0.0.1"].includes(location.hostname)?{...firebaseConfig,projectId:"demo-mj-school"}:firebaseConfig;
+const app=initializeApp(runtimeConfig),auth=getAuth(app),db=getFirestore(app),storage=getStorage(app),accountApp=initializeApp(runtimeConfig,"accountProvisioner"),accountAuth=getAuth(accountApp);
 // Local browser tests use isolated Firebase emulators; deployed hosts always use the configured live services.
 if(["localhost","127.0.0.1"].includes(location.hostname)){connectAuthEmulator(auth,"http://127.0.0.1:9099",{disableWarnings:true});connectFirestoreEmulator(db,"127.0.0.1",8080);}
 const DIRECTOR_UID="RBOpftGUzKhH5LZZmZsFYQzCb9s2",ROOT="schoolDataFresh2027";
