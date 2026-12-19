@@ -8,7 +8,7 @@ import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword, deleteUse
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 
 const projectId = "demo-mj-school";
-const app = initializeApp({ apiKey: "demo-api-key", authDomain: "${projectId}.firebaseapp.com", projectId }, "admission-browser-test");
+const app = initializeApp({ apiKey: "demo-api-key", authDomain: "demo-mj-school.firebaseapp.com", projectId }, "admission-browser-test");
 const auth = getAuth(app);
 connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
 const builtApp = await build({
@@ -22,7 +22,7 @@ const builtApp = await build({
         "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js": "firebase/firestore",
         "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js": "firebase/storage"
       };
-      build.onResolve({ filter: /^https:\/\/www\\.gstatic\\.com\\/firebasejs\\/10\\.14\\.1\\/firebase-(app|auth|firestore|storage)\\.js$/ }, args => ({ path: modules[args.path] }));
+      build.onResolve({ filter: /^https:/ }, args => modules[args.path] ? ({ path: modules[args.path] }) : undefined);
     }
   }]
 });
