@@ -127,6 +127,8 @@ try {
   await assertSucceeds(uploadBytes(storageRef(teacherStorage, "academicAttachments/lesson-3/file.jpg"), image, { contentType: "image/jpeg" }));
   await assertSucceeds(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-1/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
   await assertFails(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-2/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
+  await assertSucceeds(uploadBytes(storageRef(principalStorage, "schoolSettings/staffAttendance/driver-1/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
+  await assertFails(uploadBytes(storageRef(principalStorage, "schoolSettings/staffAttendance/principal-1/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
 
   const director = env.authenticatedContext("director-a").firestore();
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
