@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
@@ -68,6 +68,15 @@ try {
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/discounts/records/discount-a")));
   await assertFails(getDoc(doc(student, "schoolDataFresh2027/discounts/records/discount-b")));
 
+  console.log("TEST teacher late arrival half-day attendance capture");
+  const teacherAttendance = env.authenticatedContext("teacher-a").firestore();
+  await assertSucceeds(setDoc(doc(teacherAttendance, "schoolDataFresh2027/staffAttendance/records/teacher-1-20122026"), {
+    id: "teacher-1", staffId: "teacher-1", staffUid: "teacher-a", staffName: "Teacher One",
+    staffCategory: "Teacher", date: "20122026", arrival: "103000", lateMinutes: 75,
+    arrivalPhotoUrl: "https://example.test/arrival.jpg", arrivalPhotoPath: "schoolSettings/staffAttendance/teacher-1/20122026/arrival/arrival.jpg",
+    arrivalCapturedAt: serverTimestamp(), updatedAt: serverTimestamp(), status: "Half Day",
+    recordType: "staffAttendance", markedBy: "teacher-a"
+  }));
   console.log("TEST teacher assigned class scope");
   const teacher = env.authenticatedContext("teacher-a").firestore();
   await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class5-a")));
