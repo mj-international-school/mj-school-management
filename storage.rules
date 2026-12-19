@@ -33,9 +33,15 @@ service firebase.storage {
          (request.auth.token.get('email','') is string && request.auth.token.get('email','') != '' &&
           staffRecord(staffId).get('email','') == request.auth.token.get('email','')));
     }
+    function supportStaffPath(staffId) {
+      return /databases/(default)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
+    }
     function managerCanMark(staffId) {
-      return schoolDirector() || (schoolManager() && firestore.exists(staffPath(staffId)) &&
-        !(staffRecord(staffId).get('staffCategory','') in ['Principal','Vice Principal']));
+      return schoolDirector() || (schoolManager() && (
+        (firestore.exists(staffPath(staffId)) &&
+          !(staffRecord(staffId).get('staffCategory','') in ['Principal','Vice Principal'])) ||
+        firestore.exists(supportStaffPath(staffId))
+      ));
     }
     function validImage() {
       return request.resource != null && request.resource.size < 5 * 1024 * 1024 &&
