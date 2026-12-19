@@ -7,6 +7,9 @@ export function validateExamMark(mark = {}, students = []) {
   if (String(student.className) !== String(mark.className)) {
     return { ok: false, message: "The selected student does not belong to this class." };
   }
+  if (mark.studentName && String(mark.studentName).trim() !== String(student.studentName || "").trim()) {
+    return { ok: false, message: "Student name does not match the selected admission number." };
+  }
   const maximum = Number(mark.maxMarks), obtained = Number(mark.marks);
   if (!Number.isFinite(maximum) || maximum <= 0) return { ok: false, message: "Maximum marks must be greater than zero." };
   if (!Number.isFinite(obtained) || obtained < 0 || obtained > maximum) {
