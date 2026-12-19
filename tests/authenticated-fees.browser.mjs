@@ -80,7 +80,9 @@ try {
 
   await page.locator("#nav").getByRole("button",{name:"Fees & Payments"}).click();
   await page.getByRole("button",{name:"Generate monthly charges"}).click();
-  await page.getByText(/Generated 2 new monthly charges/).waitFor({timeout:10000});
+  await page.getByText(/Generated \\d+ new monthly charges/).waitFor({timeout:10000}).catch(async error=>{ throw new Error("Monthly generation notice missing. Page text: "+(await page.locator("body").innerText())+"; original: "+error.message); });
+  const generationNotice=await page.locator("body").innerText();
+  assert.match(generationNotice,/Generated 2 new monthly charges/,"expected tuition and transport charges to be generated");
   const feeDoc=await testEnv.withSecurityRulesDisabled(async context=>{
     const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","charges","records",admissionNo+"-tuition-fee-"+month));
     return snap.exists()?snap.data():null;
