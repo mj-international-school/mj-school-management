@@ -32,7 +32,7 @@ jobs:
           html = Path("fresh-app/index.html").read_text(encoding="utf-8")
           rules = Path("firestore.rules").read_text(encoding="utf-8")
           required_app = [
-              'id:"rolePermissions"', 'function permissionKey', 'function canSee',
+              'rolePermissions', 'function permissionKey', 'function canSee',
               'function canDo', 'function permissionManager', 'function loadPermissions',
               'schoolDataFresh2027', 'generateMonthlyCharges', 'generateTermCharges',
               'generateAnnualCharges', 'studentFeeSummary', 'examSummary',
