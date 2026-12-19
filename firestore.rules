@@ -85,13 +85,13 @@ service cloud.firestore {
         profile().className is string && ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className]))) &&
         (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
-    function studentOwnsRecord() {
+    function studentOwnsRecord(collectionName) {
       let uid = signedIn() ? request.auth.uid : 'anonymous';
       let userPath = /databases/$(database)/documents/users/$(uid);
       let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
       let admissionNo = userData.get('admissionNo', '');
       return userData.get('active', false) == true && userData.get('role', '') == 'student' &&
-        permissionGranted(name, 'view') && admissionNo is string &&
+        permissionGranted(collectionName, 'view') && admissionNo is string &&
         ((resource.data.admissionNo is string && resource.data.admissionNo == admissionNo) ||
          (resource.data.adm is string && resource.data.adm == admissionNo));
     }
@@ -197,7 +197,7 @@ service cloud.firestore {
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
       allow get, list: if
-        (studentReadableCollection(module) && studentOwnsRecord()) ||
+        (studentReadableCollection(module) && studentOwnsRecord(module)) ||
         teacherCanReadRecord(module) ||
         ((schoolPermission(module, 'view') || (module == 'schoolSettings' && schoolDirector()) ||
           (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
@@ -268,7 +268,7 @@ service cloud.firestore {
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
       match /changeHistory/{historyId} {
-        allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
+        allow read, create: if schoolDirector();
         allow update, delete: if false;
       }
     }
