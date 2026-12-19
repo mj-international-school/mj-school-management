@@ -15,7 +15,7 @@ export function calculatePayrollRow(person, attendanceRows = [], advances = [], 
     if (eligibleForLateRule && lateMinutes > 60) { half++; continue; }
     if (earlyMinutes > 60) { half++; continue; }
     if (row.status === "Half Day") {
-      if (eligibleForLateRule || earlyMinutes > 60) half++;
+      if (eligibleForLateRule || earlyMinutes > 60 || lateMinutes <= 60) half++;
       continue;
     }
     if (eligibleForLateRule && (lateMinutes >= 15 && lateMinutes <= 60 || row.status === "Late")) late++;
