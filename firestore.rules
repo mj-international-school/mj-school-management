@@ -51,6 +51,17 @@ service cloud.firestore {
     function studentReadableCollection(name) {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts'];
     }
+    function validStaffPayment(recordId, data) {
+      let payrollPath = /databases/$(database)/documents/schoolDataFresh2027/payrollRecords/records/$(recordId);
+      return data.get('month', '') is string &&
+        data.get('staffId', '') is string &&
+        data.get('amount', 0) is number && data.get('amount', 0) > 0 &&
+        recordId == data.get('month', '') + '-' + data.get('staffId', '') &&
+        exists(payrollPath) &&
+        get(payrollPath).data.get('status', '') == 'Approved' &&
+        get(payrollPath).data.get('staffId', '') == data.get('staffId', '') &&
+        get(payrollPath).data.get('netPay', -1) == data.get('amount', 0);
+    }
     function validExamMark(data) {
       return data.get('examName', '') is string && data.get('examName', '') != '' &&
         data.get('className', '') is string && data.get('className', '') != '' &&
@@ -230,7 +241,7 @@ service cloud.firestore {
             (module == 'assignmentSubmissions' && resource.data.studentUid == request.auth.uid)
           ))
         ));
-      allow create: if (module != 'examMarks' || validExamMark(request.resource.data)) && schoolPermission(module, 'add') && (
+      allow create: if (module != 'examMarks' || validExamMark(request.resource.data)) && (module != 'staffPayments' || validStaffPayment(recordId, request.resource.data)) && schoolPermission(module, 'add') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
@@ -247,7 +258,7 @@ service cloud.firestore {
           || teacherCanWriteRecord(module, 'add')
         ))
       );
-      allow update: if (module != 'examMarks' || validExamMark(request.resource.data)) && schoolPermission(module, 'edit') && (
+      allow update: if module != 'staffPayments' && (module != 'examMarks' || validExamMark(request.resource.data)) && schoolPermission(module, 'edit') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId))) ||
@@ -264,7 +275,7 @@ service cloud.firestore {
           teacherCanWriteRecord(module, 'edit')
         ))
       );
-      allow delete: if schoolPermission(module, 'delete') && (
+      allow delete: if module != 'staffPayments' && schoolPermission(module, 'delete') && (
         schoolDirector() || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) &&
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
