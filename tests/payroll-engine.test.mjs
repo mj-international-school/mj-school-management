@@ -3,28 +3,28 @@ import { calculatePayrollRow, isPayrollLocked } from "../fresh-app/payroll-engin
 
 const person = { staffId: "T1", displayName: "Teacher", staffCategory: "Teacher", salary: 30000, advanceRecoveryPerMonth: 1500 };
 const row = (day, extra = {}) => ({ staffId: "T1", date: day + "122026", status: "Present", lateMinutes: 0, earlyMinutes: 0, ...extra });
-let result = calculatePayrollRow(person, [row("0112"), row("0212"), row("0312", { lateMinutes: 15, status: "Late" })], [], "122026");
+let result = calculatePayrollRow(person, [row("01"), row("02"), row("03", { lateMinutes: 15, status: "Late" })], [], "122026");
 assert.equal(result.late, 3);
 assert.equal(result.lateDeduction, 1);
 assert.equal(result.attendanceDeduction, 1000, "three late arrivals deduct one full day");
 
-result = calculatePayrollRow(person, [row("0112", { lateMinutes: 60, status: "Late" }), row("0212", { lateMinutes: 60, status: "Late" }), row("0312", { lateMinutes: 60, status: "Late" }), row("0412", { lateMinutes: 61, status: "Half Day" })], [], "122026");
+result = calculatePayrollRow(person, [row("01", { lateMinutes: 60, status: "Late" }), row("02", { lateMinutes: 60, status: "Late" }), row("03", { lateMinutes: 60, status: "Late" }), row("04", { lateMinutes: 61, status: "Half Day" })], [], "122026");
 assert.equal(result.late, 3);
 assert.equal(result.half, 1);
 assert.equal(result.attendanceDeduction, 1500, "three late arrivals plus one over-one-hour late equals 1.5 days");
 
-result = calculatePayrollRow(person, [row("0112", { earlyMinutes: 61 })], [], "122026");
+result = calculatePayrollRow(person, [row("01", { earlyMinutes: 61 })], [], "122026");
 assert.equal(result.half, 1);
 assert.equal(result.attendanceDeduction, 500, "leaving more than one hour early deducts half a day");
 
-result = calculatePayrollRow(person, [row("0112", { status: "Absent" })], [], "122026");
+result = calculatePayrollRow(person, [row("01", { status: "Absent" })], [], "122026");
 assert.equal(result.absent, 1);
 assert.equal(result.attendanceDeduction, 1000, "absence deducts one full day");
 
 result = calculatePayrollRow({ ...person, staffCategory: "Driver" }, [
-  row("0112", { lateMinutes: 20, status: "Late" }),
-  row("0212", { lateMinutes: 70, status: "Half Day" }),
-  row("0312", { earlyMinutes: 61 })
+  row("01", { lateMinutes: 20, status: "Late" }),
+  row("02", { lateMinutes: 70, status: "Half Day" }),
+  row("03", { earlyMinutes: 61 })
 ], [], "122026");
 assert.equal(result.late, 0, "support staff are exempt from late-coming deductions");
 assert.equal(result.half, 1, "support staff still receive an early-departure half-day deduction");
@@ -38,7 +38,7 @@ result = calculatePayrollRow(person, [], [
 assert.equal(result.advanceRecovery, 1500, "advance recovery is capped by the monthly recovery setting");
 assert.equal(result.net, 28500);
 
-result = calculatePayrollRow(person, [row("0112"), row("0112", { status: "Absent" })], [], "122026");
+result = calculatePayrollRow(person, [row("01"), row("01", { status: "Absent" })], [], "122026");
 assert.equal(result.absent, 1, "duplicate attendance rows for one staff member and date count once");
 
 assert.equal(isPayrollLocked("Approved"), true);
