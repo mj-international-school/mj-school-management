@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildMonthlyChargePlan, calculateFeeTotals, calculateFinancialBalances } from "../fresh-app/fee-engine.js";
+import { buildMonthlyChargePlan, buildPeriodicChargePlan, calculateFeeTotals, calculateFinancialBalances } from "../fresh-app/fee-engine.js";
 
 const charges = [
   { id: "a1", admissionNo: "A1", period: "012027", amount: 1000 },
@@ -90,3 +90,18 @@ const missingAdmission = buildMonthlyChargePlan({
 });
 assert.equal(missingAdmission.charges.length, 0);
 console.log("Fee engine tests passed: student isolation, period matching, percentage/fixed discount caps, overpayment, per-student balances, duplicate structures, transport, sibling discounts, idempotent reruns, invalid month and missing admission number.");
+
+const periodicStructures = [
+  { className: "Class 1", feeHead: "Quarterly Tuition", frequency: "Quarterly", amount: 3000 },
+  { className: "Class 1", feeHead: "Quarterly Tuition", frequency: "Quarterly", amount: 3500 },
+  { className: "Class 1", feeHead: "Annual Fee", frequency: "Annual", amount: 5000 },
+  { className: "Class 1", feeHead: "Annual Fee", frequency: "Annual", amount: 6000 }
+];
+const quarterly = buildPeriodicChargePlan({ students: [students[0]], structures: periodicStructures, frequency: "Quarterly", period: "042027" });
+assert.equal(quarterly.charges.length, 1, "duplicate quarterly fee heads must be collapsed");
+assert.equal(quarterly.charges[0].data.dateISO, "2027-04-01");
+assert.equal(buildPeriodicChargePlan({ students: [students[0]], structures: periodicStructures, existingCharges: quarterly.charges, frequency: "Quarterly", period: "042027" }).charges.length, 0);
+const annual = buildPeriodicChargePlan({ students: [students[0]], structures: periodicStructures, frequency: "Annual", period: "2027" });
+assert.equal(annual.charges.length, 1, "duplicate annual fee heads must be collapsed");
+assert.equal(annual.charges[0].data.academicYear, "2027-2028");
+assert.throws(() => buildPeriodicChargePlan({ frequency: "Annual", period: "2027-28" }), /YYYY/);
