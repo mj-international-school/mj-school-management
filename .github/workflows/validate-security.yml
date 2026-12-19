@@ -99,7 +99,7 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-          node --experimental-default-type=module tests/browser-smoke.mjs
+          node tests/browser-smoke.mjs
 
       - name: Validate Firestore and Storage rules with emulators
         run: |
