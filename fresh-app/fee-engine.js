@@ -9,6 +9,7 @@ export function calculateFeeTotals({ charges = [], payments = [], discounts = []
     const eligible = scopedCharges
       .filter(c => !item.period || String(c.period ?? "") === String(item.period))
       .reduce((sum, c) => sum + Math.max(0, finite(c.amount)), 0);
+    if (eligible <= 0) continue;
     const raw = item.discountType === "percent"
       ? eligible * Math.min(100, Math.max(0, finite(item.amount))) / 100
       : Math.max(0, finite(item.amount));
