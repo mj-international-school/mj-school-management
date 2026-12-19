@@ -51,35 +51,6 @@ service cloud.firestore {
     function studentReadableCollection(name) {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts'];
     }
-    function teacherCanReadRecord(name) {
-      let uid = signedIn() ? request.auth.uid : 'anonymous';
-      let userPath = /databases/$(database)/documents/users/$(uid);
-      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
-      let assigned = userData.get('assignedClasses', []);
-      let key = permissionModuleName(name);
-      let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
-      let settings = exists(permissionPath) ? get(permissionPath).data : {};
-      let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get('view', null);
-      let roleAction = settings.get('roles', {}).get('teacher', {}).get(key, {}).get('view', null);
-      return userData.get('active', false) == true && userData.get('role', '') == 'teacher' &&
-        (userAction is bool ? userAction : roleAction) == true &&
-        (name == 'academicAttachments' ||
-         (name in ['students','attendance','homework','teachingDiary','remedialPlans','examPlans','examMarks','examSchemes'] &&
-          ((resource.data.className is string && resource.data.className in assigned) ||
-           (resource.data.cls is string && resource.data.cls in assigned))));
-    }
-    function teacherCanWriteRecord(name, actionName) {
-      return teacher() && (
-        (name == 'academicAttachments') ||
-        (name == 'students' && (permissionGranted('students', actionName) || (actionName == 'add' && permissionValue('students', 'add') == null)) &&
-          request.resource.data.className is string &&
-          classInList(request.resource.data.className, profile().assignedClasses)) ||
-        (academicCollection(name) &&
-          request.resource.data.className is string &&
-          classInList(request.resource.data.className, profile().assignedClasses) &&
-          (name == 'attendance' || (request.resource.data.subject is string && request.resource.data.subject in profile().assignedSubjects)))
-      );
-    }
     function studentOwnsNewRecord() {
       return student() && profile().admissionNo is string &&
         ((request.resource.data.admissionNo is string && request.resource.data.admissionNo == profile().admissionNo) ||
@@ -121,6 +92,35 @@ service cloud.firestore {
     function permissionGranted(moduleName, actionName) {
       let value = permissionValue(moduleName, actionName);
       return value is bool && value == true;
+    }
+    function teacherCanReadRecord(name) {
+      let uid = signedIn() ? request.auth.uid : 'anonymous';
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      let assigned = userData.get('assignedClasses', []);
+      let key = permissionModuleName(name);
+      let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = exists(permissionPath) ? get(permissionPath).data : {};
+      let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get('view', null);
+      let roleAction = settings.get('roles', {}).get('teacher', {}).get(key, {}).get('view', null);
+      return userData.get('active', false) == true && userData.get('role', '') == 'teacher' &&
+        (userAction is bool ? userAction : roleAction) == true &&
+        (name == 'academicAttachments' ||
+         (name in ['students','attendance','homework','teachingDiary','remedialPlans','examPlans','examMarks','examSchemes'] &&
+          ((resource.data.className is string && resource.data.className in assigned) ||
+           (resource.data.cls is string && resource.data.cls in assigned))));
+    }
+    function teacherCanWriteRecord(name, actionName) {
+      return teacher() && (
+        (name == 'academicAttachments') ||
+        (name == 'students' && (permissionGranted('students', actionName) || (actionName == 'add' && permissionValue('students', 'add') == null)) &&
+          request.resource.data.className is string &&
+          classInList(request.resource.data.className, profile().assignedClasses)) ||
+        (academicCollection(name) &&
+          request.resource.data.className is string &&
+          classInList(request.resource.data.className, profile().assignedClasses) &&
+          (name == 'attendance' || (request.resource.data.subject is string && request.resource.data.subject in profile().assignedSubjects)))
+      );
     }
     function studentOwnsRecord(collectionName) {
       let uid = signedIn() ? request.auth.uid : 'anonymous';
