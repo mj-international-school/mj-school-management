@@ -42,7 +42,7 @@ try {
   await testEnv.withSecurityRulesDisabled(async context => {
     const db=context.firestore();
     await setDoc(doc(db,"users",credential.user.uid),{displayName:"Temporary Fees Director",role:"director",active:true,assignedClasses:[],assignedSubjects:[]});
-    await setDoc(doc(db,"schoolDataFresh2027","students",admissionNo),{
+    await setDoc(doc(db,"schoolDataFresh2027","students","records",admissionNo),{
       admissionNo,studentName:"Fee Test Student",className:"Class 1",section:"A",guardianName:"Test Guardian",phone:"9000000002"
     });
   });
@@ -80,14 +80,13 @@ try {
 
   await page.locator("#nav").getByRole("button",{name:"Fees & Payments"}).click();
   await page.getByRole("button",{name:"Generate monthly charges"}).click();
-  await page.getByRole("button",{name:"Generate monthly charges"}).click().catch(()=>{});
   await page.getByText(/Generated 2 new monthly charges/).waitFor({timeout:10000});
   const feeDoc=await testEnv.withSecurityRulesDisabled(async context=>{
-    const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","charges",admissionNo+"-tuition-fee-"+month));
+    const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","charges","records",admissionNo+"-tuition-fee-"+month));
     return snap.exists()?snap.data():null;
   });
   const transportDoc=await testEnv.withSecurityRulesDisabled(async context=>{
-    const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","charges",admissionNo+"-transport-"+month));
+    const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","charges","records",admissionNo+"-transport-"+month));
     return snap.exists()?snap.data():null;
   });
   assert.equal(feeDoc?.amount,5000,"monthly class fee should be generated");
@@ -106,7 +105,7 @@ try {
   await payment.locator('button[type="submit"]').click();
   await page.getByText(/Saved successfully.*TEST-RECEIPT-001/).waitFor({timeout:10000});
   const paymentDoc=await testEnv.withSecurityRulesDisabled(async context=>{
-    const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","payments","TEST-RECEIPT-001"));
+    const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","payments","records","TEST-RECEIPT-001"));
     return snap.exists()?snap.data():null;
   });
   assert.equal(paymentDoc?.amount,1000,"payment receipt should be saved");
