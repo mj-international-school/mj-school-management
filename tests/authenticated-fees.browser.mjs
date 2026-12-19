@@ -23,7 +23,7 @@ const builtApp = await build({
         "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js": "firebase/firestore",
         "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js": "firebase/storage"
       };
-      build.onResolve({ filter: /^https:/ }, args => modules[args.path] ? ({ path: args.path, namespace: "firebase-sdk" }) : undefined);
+      build.onResolve({ filter: /^https:/ }, args => modules[args.path] ? ({ path: modules[args.path], namespace: "firebase-sdk" }) : undefined);
       build.onLoad({ filter: /.*/, namespace: "firebase-sdk" }, args => ({ contents: `export * from "${args.path}";`, loader: "js", resolveDir: process.cwd() }));
     }
   }]
