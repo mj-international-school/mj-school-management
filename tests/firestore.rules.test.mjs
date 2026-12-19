@@ -28,6 +28,9 @@ try {
         student: { fees: { view: true } },
         teacher: { attendance: { view: true } },
         principal: { attendance: { add: true } }
+      },
+      users: {
+        "student-b": { fees: { view: false } }
       }
     });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
