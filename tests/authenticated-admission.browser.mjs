@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium } from "playwright";
+import { initializeApp } from "firebase/app";
+import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword, deleteUser } from "firebase/auth";
+import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
+
+const projectId = "demo-mj-school";
+const app = initializeApp({ apiKey: "demo-api-key", authDomain: "${projectId}.firebaseapp.com", projectId }, "admission-browser-test");
+const auth = getAuth(app);
+connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules: (await import("node:fs/promises")).readFile("firestore.rules", "utf8").then(x=>x) } });
+const server = spawn("python3", ["-m", "http.server", "4173", "--bind", "127.0.0.1"], { cwd: process.cwd(), stdio: "ignore" });
+let browser, credential;
+try {
+  let ready = false;
+  for (let i=0;i<40;i++) { try { const r=await fetch("http://127.0.0.1:4173/fresh-app/"); if(r.ok){ready=true;break;} } catch {} await delay(250); }
+  assert.equal(ready,true,"local app server should start");
+  credential = await createUserWithEmailAndPassword(auth, "director-test@mj-school.local", "TestOnly-2027!");
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const { doc, setDoc } = await import("firebase/firestore");
+    await setDoc(doc(context.firestore(), "users", credential.user.uid), {
+      displayName: "Temporary Test Director", role: "director", active: true,
+      assignedClasses: [], assignedSubjects: []
+    });
+  });
+  browser = await chromium.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto("http://127.0.0.1:4173/fresh-app/", { waitUntil: "domcontentloaded" });
+  await page.locator("#loginId").fill("director-test@mj-school.local");
+  await page.locator("#password").fill("TestOnly-2027!");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText("Temporary Test Director").waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "Students" }).click();
+  await page.getByText("Admission No.").waitFor();
+  for (const field of ["studentName","className","section","dob","guardianName","phone","siblingName","siblingAdmissionNo","siblingGroup"]) {
+    assert.ok(await page.locator(`[name="${field}"]`).count(), `admission field missing: ${field}`);
+  }
+  for (const field of ["fee","transportFee","discount"]) {
+    assert.equal(await page.locator(`[name*="${field}" i]`).count(), 0, `fee field must not appear in admission form: ${field}`);
+  }
+  console.log("Authenticated admission browser test passed: temporary emulator Director sign-in, Students screen, required existing fields, and no fee fields.");
+} finally {
+  if (browser) await browser.close();
+  if (credential) { try { await deleteUser(credential.user); } catch {} }
+  await testEnv.cleanup();
+  server.kill("SIGTERM");
+}
