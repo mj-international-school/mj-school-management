@@ -78,3 +78,40 @@ function finite(value) {
   return Number.isFinite(n) ? n : 0;
 }
 function money(value) { return Math.round((value + Number.EPSILON) * 100) / 100; }
+
+export function buildPeriodicChargePlan({ students = [], structures = [], existingCharges = [], frequency, period, createdAt = "", createdBy = "" } = {}) {
+  const isAnnual = frequency === "Annual";
+  if (!["Quarterly", "Half-yearly", "Annual"].includes(frequency)) throw new Error("Unsupported fee frequency.");
+  if (isAnnual) {
+    if (!/^20[0-9]{2}$/.test(String(period ?? ""))) throw new Error("Academic year start must be YYYY.");
+  } else if (!/^(0[1-9]|1[0-2])[0-9]{4}$/.test(String(period ?? ""))) {
+    throw new Error("Billing period must be MMYYYY.");
+  }
+  const year = isAnnual ? String(period) : String(period).slice(2);
+  const mm = isAnnual ? "04" : String(period).slice(0, 2);
+  const date = "01" + mm + year;
+  const dateISO = year + "-" + mm + "-01";
+  const ids = new Set(existingCharges.map(x => String(x.id)));
+  const charges = [];
+  for (const student of students) {
+    const admissionNo = String(student.admissionNo ?? "").trim();
+    if (!admissionNo) continue;
+    for (const structure of structures) {
+      if (structure.frequency !== frequency || String(structure.className ?? "").trim() !== String(student.className ?? "").trim()) continue;
+      const feeHead = String(structure.feeHead || (isAnnual ? "Annual Fee" : frequency + " Fee")).trim();
+      const amount = finite(structure.amount);
+      if (!feeHead || amount < 0) continue;
+      const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const id = admissionNo + "-" + slug + (isAnnual ? "-annual-" + period : "-" + frequency.toLowerCase() + "-" + period);
+      if (ids.has(id)) continue;
+      ids.add(id);
+      charges.push({ id, data: {
+        date, dateISO, dueDate: date, dueDateISO: dateISO, period,
+        ...(isAnnual ? { academicYear: year + "-" + (Number(year) + 1) } : { frequency }),
+        admissionNo, studentName: student.studentName, className: student.className,
+        feeHead, amount, recordType: "charges", generated: true, createdAt, createdBy
+      }});
+    }
+  }
+  return { charges };
+}
