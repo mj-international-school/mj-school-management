@@ -6,7 +6,7 @@ import { build } from "esbuild";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword, deleteUser } from "firebase/auth";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, getDocs, collection } from "firebase/firestore";
 
 const projectId = "demo-mj-school";
 const app = initializeApp({ apiKey: "demo-api-key", authDomain: "demo-mj-school.firebaseapp.com", projectId }, "fees-browser-test");
@@ -83,16 +83,16 @@ try {
   await page.getByText(/Generated \d+ new monthly charges/).waitFor({timeout:10000}).catch(async error=>{ throw new Error("Monthly generation notice missing. Page text: "+(await page.locator("body").innerText())+"; original: "+error.message); });
   const generationNotice=await page.locator("body").innerText();
   assert.match(generationNotice,/Generated \d+ new monthly charges/,"monthly charge generation should report its created charge count");
-  const feeDoc=await testEnv.withSecurityRulesDisabled(async context=>{
-    const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","charges","records",admissionNo+"-tuition-fee-"+month));
-    return snap.exists()?snap.data():null;
+  const generatedCharges=await testEnv.withSecurityRulesDisabled(async context=>{
+    const snap=await getDocs(collection(context.firestore(),"schoolDataFresh2027","charges","records"));
+    return snap.docs.map(item=>({id:item.id,...item.data()})).filter(item=>item.admissionNo===admissionNo&&item.period===month);
   });
-  const transportDoc=await testEnv.withSecurityRulesDisabled(async context=>{
-    const snap=await getDoc(doc(context.firestore(),"schoolDataFresh2027","charges","records",admissionNo+"-transport-"+month));
-    return snap.exists()?snap.data():null;
-  });
-  assert.equal(feeDoc?.amount,5000,"monthly class fee should be generated");
-  assert.equal(transportDoc?.amount,1000,"separately configured transport fee should be generated");
+  const feeDoc=generatedCharges.find(item=>item.feeHead==="Tuition Fee"&&item.recordType==="charges");
+  const transportDoc=generatedCharges.find(item=>item.feeHead==="Transport"&&item.recordType==="charges");
+  assert.ok(feeDoc,"monthly tuition charge should exist for the test student; generated records: "+JSON.stringify(generatedCharges));
+  assert.ok(transportDoc,"monthly transport charge should exist for the test student; generated records: "+JSON.stringify(generatedCharges));
+  assert.equal(feeDoc.amount,5000,"monthly class fee should be generated");
+  assert.equal(transportDoc.amount,1000,"separately configured transport fee should be generated");
 
   await page.locator("#nav").getByRole("button",{name:"Fees & Payments"}).click();
   await page.getByRole("button",{name:"Payments"}).click();
