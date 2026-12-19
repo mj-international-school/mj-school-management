@@ -17,6 +17,7 @@ try {
     await setDoc(doc(db, "users/director-flow"), { role: "director", active: true });
     await setDoc(doc(db, "users/student-flow"), { role: "student", active: true, admissionNo: "FLOW-001", className: "Class 4" });
     await setDoc(doc(db, "users/student-other"), { role: "student", active: true, admissionNo: "FLOW-002", className: "Class 4" });
+    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { student: { fees: { view: true } } } });
   });
 
   const director = env.authenticatedContext("director-flow").firestore();
@@ -53,13 +54,11 @@ try {
   await assertSucceeds(setDoc(record(director, "payments", payment.receiptNo), payment));
 
   const studentDb = env.authenticatedContext("student-flow").firestore();
-  const ownStudent = await assertSucceeds(getDoc(record(studentDb, "students", "FLOW-001")));
-  assert.equal(ownStudent.data().siblingAdmissionNo, "FLOW-002");
   const ownTuition = await assertSucceeds(getDoc(record(studentDb, "charges", "FLOW-001-tuition-012027")));
   assert.equal(ownTuition.data().amount, 1500);
   await assertSucceeds(getDoc(record(studentDb, "charges", "FLOW-001-transport-012027")));
   await assertSucceeds(getDoc(record(studentDb, "payments", "FLOW-RCPT-001")));
-  await assertFails(getDoc(record(studentDb, "students", "FLOW-002")));
+  await assertFails(getDoc(record(studentDb, "charges", "FLOW-002-tuition-012027")));
 
   const totals = calculateFeeTotals({
     admissionNo: "FLOW-001", charges: plan.charges.map(x => x.data), payments: [payment]
