@@ -104,5 +104,5 @@ jobs:
       - name: Validate Firestore and Storage rules with emulators
         run: |
           npm install --global firebase-tools
-          npm install --no-save @firebase/rules-unit-testing firebase
+          npm install --no-save playwright @firebase/rules-unit-testing firebase
           firebase emulators:exec --only auth,firestore,storage --project demo-mj-school "node tests/firestore.rules.test.mjs && node tests/admission-fee-workflow.e2e.test.mjs && node tests/payroll-workflow.e2e.test.mjs && node tests/fee-engine.test.mjs && node tests/payroll-engine.test.mjs && node tests/permission-engine.test.mjs && node tests/inventory-engine.test.mjs && node tests/exam-engine.test.mjs && node tests/authenticated-admission.browser.mjs"
