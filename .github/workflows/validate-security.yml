@@ -22,6 +22,8 @@ jobs:
           node --check --input-type=module < tests/firestore.rules.test.mjs
           node --check --input-type=module < tests/fee-engine.test.mjs
           node --check --input-type=module < fresh-app/fee-engine.js
+          node --check --input-type=module < fresh-app/payroll-engine.js
+          node --check --input-type=module < tests/payroll-engine.test.mjs
 
       - name: Confirm Firebase emulator files
         run: test -s firestore.rules && test -s storage.rules && test -s firebase.json && test -s fresh-app/index.html
@@ -66,4 +68,4 @@ jobs:
         run: |
           npm install --global firebase-tools
           npm install --no-save @firebase/rules-unit-testing firebase
-          firebase emulators:exec --only firestore,storage --project demo-mj-school "node tests/firestore.rules.test.mjs && node tests/fee-engine.test.mjs"
+          firebase emulators:exec --only firestore,storage --project demo-mj-school "node tests/firestore.rules.test.mjs && node tests/fee-engine.test.mjs && node tests/payroll-engine.test.mjs"
