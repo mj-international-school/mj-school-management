@@ -37,7 +37,7 @@ jobs:
           app = Path("fresh-app/app.js").read_text(encoding="utf-8")
           html = Path("fresh-app/index.html").read_text(encoding="utf-8")
           rules = Path("firestore.rules").read_text(encoding="utf-8")
-storage = Path("storage.rules").read_text(encoding="utf-8")
+          storage = Path("storage.rules").read_text(encoding="utf-8")
           required_app = [
               'rolePermissions', 'function permissionKey', 'function canSee',
               'function canDo', 'function permissionManager', 'function loadPermissions',
