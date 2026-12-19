@@ -52,7 +52,7 @@ jobs:
               'arrivalCapturedAt', 'departurePhotoUrl', 'data-approve-payroll',
               'lineId', 'unitPrice', 'printExamReports', 'buildMonthlyChargePlan',
               'buildPeriodicChargePlan', 'calculateFeeTotals', 'calculatePayrollRow',
-              'mergePermissionOverrides'
+              'mergePermissionOverrides', 'Salary payment records are immutable', 'Approved or paid payroll cannot be deleted'
           ]
           missing = [item for item in required_app if item not in app]
           if missing:
