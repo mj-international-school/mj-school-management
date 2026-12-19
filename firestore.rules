@@ -81,9 +81,13 @@ service cloud.firestore {
         data.get('referenceId', '') is string && data.get('referenceId', '') != '';
     }
     function validExamMark(data) {
+      let studentPath = /databases/$(database)/documents/schoolDataFresh2027/students/records/$(data.get('admissionNo', ''));
       return data.get('examName', '') is string && data.get('examName', '') != '' &&
         data.get('className', '') is string && data.get('className', '') != '' &&
         data.get('admissionNo', '') is string && data.get('admissionNo', '') != '' &&
+        exists(studentPath) &&
+        get(studentPath).data.get('className', '') == data.get('className', '') &&
+        data.get('studentName', get(studentPath).data.get('studentName', '')) == get(studentPath).data.get('studentName', '') &&
         data.get('subject', '') is string && data.get('subject', '') != '' &&
         data.get('maxMarks', 0) is number && data.get('maxMarks', 0) > 0 &&
         data.get('marks', -1) is number && data.get('marks', -1) >= 0 &&
