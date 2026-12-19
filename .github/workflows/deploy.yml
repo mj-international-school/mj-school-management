@@ -1,11 +1,12 @@
 name: Deploy school management app to GitHub Pages
-# The public school website is hosted separately. This workflow publishes only this management repository.
+# Publishes the management app from the Premium Navy ERP development branch.
+# The public school website is hosted separately and is not changed by this workflow.
 
 on:
   push:
-    branches: [main]
+    branches: [design/premium-navy-erp]
   pull_request:
-    branches: [main]
+    branches: [design/premium-navy-erp]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/design/premium-navy-erp' && github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
