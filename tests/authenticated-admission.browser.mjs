@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
+import { build } from "esbuild";
 import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, createUserWithEmailAndPassword, deleteUser } from "firebase/auth";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
@@ -10,6 +11,22 @@ const projectId = "demo-mj-school";
 const app = initializeApp({ apiKey: "demo-api-key", authDomain: "${projectId}.firebaseapp.com", projectId }, "admission-browser-test");
 const auth = getAuth(app);
 connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+const builtApp = await build({
+  entryPoints: ["fresh-app/app.js"], bundle: true, format: "esm", platform: "browser", write: false,
+  plugins: [{
+    name: "firebase-cdn-to-local-sdk",
+    setup(build) {
+      const modules = {
+        "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js": "firebase/app",
+        "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js": "firebase/auth",
+        "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js": "firebase/firestore",
+        "https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js": "firebase/storage"
+      };
+      build.onResolve({ filter: /^https:\/\/www\\.gstatic\\.com\\/firebasejs\\/10\\.14\\.1\\/firebase-(app|auth|firestore|storage)\\.js$/ }, args => ({ path: modules[args.path] }));
+    }
+  }]
+});
+const appBundle = builtApp.outputFiles[0].text;
 const testEnv = await initializeTestEnvironment({ projectId, firestore: { rules: await (await import("node:fs/promises")).readFile("firestore.rules", "utf8") } });
 const server = spawn("python3", ["-m", "http.server", "4173", "--bind", "127.0.0.1"], { cwd: process.cwd(), stdio: "ignore" });
 let browser, credential;
@@ -27,6 +44,7 @@ try {
   });
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.route("**/fresh-app/app.js", route => route.fulfill({ status: 200, contentType: "application/javascript", body: appBundle }));
   await page.goto("http://127.0.0.1:4173/fresh-app/", { waitUntil: "domcontentloaded" });
   await page.locator("#loginId").fill("director-test@mj-school.local");
   await page.locator("#password").fill("TestOnly-2027!");
