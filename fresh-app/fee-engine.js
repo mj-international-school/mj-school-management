@@ -28,7 +28,7 @@ export function calculateFinancialBalances({ students = [], charges = [], paymen
 }
 
 export function buildMonthlyChargePlan({ students = [], structures = [], existingCharges = [], existingDiscounts = [], month, createdAt = "", createdBy = "" } = {}) {
-  if (!/^(0[1-9]|1[0-2])\\d{4}$/.test(String(month ?? ""))) throw new Error("Month must be MMYYYY.");
+  if (!/^(0[1-9]|1[0-2])\d{4}$/.test(String(month ?? ""))) throw new Error("Month must be MMYYYY.");
   const [mm, yyyy] = [String(month).slice(0, 2), String(month).slice(2)];
   const date = "01" + mm + yyyy;
   const dateISO = yyyy + "-" + mm + "-01";
