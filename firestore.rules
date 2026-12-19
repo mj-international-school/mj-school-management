@@ -64,20 +64,30 @@ service cloud.firestore {
     }
     function validStockMovement(recordId, data) {
       let itemPath = /databases/$(database)/documents/schoolDataFresh2027/inventoryItems/records/$(data.get('sku', ''));
+      let quantity = data.get('quantity', 0);
+      let movementType = data.get('transactionType', '');
+      let delta = movementType == 'Sale' ? -quantity :
+        (movementType == 'Adjustment' && data.get('adjustmentSign', '') == 'Subtract' ? -quantity : quantity);
+      let itemAfter = getAfter(itemPath).data;
+      let itemBefore = get(itemPath).data;
       return data.get('sku', '') is string && data.get('sku', '') != '' &&
         exists(itemPath) &&
-        data.get('transactionType', '') in ['Purchase','Sale','Adjustment','Return'] &&
-        data.get('quantity', 0) is number && data.get('quantity', 0) > 0 &&
+        movementType in ['Purchase','Sale','Adjustment','Return'] &&
+        quantity is number && quantity > 0 &&
+        itemAfter.get('stockBalanceInitialized', false) == true &&
+        itemAfter.get('stockOnHand', -1) is number && itemAfter.get('stockOnHand', -1) >= 0 &&
+        (itemBefore.get('stockBalanceInitialized', false) != true ||
+          itemAfter.get('stockOnHand', -1) == itemBefore.get('stockOnHand', 0) + delta) &&
         data.get('gstPercent', 0) is number && data.get('gstPercent', 0) >= 0 &&
         data.get('gstPercent', 0) <= 100 &&
         data.get('unitCost', 0) is number && data.get('unitCost', 0) >= 0 &&
         data.get('unitPrice', 0) is number && data.get('unitPrice', 0) >= 0 &&
         data.get('discountAmount', 0) is number && data.get('discountAmount', 0) >= 0 &&
-        data.get('discountAmount', 0) <= data.get('quantity', 0) * (data.get('transactionType', '') == 'Sale' ? data.get('unitPrice', 0) : data.get('unitCost', 0)) * (1 + data.get('gstPercent', 0) / 100) &&
+        data.get('discountAmount', 0) <= quantity * (movementType == 'Sale' ? data.get('unitPrice', 0) : data.get('unitCost', 0)) * (1 + data.get('gstPercent', 0) / 100) &&
         data.get('lineId', data.get('sku', '')) is string &&
         recordId == data.get('referenceId', '') + '-' + data.get('lineId', data.get('sku', '')) &&
-        (data.get('transactionType', '') != 'Sale' || data.get('unitPrice', 0) > 0) &&
-        (data.get('transactionType', '') != 'Adjustment' || data.get('adjustmentSign', '') in ['Add','Subtract']) &&
+        (movementType != 'Sale' || data.get('unitPrice', 0) > 0) &&
+        (movementType != 'Adjustment' || data.get('adjustmentSign', '') in ['Add','Subtract']) &&
         data.get('referenceId', '') is string && data.get('referenceId', '') != '';
     }
     function validExamMark(data) {
