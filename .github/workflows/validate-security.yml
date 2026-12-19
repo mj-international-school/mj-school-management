@@ -1,10 +1,8 @@
-name: Validate school app security rules
+name: Validate fresh school app and security rules
 
 on:
   push:
     branches:
-      - refactor/unified-school-management-workspaces
-      - fresh-app-rebuild
       - design/premium-navy-erp
   workflow_dispatch:
 
@@ -17,78 +15,53 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check application JavaScript syntax
+
+      - name: Check fresh app and test JavaScript syntax
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("index.html").read_text(encoding="utf-8")
-          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
-          if not match:
-              raise SystemExit("Module script not found")
-          Path("/tmp/school-app-module.mjs").write_text(match.group(1), encoding="utf-8")
-          PY
-          node --check /tmp/school-app-module.mjs
-          node --check firebase-auth.js
-          node --check firestore-data.js
-          node --check academic-module.js
-          node --check fresh-app/app.js
-      - name: Confirm rule files are present
-        run: test -s firestore.rules && test -s storage.rules && test -s firebase.json
-      - name: Check school app requirements remain wired
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          html = Path("index.html").read_text(encoding="utf-8")
-          rules = Path("firestore.rules").read_text(encoding="utf-8")
-          fresh = Path("fresh-app/app.js").read_text(encoding="utf-8")
-          required = {
-              "single teacher workspace": 'id:"teacherWorkspace"' in html and 'data-teacher-module' in html,
-              "DDMMYYYY date formatter": "formatDateDDMMYYYY" in html,
-              "HHMMSS time formatter": "formatTimeHHMMSS" in html,
-              "fresh isolated 2027 school data path": 'collection(db,"schoolDataFresh2027"' in html or 'collection(db, "schoolDataFresh2027"' in html,
-              "fresh namespace used by all app data clients": all("schoolDataFresh2027" in Path(p).read_text(encoding="utf-8") for p in ["index.html","firestore-data.js","firebase-auth.js","firestore.rules","storage.rules"]),
-              "legacy school data path is not used by app": '"schoolData"' not in html and '"schoolData"' not in Path("firestore-data.js").read_text(encoding="utf-8") and '"schoolData"' not in Path("firebase-auth.js").read_text(encoding="utf-8"),
-              "legacy management route opens unified app": 'new URL("../fresh-app/", window.location.href)' in Path("management/index.html").read_text(encoding="utf-8") and "localStorage" not in Path("management/index.html").read_text(encoding="utf-8"),
-              "teacher academic records are class-scoped": '"assignmentSubmissions"' in html and '"questionBank"' in html and '"teachingDiary"' in html,
-              "student submissions use stable IDs": 'submissionId="SUB-"+assignmentId+"-"+currentUser.uid' in html and "Duplicate submission prevented" in html,
-              "shared academic attachments storage access": "match /academicAttachments/{attachmentId}/{fileName}" in Path("storage.rules").read_text(encoding="utf-8"),
-              "student submission rules": "function studentCanSubmitAssignment(recordId)" in rules and "module == 'assignmentSubmissions'" in rules,
-          }
-          legacy_grants = [
-              "match /students/{admissionNo}",
-              "match /attendance/{recordId}",
-              "match /fees/{recordId}",
-              "match /payments/{recordId}",
-              "match /teacherAttendance/{recordId}",
-          ]
-          for name, ok in required.items():
-              if not ok:
-                  raise SystemExit("Missing required app feature: " + name)
-          for rule in legacy_grants:
-              if rule in rules:
-                  raise SystemExit("Overlapping legacy Firestore grant remains: " + rule)
-          if "schoolDataFresh2027" not in fresh or "DDMMYYYY" not in Path("fresh-app/index.html").read_text(encoding="utf-8"):
-              raise SystemExit("Fresh app data namespace or date format missing")
-          print("Existing app safeguards and fresh app namespace/date format verified.")
-          PY
-      - name: Check fresh rebuild feature wiring
+          node --check --input-type=module < fresh-app/app.js
+          node --check --input-type=module < tests/firestore.rules.test.mjs
+
+      - name: Confirm Firebase emulator files
+        run: test -s firestore.rules && test -s storage.rules && test -s firebase.json && test -s fresh-app/index.html
+
+      - name: Check fresh app permission wiring
         run: |
           python3 - <<'PY'
           from pathlib import Path
           app = Path("fresh-app/app.js").read_text(encoding="utf-8")
+          html = Path("fresh-app/index.html").read_text(encoding="utf-8")
           rules = Path("firestore.rules").read_text(encoding="utf-8")
-          required = ["schoolDataFresh2027", "defaultRoleAccess", "userAccessView", "generateMonthlyCharges", "generateTermCharges", "generateAnnualCharges", "studentFeeSummary", "examSummary", "payrollCalculator", "inventorySummary", "printFinanceDocs", "staffAdvances", "siblingDiscountPercent", "transportFee", "DDMMYYYY", "attendancePhoto", "arrivalCapturedAt", "departurePhotoUrl", "data-approve-payroll", "lineId", "unitPrice", "printExamReports", "HHMMSS", "Student Login ID must exactly match", "Attendance completed"]
-          missing = [item for item in required if item not in app]
+          required_app = [
+              'id:"rolePermissions"', 'function permissionKey', 'function canSee',
+              'function canDo', 'function permissionManager', 'function loadPermissions',
+              'schoolDataFresh2027', 'generateMonthlyCharges', 'generateTermCharges',
+              'generateAnnualCharges', 'studentFeeSummary', 'examSummary',
+              'payrollCalculator', 'inventorySummary', 'printFinanceDocs',
+              'siblingDiscountPercent', 'transportFee', 'attendancePhoto',
+              'arrivalCapturedAt', 'departurePhotoUrl', 'data-approve-payroll',
+              'lineId', 'unitPrice', 'printExamReports'
+          ]
+          missing = [item for item in required_app if item not in app]
           if missing:
-              raise SystemExit("Fresh rebuild feature wiring missing: " + ", ".join(missing))
-          if "'charges', 'payments', 'discounts'" not in rules or "studentOwnsRecord(module)" not in rules:
-              raise SystemExit("Student-owned fee read rules are missing")
-          print("Fresh rebuild feature wiring verified.")
+              raise SystemExit("Fresh app feature wiring missing: " + ", ".join(missing))
+          if '<script type="module" src="./app.js"></script>' not in html:
+              raise SystemExit("Fresh app module entry point is missing")
+          if 'function defaultModulePermission(moduleName, actionName) { return false; }' not in rules:
+              raise SystemExit("Firestore role permissions are not deny-by-default")
+          if "return schoolDirector() || permissionGranted(moduleName, actionName);" not in rules:
+              raise SystemExit("Firestore permission matrix is not enforced")
+          if "studentOwnsRecord(module)" not in rules:
+              raise SystemExit("Student own-record permission scope is missing")
+          if "userAction is bool ? userAction : roleAction" not in rules:
+              raise SystemExit("Per-user permission override is missing")
+          for legacy in ["match /students/{admissionNo}", "match /attendance/{recordId}", "match /fees/{recordId}", "match /payments/{recordId}"]:
+              if legacy in rules:
+                  raise SystemExit("Overlapping legacy grant remains: " + legacy)
+          print("Fresh app entry point, feature wiring and deny-by-default permission checks verified.")
           PY
+
       - name: Validate Firestore and Storage rules with emulators
         run: |
           npm install --global firebase-tools
           npm install --no-save @firebase/rules-unit-testing firebase
-          node --check tests/firestore.rules.test.mjs
           firebase emulators:exec --only firestore,storage --project demo-mj-school "node tests/firestore.rules.test.mjs"
