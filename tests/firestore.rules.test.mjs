@@ -32,7 +32,7 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), {
       roles: {
         student: { fees: { view: true } },
-        teacher: { attendance: { view: true, add: true } },
+        teacher: { attendance: { view: true, add: true }, staff: { view: true } },
         principal: { attendance: { add: true } },
         vice_principal: { attendance: { add: true } }
       },
@@ -72,6 +72,8 @@ try {
   const teacher = env.authenticatedContext("teacher-a").firestore();
   await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class5-a")));
   await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class6-a")));
+  await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/staff/records/teacher-1")));
+  await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/staff/records/teacher-2")));
 
   console.log("TEST principal staff attendance scope");
   const principal = env.authenticatedContext("principal-a").firestore();
