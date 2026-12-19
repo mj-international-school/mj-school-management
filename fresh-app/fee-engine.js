@@ -27,17 +27,23 @@ export function calculateFinancialBalances({ students = [], charges = [], paymen
   });
 }
 
-export function buildMonthlyChargePlan({ students = [], structures = [], existingCharges = [], existingDiscounts = [], month, createdAt = "", createdBy = "" } = {}) {
+export function buildMonthlyChargePlan({ students = [], structures = [], transportFees = [], existingCharges = [], existingDiscounts = [], month, createdAt = "", createdBy = "" } = {}) {
   if (!/^(0[1-9]|1[0-2])\d{4}$/.test(String(month ?? ""))) throw new Error("Month must be MMYYYY.");
   const [mm, yyyy] = [String(month).slice(0, 2), String(month).slice(2)];
   const date = "01" + mm + yyyy;
   const dateISO = yyyy + "-" + mm + "-01";
   const chargeIds = new Set(existingCharges.map(x => String(x.id)));
-  const discountIds = new Set(existingDiscounts.map(x => String(x.id)));
-  const charges = [], discounts = [];
-  const studentByFamily = new Map();
-  for (const student of students) {
-    if (student.siblingGroup) studentByFamily.set(student.siblingGroup, (studentByFamily.get(student.siblingGroup) || 0) + 1);
+  const charges = [];
+  const transportByStudent = new Map();
+  for (const fee of transportFees) {
+    const admissionNo = String(fee.admissionNo ?? "").trim();
+    if (!admissionNo || fee.status === "Inactive" || finite(fee.monthlyFee) <= 0) continue;
+    const effective = String(fee.effectiveFrom ?? "");
+    const effectiveMonth = /^\\d{8}$/.test(effective) ? effective.slice(4, 8) + effective.slice(2, 4) : /^\\d{4}-\\d{2}-\\d{2}$/.test(effective) ? effective.slice(0, 4) + effective.slice(5, 7) : "000000";
+    if (effectiveMonth > yyyy + mm) continue;
+    const prior = transportByStudent.get(admissionNo);
+    const priorDate = String(prior?.effectiveFrom ?? "");
+    if (!prior || effective >= priorDate) transportByStudent.set(admissionNo, fee);
   }
   for (const student of students) {
     const admissionNo = String(student.admissionNo ?? "").trim();
@@ -51,26 +57,18 @@ export function buildMonthlyChargePlan({ students = [], structures = [], existin
       if (structure.frequency !== "Monthly" || String(structure.className ?? "").trim() !== String(student.className ?? "").trim()) continue;
       const feeHead = String(structure.feeHead || "Fee").trim();
       const amount = finite(structure.amount);
-      if (!feeHead || amount < 0) continue;
+      if (!feeHead || amount <= 0) continue;
       const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const id = admissionNo + "-" + slug + "-" + month;
-      addCharge(id, { date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, admissionNo, studentName: student.studentName, className: student.className, feeHead, amount, recordType: "charges", generated: true, createdAt, createdBy });
+      addCharge(id, { id, date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, admissionNo, studentName: student.studentName, className: student.className, feeHead, amount, recordType: "charges", generated: true, createdAt, createdBy });
     }
-    const transport = finite(student.transportFee);
-    if (transport > 0) {
+    const transport = transportByStudent.get(admissionNo);
+    if (transport) {
       const id = admissionNo + "-transport-" + month;
-      addCharge(id, { date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, admissionNo, studentName: student.studentName, className: student.className, feeHead: "Transport", transportRoute: student.transportRoute || "", amount: transport, recordType: "charges", generated: true, createdAt, createdBy });
-    }
-    const percent = Math.min(100, Math.max(0, finite(student.siblingDiscountPercent)));
-    if (student.siblingGroup && (studentByFamily.get(student.siblingGroup) || 0) > 1 && percent > 0) {
-      const id = admissionNo + "-sibling-" + month;
-      if (!discountIds.has(id)) {
-        discountIds.add(id);
-        discounts.push({ id, data: { discountRef: id, date, period: month, admissionNo, discountType: "percent", amount: percent, reason: "Sibling discount", recordType: "discounts", generated: true, createdAt, createdBy } });
-      }
+      addCharge(id, { id, date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, admissionNo, studentName: student.studentName, className: student.className, feeHead: "Transport", transportRoute: transport.route || "", amount: finite(transport.monthlyFee), recordType: "charges", generated: true, createdAt, createdBy });
     }
   }
-  return { charges, discounts };
+  return { charges, discounts: [] };
 }
 
 function finite(value) {
