@@ -1,10 +1,10 @@
 export function calculatePayrollRow(person, attendanceRows = [], advances = [], month) {
-  if (!/^(0[1-9]|1[0-2])\\d{4}$/.test(String(month ?? ""))) throw new Error("Payroll month must be MMYYYY.");
+  if (!/^(0[1-9]|1[0-2])\d{4}$/.test(String(month ?? ""))) throw new Error("Payroll month must be MMYYYY.");
   const staffId = String(person.staffId ?? "");
   if (!staffId) throw new Error("Staff ID is required.");
   const salary = Math.max(0, finite(person.salary));
   const eligibleForLateRule = !["Driver", "Staff", "Sweeper", "Other Staff"].includes(person.staffCategory);
-  const monthRows = attendanceRows.filter(x => String(x.staffId ?? "") === staffId && /^\\d{8}$/.test(String(x.date ?? "")) && x.date.slice(2) === month);
+  const monthRows = attendanceRows.filter(x => String(x.staffId ?? "") === staffId && /^\d{8}$/.test(String(x.date ?? "")) && x.date.slice(2) === month);
   const byDate = new Map();
   for (const row of monthRows) byDate.set(row.date, row);
   let late = 0, half = 0, absent = 0;
