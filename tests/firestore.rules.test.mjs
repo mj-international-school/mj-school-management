@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
@@ -159,6 +159,32 @@ try {
     examName: "Unit Test", className: "Class 5", admissionNo: "A-001",
     subject: "Maths", maxMarks: 0, marks: 0, resultStatus: "Draft"
   }));
+  console.log("TEST inventory transaction validation and immutable stock history");
+  await assertSucceeds(setDoc(doc(examDirector, "schoolDataFresh2027/inventoryItems/records/PEN-01"), {
+    sku: "PEN-01", itemName: "Pen", openingStock: 10
+  }));
+  const stockMovement = doc(examDirector, "schoolDataFresh2027/stockMovements/records/BILL-001-PEN-01");
+  await assertSucceeds(setDoc(stockMovement, {
+    sku: "PEN-01", transactionType: "Purchase", quantity: 20,
+    unitCost: 5, unitPrice: 0, gstPercent: 5, discountAmount: 0,
+    referenceId: "BILL-001", lineId: "PEN-01"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BAD-SALE"), {
+    sku: "PEN-01", transactionType: "Sale", quantity: 2,
+    unitCost: 0, unitPrice: 0, gstPercent: 5, discountAmount: 0,
+    referenceId: "BILL-002"
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BAD-GST"), {
+    sku: "PEN-01", transactionType: "Purchase", quantity: 2,
+    unitCost: 5, unitPrice: 0, gstPercent: 125, discountAmount: 0,
+    referenceId: "BILL-003"
+  }));
+  await assertFails(setDoc(stockMovement, {
+    sku: "PEN-01", transactionType: "Purchase", quantity: 200,
+    unitCost: 5, unitPrice: 0, gstPercent: 5, discountAmount: 0,
+    referenceId: "BILL-001", lineId: "PEN-01"
+  }));
+  await assertFails(deleteDoc(stockMovement));
   console.log("Firestore and Storage authorization tests passed: deny-by-default, explicit student fee view, student isolation, teacher class scope, Principal and Vice Principal attendance grants, attendance photo ownership, academic attachment permission enforcement and Director access.");
 } finally {
   await env.cleanup();
