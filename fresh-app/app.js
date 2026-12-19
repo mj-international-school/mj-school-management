@@ -74,8 +74,8 @@ async function structureConfigurationView(){
 async function wireStructureConfiguration(){
  let feeHeads=[],routes=[];
  const feeBody=$("#structureFeeRows"),routeBody=$("#transportRoutesList");
- const renderFees=()=>{feeBody.innerHTML=structureFeeRows(feeHeads);feeBody.querySelectorAll("[data-remove-fee]").forEach(b=>b.onclick=()=>{feeHeads.splice(Number(b.dataset.removeFee),1);renderFees()})};
- const renderRoutes=()=>{routeBody.innerHTML=transportRouteHtml(routes);routeBody.querySelectorAll("[data-remove-route]").forEach(b=>b.onclick=()=>{routes.splice(Number(b.dataset.removeRoute),1);renderRoutes()});routeBody.querySelectorAll("[data-add-stop]").forEach(b=>b.onclick=()=>{routes[Number(b.dataset.addStop)].stops??=[];routes[Number(b.dataset.addStop)].stops.push({place:"",monthlyCharge:""});renderRoutes()});routeBody.querySelectorAll("[data-remove-stop]").forEach(b=>b.onclick=()=>{const [i,j]=b.dataset.removeStop.split("-").map(Number);routes[i].stops.splice(j,1);renderRoutes()})};
+ const renderFees=()=>{feeBody.innerHTML=structureFeeRows(feeHeads);feeBody.querySelectorAll("[data-remove-fee]").forEach(b=>b.onclick=()=>{feeHeads=captureFees();feeHeads.splice(Number(b.dataset.removeFee),1);renderFees()})};
+ const renderRoutes=()=>{routeBody.innerHTML=transportRouteHtml(routes);routeBody.querySelectorAll("[data-remove-route]").forEach(b=>b.onclick=()=>{captureRoutes();routes.splice(Number(b.dataset.removeRoute),1);renderRoutes()});routeBody.querySelectorAll("[data-add-stop]").forEach(b=>b.onclick=()=>{captureRoutes();routes[Number(b.dataset.addStop)].stops??=[];routes[Number(b.dataset.addStop)].stops.push({place:"",monthlyCharge:""});renderRoutes()});routeBody.querySelectorAll("[data-remove-stop]").forEach(b=>b.onclick=()=>{captureRoutes();const [i,j]=b.dataset.removeStop.split("-").map(Number);routes[i].stops.splice(j,1);renderRoutes()})};
  const captureFees=()=>Array.from(feeBody.querySelectorAll("tr")).map(tr=>({name:tr.querySelector("[data-fee-name]")?.value.trim()||"",frequency:tr.querySelector("[data-fee-frequency]")?.value||"Monthly",amount:tr.querySelector("[data-fee-amount]")?.value||""})).filter(x=>x.name);
  const captureRoutes=()=>{routes=routes.map((r,i)=>({...r,name:routeBody.querySelector('[data-route-name="'+i+'"]')?.value.trim()||"",stops:(r.stops||[]).map((p,j)=>({place:routeBody.querySelector('[data-stop-place="'+i+'-'+j+'"]')?.value.trim()||"",monthlyCharge:routeBody.querySelector('[data-stop-charge="'+i+'-'+j+'"]')?.value||""})).filter(p=>p.place)})).filter(r=>r.name)};
  const loadSelected=async()=>{
@@ -93,16 +93,15 @@ async function wireStructureConfiguration(){
  };
  await loadSelected();
  $("#loadStructure").onclick=()=>loadSelected().catch(e=>showNotice(e.message,true));
- $("#addStructureFee").onclick=()=>{feeHeads.push({name:"",frequency:"Monthly",amount:""});renderFees()};
+ $("#addStructureFee").onclick=()=>{feeHeads=captureFees();feeHeads.push({name:"",frequency:"Monthly",amount:""});renderFees()};
  $("#addTransportRoute").onclick=()=>{captureRoutes();routes.push({name:"",stops:[{place:"",monthlyCharge:""}]});renderRoutes()};
  $("#copyStructure").onclick=async()=>{try{const source=$("#copyStructureClass").value;if(!source)throw Error("Choose a source class.");if(source===$("#structureClass").value)throw Error("Choose a different source class.");const id=structureDocId($("#structureSession").value,source,$("#structureSection").value),snap=await getDoc(doc(col("structureConfigurations"),id));if(!snap.exists())throw Error("No saved structure exists for the selected source class and section.");feeHeads=snap.data().feeHeads||[];renderFees();showNotice("Academic fee heads copied. Save to apply them to the selected class.");}catch(e){showNotice(e.message,true)}};
  $("#saveStructure").onclick=async()=>{
   try{
    const session=$("#structureSession").value,cls=$("#structureClass").value,section=$("#structureSection").value,id=structureDocId(session,cls,section);
-   if(!canDo("structureConfiguration","add"))throw Error("You do not have permission to add structure configuration.");
    const existing=await getDoc(doc(col("structureConfigurations"),id));
    const routeSnap=await getDoc(doc(col("transportRoutes"),"master"));
-   if(existing.exists()&&!canDo("structureConfiguration","edit"))throw Error("You do not have permission to edit this existing structure.");
+   if(!canDo("structureConfiguration",existing.exists()?"edit":"add"))throw Error("You do not have permission to "+(existing.exists()?"edit":"add")+" this structure.");
    if(routeSnap.exists()&&!canDo("structureConfiguration","edit"))throw Error("You do not have permission to edit shared transport routes.");
    const effectiveDate=$("#structureEffectiveDate").value;if(effectiveDate&&!toISO(effectiveDate))throw Error("Effective date must use DDMMYYYY.");
    const fees=captureFees();for(const f of fees){if(!(Number(f.amount)>=0))throw Error("Fee amount must be zero or greater.");}
