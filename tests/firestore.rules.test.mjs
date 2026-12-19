@@ -42,6 +42,10 @@ try {
     });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
+    await setDoc(doc(db, "schoolDataFresh2027/payments/records/payment-a"), { admissionNo: "A-001", amount: 250 });
+    await setDoc(doc(db, "schoolDataFresh2027/payments/records/payment-b"), { admissionNo: "B-002", amount: 350 });
+    await setDoc(doc(db, "schoolDataFresh2027/discounts/records/discount-a"), { admissionNo: "A-001", amount: 10, discountType: "percent" });
+    await setDoc(doc(db, "schoolDataFresh2027/discounts/records/discount-b"), { admissionNo: "B-002", amount: 15, discountType: "percent" });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", studentName: "Student A" });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class6-a"), { className: "Class 6", admissionNo: "C-003", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-1"), { staffId: "teacher-1", staffCategory: "Teacher", userId: "teacher-a" });
@@ -59,6 +63,10 @@ try {
   const student = env.authenticatedContext("student-a").firestore();
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-a")));
   await assertFails(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-b")));
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/payments/records/payment-a")));
+  await assertFails(getDoc(doc(student, "schoolDataFresh2027/payments/records/payment-b")));
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/discounts/records/discount-a")));
+  await assertFails(getDoc(doc(student, "schoolDataFresh2027/discounts/records/discount-b")));
 
   console.log("TEST teacher assigned class scope");
   const teacher = env.authenticatedContext("teacher-a").firestore();
