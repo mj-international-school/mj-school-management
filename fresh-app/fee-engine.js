@@ -39,11 +39,10 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
     const admissionNo = String(fee.admissionNo ?? "").trim();
     if (!admissionNo || fee.status === "Inactive" || finite(fee.monthlyFee) <= 0) continue;
     const effective = String(fee.effectiveFrom ?? "");
-    const effectiveMonth = /^\\d{8}$/.test(effective) ? effective.slice(4, 8) + effective.slice(2, 4) : /^\\d{4}-\\d{2}-\\d{2}$/.test(effective) ? effective.slice(0, 4) + effective.slice(5, 7) : "000000";
+    const effectiveMonth = /^\d{8}$/.test(effective) ? effective.slice(4, 8) + effective.slice(2, 4) : /^\d{4}-\d{2}-\d{2}$/.test(effective) ? effective.slice(0, 4) + effective.slice(5, 7) : "000000";
     if (effectiveMonth > yyyy + mm) continue;
     const prior = transportByStudent.get(admissionNo);
-    const priorDate = String(prior?.effectiveFrom ?? "");
-    if (!prior || effective >= priorDate) transportByStudent.set(admissionNo, fee);
+    if (!prior || effectiveMonth >= prior.effectiveMonth) transportByStudent.set(admissionNo, { ...fee, effectiveMonth });
   }
   for (const student of students) {
     const admissionNo = String(student.admissionNo ?? "").trim();
