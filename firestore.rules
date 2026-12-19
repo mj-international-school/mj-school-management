@@ -80,40 +80,6 @@ service cloud.firestore {
           (name == 'attendance' || (request.resource.data.subject is string && request.resource.data.subject in profile().assignedSubjects)))
       );
     }
-    function studentCanReadClassRecord(name) {
-      return student() && permissionGranted(name, 'view') && name in ['assignments','academicSyllabus','academicResources'] &&
-        profile().className is string && ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className]))) &&
-        (name == 'academicSyllabus' || resource.data.status == 'Published');
-    }
-    function studentOwnsRecord(collectionName) {
-      let uid = signedIn() ? request.auth.uid : 'anonymous';
-      let userPath = /databases/$(database)/documents/users/$(uid);
-      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
-      let admissionNo = userData.get('admissionNo', '');
-      return userData.get('active', false) == true && userData.get('role', '') == 'student' &&
-        permissionGranted(collectionName, 'view') && admissionNo is string &&
-        ((resource.data.admissionNo is string && resource.data.admissionNo == admissionNo) ||
-         (resource.data.adm is string && resource.data.adm == admissionNo));
-    }
-    function studentCanSubmitAssignment(recordId) {
-      let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
-      return student() && permissionGranted('assignmentSubmissions', 'add') && request.resource.data.assignmentId is string &&
-        exists(assignmentPath) && get(assignmentPath).data.status == 'Published' &&
-        get(assignmentPath).data.className is string && classInList(get(assignmentPath).data.className, [profile().className]) &&
-        request.resource.data.className is string && classInList(request.resource.data.className, [profile().className]) &&
-        request.resource.data.studentUid == request.auth.uid &&
-        request.resource.data.recordType == 'assignmentSubmission' &&
-        request.resource.data.subject == get(assignmentPath).data.subject &&
-        recordId == 'SUB-' + request.resource.data.assignmentId + '-' + request.auth.uid;
-    }
-    function studentCanReadHomework() {
-      return student() && permissionGranted('homework', 'view') && profile().className is string &&
-        ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className])));
-    }
-    function studentCanReadOwnFinance(collectionName) {
-      return student() && permissionGranted(collectionName, 'view') && collectionName in ['charges', 'payments'] &&
-        profile().admissionNo is string && ((resource.data.admissionNo is string && resource.data.admissionNo == profile().admissionNo) || (resource.data.adm is string && resource.data.adm == profile().admissionNo));
-    }
     function studentOwnsNewRecord() {
       return student() && profile().admissionNo is string &&
         ((request.resource.data.admissionNo is string && request.resource.data.admissionNo == profile().admissionNo) ||
@@ -155,6 +121,40 @@ service cloud.firestore {
     function permissionGranted(moduleName, actionName) {
       let value = permissionValue(moduleName, actionName);
       return value is bool && value == true;
+    }
+    function studentOwnsRecord(collectionName) {
+      let uid = signedIn() ? request.auth.uid : 'anonymous';
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      let admissionNo = userData.get('admissionNo', '');
+      return userData.get('active', false) == true && userData.get('role', '') == 'student' &&
+        permissionGranted(collectionName, 'view') && admissionNo is string &&
+        ((resource.data.admissionNo is string && resource.data.admissionNo == admissionNo) ||
+         (resource.data.adm is string && resource.data.adm == admissionNo));
+    }
+    function studentCanSubmitAssignment(recordId) {
+      let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
+      return student() && permissionGranted('assignmentSubmissions', 'add') && request.resource.data.assignmentId is string &&
+        exists(assignmentPath) && get(assignmentPath).data.status == 'Published' &&
+        get(assignmentPath).data.className is string && classInList(get(assignmentPath).data.className, [profile().className]) &&
+        request.resource.data.className is string && classInList(request.resource.data.className, [profile().className]) &&
+        request.resource.data.studentUid == request.auth.uid &&
+        request.resource.data.recordType == 'assignmentSubmission' &&
+        request.resource.data.subject == get(assignmentPath).data.subject &&
+        recordId == 'SUB-' + request.resource.data.assignmentId + '-' + request.auth.uid;
+    }
+    function studentCanReadClassRecord(name) {
+      return student() && permissionGranted(name, 'view') && name in ['assignments','academicSyllabus','academicResources'] &&
+        profile().className is string && ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className]))) &&
+        (name == 'academicSyllabus' || resource.data.status == 'Published');
+    }
+    function studentCanReadHomework() {
+      return student() && permissionGranted('homework', 'view') && profile().className is string &&
+        ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className])));
+    }
+    function studentCanReadOwnFinance(collectionName) {
+      return student() && permissionGranted(collectionName, 'view') && collectionName in ['charges', 'payments'] &&
+        profile().admissionNo is string && ((resource.data.admissionNo is string && resource.data.admissionNo == profile().admissionNo) || (resource.data.adm is string && resource.data.adm == profile().admissionNo));
     }
     function schoolPrincipal() { return schoolRole('principal'); }
     function schoolVicePrincipal() { return schoolRole('vice_principal'); }
