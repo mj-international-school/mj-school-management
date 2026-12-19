@@ -174,8 +174,8 @@ service cloud.firestore {
         (staffId == request.auth.uid || get(staffRecordPath(staffId)).data.get('userId','') == request.auth.uid ||
          get(staffRecordPath(staffId)).data.get('uid','') == request.auth.uid ||
          get(staffRecordPath(staffId)).data.get('authUid','') == request.auth.uid ||
-         (request.auth.token.email is string &&
-          get(staffRecordPath(staffId)).data.get('email','') == request.auth.token.email));
+         (request.auth.token.get('email','') is string && request.auth.token.get('email','') != '' &&
+          get(staffRecordPath(staffId)).data.get('email','') == request.auth.token.get('email','')));
     }
     function teacherOwnStaffRecord(recordId) {
       return schoolTeacher() &&
@@ -183,7 +183,7 @@ service cloud.firestore {
          resource.data.get('userId','') == request.auth.uid ||
          resource.data.get('uid','') == request.auth.uid ||
          resource.data.get('authUid','') == request.auth.uid ||
-         (request.auth.token.email is string && resource.data.get('email','') == request.auth.token.email));
+         (request.auth.token.get('email','') is string && request.auth.token.get('email','') != '' && resource.data.get('email','') == request.auth.token.get('email','')));
     }
     function managerCanMarkStaff(staffId) {
       let teacherStaffPath = staffRecordPath(staffId);
