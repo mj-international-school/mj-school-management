@@ -5,6 +5,7 @@ on:
     branches:
       - refactor/unified-school-management-workspaces
       - fresh-app-rebuild
+      - design/premium-navy-erp
   workflow_dispatch:
 
 permissions:
@@ -81,7 +82,7 @@ jobs:
           missing = [item for item in required if item not in app]
           if missing:
               raise SystemExit("Fresh rebuild feature wiring missing: " + ", ".join(missing))
-          if "'charges', 'payments', 'discounts'" not in rules or "studentOwnsRecord()" not in rules:
+          if "'charges', 'payments', 'discounts'" not in rules or "studentOwnsRecord(module)" not in rules:
               raise SystemExit("Student-owned fee read rules are missing")
           print("Fresh rebuild feature wiring verified.")
           PY
