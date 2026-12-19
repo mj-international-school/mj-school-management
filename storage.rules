@@ -60,6 +60,13 @@ service firebase.storage {
       allow delete: if schoolDirector();
     }
 
+    // Parent / guardian signatures are sensitive admission documents. Restrict access to school managers.
+    match /studentDocuments/{admissionNo}/guardian-signature/{fileName} {
+      allow read: if schoolManager();
+      allow create, update: if schoolManager() && validImage();
+      allow delete: if schoolDirector();
+    }
+
     // Shared academic attachments: active teaching staff and school managers share access.
     match /academicAttachments/{attachmentId}/{fileName} {
       allow read: if activeUser() && academicPermission('view');
