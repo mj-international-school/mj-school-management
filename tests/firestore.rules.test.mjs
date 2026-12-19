@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { deleteDoc, doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, serverTimestamp, runTransaction } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
@@ -178,10 +178,20 @@ try {
     sku: "PEN-01", itemName: "Pen", openingStock: 10
   }));
   const stockMovement = doc(examDirector, "schoolDataFresh2027/stockMovements/records/BILL-001-PEN-01");
-  await assertSucceeds(setDoc(stockMovement, {
-    sku: "PEN-01", transactionType: "Purchase", quantity: 20,
+  await assertSucceeds(runTransaction(examDirector, async tx => {
+    const itemRef = doc(examDirector, "schoolDataFresh2027/inventoryItems/records/PEN-01");
+    const itemSnap = await tx.get(itemRef);
+    tx.update(itemRef, { stockBalanceInitialized: true, stockOnHand: 30 });
+    tx.set(stockMovement, {
+      sku: "PEN-01", transactionType: "Purchase", quantity: 20,
+      unitCost: 5, unitPrice: 0, gstPercent: 5, discountAmount: 0,
+      referenceId: "BILL-001", lineId: "PEN-01"
+    });
+  }));
+  await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BILL-UNPAIRED-PEN-01"), {
+    sku: "PEN-01", transactionType: "Purchase", quantity: 1,
     unitCost: 5, unitPrice: 0, gstPercent: 5, discountAmount: 0,
-    referenceId: "BILL-001", lineId: "PEN-01"
+    referenceId: "BILL-UNPAIRED", lineId: "PEN-01"
   }));
   await assertFails(setDoc(doc(examDirector, "schoolDataFresh2027/stockMovements/records/BILL-002-PEN-01"), {
     sku: "PEN-01", transactionType: "Sale", quantity: 2,
