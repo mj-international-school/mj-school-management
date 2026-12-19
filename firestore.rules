@@ -62,7 +62,7 @@ service cloud.firestore {
         get(payrollPath).data.get('staffId', '') == data.get('staffId', '') &&
         get(payrollPath).data.get('netPay', -1) == data.get('amount', 0);
     }
-    function validStockMovement(data) {
+    function validStockMovement(recordId, data) {
       let itemPath = /databases/$(database)/documents/schoolDataFresh2027/inventoryItems/records/$(data.get('sku', ''));
       return data.get('sku', '') is string && data.get('sku', '') != '' &&
         exists(itemPath) &&
@@ -73,6 +73,9 @@ service cloud.firestore {
         data.get('unitCost', 0) is number && data.get('unitCost', 0) >= 0 &&
         data.get('unitPrice', 0) is number && data.get('unitPrice', 0) >= 0 &&
         data.get('discountAmount', 0) is number && data.get('discountAmount', 0) >= 0 &&
+        data.get('discountAmount', 0) <= data.get('quantity', 0) * (data.get('transactionType', '') == 'Sale' ? data.get('unitPrice', 0) : data.get('unitCost', 0)) * (1 + data.get('gstPercent', 0) / 100) &&
+        data.get('lineId', data.get('sku', '')) is string &&
+        recordId == data.get('referenceId', '') + '-' + data.get('lineId', data.get('sku', '')) &&
         (data.get('transactionType', '') != 'Sale' || data.get('unitPrice', 0) > 0) &&
         (data.get('transactionType', '') != 'Adjustment' || data.get('adjustmentSign', '') in ['Add','Subtract']) &&
         data.get('referenceId', '') is string && data.get('referenceId', '') != '';
@@ -256,7 +259,7 @@ service cloud.firestore {
             (module == 'assignmentSubmissions' && resource.data.studentUid == request.auth.uid)
           ))
         ));
-      allow create: if (module != 'examMarks' || validExamMark(request.resource.data)) && (module != 'staffPayments' || validStaffPayment(recordId, request.resource.data)) && (module != 'stockMovements' || validStockMovement(request.resource.data)) && schoolPermission(module, 'add') && (
+      allow create: if (module != 'examMarks' || validExamMark(request.resource.data)) && (module != 'staffPayments' || validStaffPayment(recordId, request.resource.data)) && (module != 'stockMovements' || validStockMovement(recordId, request.resource.data)) && schoolPermission(module, 'add') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
