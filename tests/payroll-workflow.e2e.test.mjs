@@ -1,5 +1,5 @@
-import { initializeTestEnvironment, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, writeBatch } from "firebase/firestore";
+import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
+import { deleteDoc, doc, getDoc, setDoc, writeBatch } from "firebase/firestore";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { calculatePayrollRow, isPayrollLocked } from "../fresh-app/payroll-engine.js";
@@ -54,6 +54,10 @@ try {
   assert.equal(approved.status, "Approved");
   assert.equal(isPayrollLocked(approved.status), true);
 
+  await assertFails(setDoc(record(db, "staffPayments", payrollId), {
+    date: "31122026", staffId: staff.staffId, staffName: staff.displayName,
+    month, amount: result.net - 1, mode: "Bank", payrollId
+  }));
   const payment = {
     date: "31122026", staffId: staff.staffId, staffName: staff.displayName,
     month, amount: result.net, mode: "Bank", payrollId
@@ -80,7 +84,9 @@ try {
   assert.equal((await getDoc(record(db, "staffPayments", payrollId))).data().amount, 26800);
   assert.equal((await getDoc(record(db, "staffAdvances", "ADV-PAY-1"))).data().recoveredAmount, 1700);
   assert.equal((await getDoc(record(db, "staffAdvances", "ADV-PAY-2"))).data().recoveredAmount, 500);
-  console.log("Payroll workflow E2E passed: attendance deductions, capped advance recovery, draft calculation, Director approval, salary payment, advance ledger update and paid-state lock.");
+  await assertFails(setDoc(record(db, "staffPayments", payrollId), { ...payment, amount: 1 }));
+  await assertFails(deleteDoc(record(db, "staffPayments", payrollId)));
+  console.log("Payroll workflow E2E passed: attendance deductions, capped advance recovery, draft calculation, Director approval, salary payment, advance ledger update, paid-state lock, amount matching and immutable payment records.");
 } finally {
   await env.cleanup();
 }
