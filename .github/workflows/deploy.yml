@@ -3,9 +3,9 @@ name: Deploy school management app to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [fresh-app-rebuild]
   pull_request:
-    branches: [main]
+    branches: [fresh-app-rebuild]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/fresh-app-rebuild' && github.event_name != 'pull_request'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
