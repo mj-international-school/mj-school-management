@@ -1,0 +1,28 @@
+name: ERP v2 validation
+on:
+  push:
+    branches: [erp-v2-foundation]
+  pull_request:
+    branches: [design/premium-navy-erp]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check ERP module syntax
+        run: node --check erp/app.js
+      - name: Check standalone entry point and dependencies
+        run: |
+          test -f erp/index.html
+          test -f erp/styles.css
+          grep -q 'type="module" src="app.js"' erp/index.html
+          grep -q 'schoolDataFresh2027' erp/app.js
+          grep -q 'signInWithEmailAndPassword' erp/app.js
+      - name: Run existing business logic tests
+        run: |
+          node --test tests/fee-engine.test.mjs tests/payroll-engine.test.mjs tests/inventory-engine.test.mjs tests/exam-engine.test.mjs tests/permission-engine.test.mjs
