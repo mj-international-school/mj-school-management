@@ -114,7 +114,7 @@ function validPath(path: unknown) {
 }
 
 Deno.serve(async (request) => {
-  if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (request.method === "OPTIONS") return new Response("ok", { headers: responseHeaders(request) });
   if (request.method !== "POST") return reply(405, { error: "POST required" });
   try {
     const authorization = request.headers.get("Authorization") || "";
@@ -153,6 +153,21 @@ Deno.serve(async (request) => {
     if (isSchoolArtwork && operation !== "download" && !isDirector) {
       return reply(403, { error: "Only the Director can change school identity artwork" }, request);
     }
+    if (operation === "upload" && (isSchoolArtwork || isStaffAttendance)) {
+      const mime = String(contentType || "");
+      if (!/^image\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string") {
+        return reply(400, { error: "School artwork and attendance photos must be PNG, JPG or WEBP images" }, request);
+      }
+      const maxEncodedLength = 7_000_000;
+      if (fileBase64.length > maxEncodedLength) {
+        return reply(413, { error: "School artwork and attendance photos must be under 5 MB" }, request);
+      }
+    }
+    if (operation === "upload" && isAcademicAttachment &&
+        (typeof fileBase64 !== "string" || fileBase64.length > 21_000_000)) {
+      return reply(413, { error: "Academic attachments must be 15 MB or smaller" }, request);
+    }
+
     if (isStaffAttendance) {
       const parts = path.split("/");
       const staffId = parts[2];
@@ -169,12 +184,6 @@ Deno.serve(async (request) => {
       if (operation === "download" && !canRead) return reply(403, { error: "Not permitted to view this staff attendance photo" }, request);
       if (operation === "upload" && !canWrite) return reply(403, { error: "Not permitted to upload this staff attendance photo" }, request);
       if (operation === "delete" && !isDirector) return reply(403, { error: "Only the Director can delete staff attendance photos" }, request);
-      if (operation === "upload") {
-        const mime = String(contentType || "");
-        if (!/^image\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string" || fileBase64.length > 7_000_000) {
-          return reply(413, { error: "Attendance photos must be PNG, JPG or WEBP and under 5 MB" }, request);
-        }
-      }
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
