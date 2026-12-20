@@ -19,9 +19,7 @@ jobs:
       - name: Check application JavaScript syntax
         run: |
           node --check --input-type=module < fresh-app/app.js
-          node --check firebase-auth.js
-          node --check firestore-data.js
-          node --check academic-module.js
+          node --check firebase-config.js
       - name: Confirm rule files are present
         run: test -s firestore.rules && test -s storage.rules && test -s firebase.json
       - name: Check school app requirements remain wired
