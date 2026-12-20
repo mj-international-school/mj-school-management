@@ -1,0 +1,4 @@
+project_id = "ufeeyshuydvyaltufmjz"
+
+[functions.school-file-gateway]
+verify_jwt = false
