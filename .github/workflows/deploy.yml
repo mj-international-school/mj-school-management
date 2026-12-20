@@ -30,6 +30,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Check fresh app JavaScript syntax
         run: |
+          node --check --input-type=module < erp/app.js
           node --check --input-type=module < fresh-app/app.js
           node --check firebase-config.js
       - name: Validate Firestore and Storage rules
