@@ -71,17 +71,9 @@ async function getFirestoreDocument(path: string, accessToken: string) {
 }
 
 function permissionModule(folder: string) {
-  const map: Record<string, string> = {
-    "student-photos": "students",
-    "student-documents": "students",
-    "staff-photos": "staff",
-    "staff-documents": "staff",
-    "attendance-photos": "attendance",
-    "academic-attachments": "aiAcademics",
-    "school-identity": "schoolDetails",
-    "purchase-bills": "inventory",
-  };
-  return map[folder] || null;
+  if (folder === "academicAttachments") return "aiAcademics";
+  if (folder === "schoolSettings") return "schoolDetails";
+  return null;
 }
 
 function defaultPermission(role: string, module: string, action: string) {
@@ -103,6 +95,7 @@ function permissionAllowed(settings: any, uid: string, role: string, module: str
   const roleValue = settings?.roles?.[role]?.[module]?.[action];
   const explicit = typeof userValue === "boolean" ? userValue : roleValue;
   if (module === "schoolDetails" && action === "view") return true;
+  if (module === "aiAcademics" && action === "delete" && ["principal", "vice_principal", "teacher"].includes(role)) return typeof explicit === "boolean" ? explicit : true;
   if (["feeStructures", "feeDiscounts", "studentTransportFees"].includes(module) && role === "principal" && ["view", "add"].includes(action)) {
     return typeof explicit === "boolean" ? explicit : true;
   }
@@ -137,6 +130,10 @@ Deno.serve(async (request) => {
     const folder = path.split("/")[0];
     const module = permissionModule(folder);
     if (!module) return reply(403, { error: "This file category is not enabled" });
+    const isAcademicAttachment = folder === "academicAttachments" && path.split("/").length === 2;
+    const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && path.split("/").length === 6;
+    const isSchoolArtwork = folder === "schoolSettings" && !path.startsWith("schoolSettings/staffAttendance/");
+    if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork) return reply(400, { error: "File path does not match an approved school storage path" });
 
     const accessToken = await googleAccessToken();
     const user = await getFirestoreDocument(`users/${uid}`, accessToken);
@@ -144,22 +141,27 @@ Deno.serve(async (request) => {
     const role = String(user.role || "");
     const action = operation === "upload" ? "add" : operation === "delete" ? "delete" : "view";
     const settings = await getFirestoreDocument("schoolDataFresh2027/rolePermissions/records/settings", accessToken) || {};
-    if (uid !== DIRECTOR_BOOTSTRAP_UID && !permissionAllowed(settings, uid, role, module, action)) {
-      return reply(403, { error: "The Director-managed school permission does not allow this file action" });
+    const isDirector = uid === DIRECTOR_BOOTSTRAP_UID || role === "director";
+    if (isAcademicAttachment && !isDirector && !permissionAllowed(settings, uid, role, "aiAcademics", action)) {
+      return reply(403, { error: "The Director-managed academic attachment permission does not allow this action" });
     }
-
-    // Restrict the legacy Firebase Storage-equivalent school identity folder to reads for active school users.
-    if (folder === "school-identity" && operation !== "download" && uid !== DIRECTOR_BOOTSTRAP_UID && role !== "director") {
-      return reply(403, { error: "Only the Director can change school identity files" });
+    if (isSchoolArtwork && operation !== "download" && !isDirector) {
+      return reply(403, { error: "Only the Director can change school identity artwork" });
+    }
+    if (isStaffAttendance && !isDirector) {
+      // Until staff-link and manager-exclusion checks are implemented from canonical staff records,
+      // non-Director access is denied rather than widening attendance-photo access.
+      return reply(403, { error: "Attendance photo access is restricted pending staff-link verification" });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
+    const serviceKey = secretKeys.default;
     if (!supabaseUrl || !serviceKey) return reply(503, { error: "Supabase storage gateway is not configured" });
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
     if (operation === "upload") {
-      if (typeof fileBase64 !== "string" || fileBase64.length > 12_000_000) {
+      if (typeof fileBase64 !== "string" || fileBase64.length > 28_000_000) {
         return reply(413, { error: "File is missing or exceeds the upload limit" });
       }
       const bytes = Uint8Array.from(atob(fileBase64), (c) => c.charCodeAt(0));
