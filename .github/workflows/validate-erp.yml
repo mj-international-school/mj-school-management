@@ -27,7 +27,7 @@ jobs:
         run: |
           test -s erp/index.html
           test -s erp/styles.css
-          grep -q 'src="./app.js"' erp/index.html
+          grep -Eq 'src="(\./)?app\.js([?" ])' erp/index.html
           grep -q 'schoolDataFresh2027' erp/app.js
           grep -q 'buildMonthlyChargePlan' erp/app.js
           grep -q 'calculatePayrollRow' erp/app.js
