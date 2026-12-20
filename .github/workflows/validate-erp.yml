@@ -1,0 +1,41 @@
+name: Validate selected ERP application
+on:
+  push:
+    branches: [design/premium-navy-erp]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate-erp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check ERP and engine syntax
+        run: |
+          node --check --input-type=module < erp/app.js
+          node --check --input-type=module < erp/fee-engine.js
+          node --check --input-type=module < erp/payroll-engine.js
+          node --check --input-type=module < erp/permission-engine.js
+          node --check --input-type=module < erp/inventory-engine.js
+          node --check --input-type=module < erp/exam-engine.js
+          node --check firebase-config.js
+      - name: Verify ERP entry point and module dependencies
+        run: |
+          test -s erp/index.html
+          test -s erp/styles.css
+          grep -q 'src="./app.js"' erp/index.html
+          grep -q 'schoolDataFresh2027' erp/app.js
+          grep -q 'buildMonthlyChargePlan' erp/app.js
+          grep -q 'calculatePayrollRow' erp/app.js
+          grep -q 'permissionAllowed' erp/app.js
+          grep -q 'calculateAvailableStock' erp/app.js
+          grep -q 'validateExamMark' erp/app.js
+      - name: Run browser smoke tests against /erp
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node tests/erp-browser-smoke.mjs
+      - name: Validate Firestore and Storage rules
+        run: |
+          npm install --global firebase-tools
+          firebase emulators:exec --only firestore,storage --project demo-mj-school "echo Firebase rules emulator validation completed"
