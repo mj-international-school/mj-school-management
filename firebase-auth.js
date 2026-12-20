@@ -525,67 +525,23 @@ if (!root || !appRoot) {
     const status = document.getElementById("mj-cloud-status");
     if (status) status.textContent = "Connecting to secure school records…";
 
-    // Import existing browser records only when the matching cloud collection is empty.
+    // Fresh-start protection: never import browser/localStorage records into the new
+    // schoolDataFresh2027 namespace. Legacy browser data is left untouched and is
+    // not used as a fallback for fresh school settings.
     for (const name of COLLECTIONS) {
       const liveStatus = document.getElementById("mj-auth-message");
-      if (liveStatus) liveStatus.textContent = "Checking cloud records: " + name + "…";
-      const cloudRows = await withTimeout(store.list(name), "Reading " + name);
-      let localRaw = localStorage.getItem(name);
-      // Older attendance entries may contain original camera photos larger than
-      // Firestore's per-field/document limit. Keep the attendance records and times,
-      // but drop only oversized legacy image data before the one-time import.
-      if (name === "teacherAttendance" && localRaw) {
-        try {
-          const legacyRows = JSON.parse(localRaw);
-          if (Array.isArray(legacyRows)) {
-            let cleaned = false;
-            for (const row of legacyRows) {
-              if (!row || typeof row !== "object") continue;
-              for (const field of ["inPhoto", "outPhoto"]) {
-                if (typeof row[field] === "string" && row[field].length > 260000) {
-                  row[field] = "";
-                  cleaned = true;
-                }
-              }
-            }
-            if (cleaned) {
-              localRaw = JSON.stringify(legacyRows);
-              localStorage.setItem(name, localRaw);
-              console.warn("Removed oversized legacy teacher attendance photo data; attendance dates and times were preserved.");
-            }
-          }
-        } catch (error) {
-          console.warn("Could not inspect legacy teacher attendance photos.", error);
-        }
-      }
-      if (cloudRows.length === 0 && localRaw) {
-        const result = await withTimeout(store.importLocalCollection(name, name), "Importing " + name);
-        if (result.imported) console.info("Imported", result.imported, "records into", name);
-      }
-    }
-
-    // Load the cloud copy before the school application becomes visible.
-    for (const name of COLLECTIONS) {
-      const liveStatus = document.getElementById("mj-auth-message");
-      if (liveStatus) liveStatus.textContent = "Loading school records: " + name + "…";
+      if (liveStatus) liveStatus.textContent = "Loading fresh school records: " + name + "…";
       const rows = await withTimeout(store.list(name), "Loading " + name);
       localStorage.setItem(name, JSON.stringify(rows));
     }
-    let cloudSettings = await store.list("schoolSettings");
+    const cloudSettings = await store.list("schoolSettings");
     for (const key of ["classFees", "numberCounters"]) {
       const setting = cloudSettings.find(row => row.id === "legacy_" + key);
       if (setting && setting.value && typeof setting.value === "object") {
         localStorage.setItem(key, JSON.stringify(setting.value));
-      } else {
-        const localValue = localStorage.getItem(key);
-        if (localValue) {
-          let parsed;
-          try { parsed = JSON.parse(localValue); } catch { parsed = null; }
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            await store.put("schoolSettings", "legacy_" + key, { value: parsed, updatedAt: new Date().toISOString() });
-          }
-        }
       }
+      // Deliberately do not read or import a browser-side fallback when no fresh
+      // cloud setting exists. This prevents accidental reuse of legacy settings.
     }
 
     // Serialize writes per collection. The UI keeps a synchronous local cache,
