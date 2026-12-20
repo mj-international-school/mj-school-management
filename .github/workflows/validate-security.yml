@@ -44,6 +44,8 @@ jobs:
               "HHMMSS time formatter": "formatTimeHHMMSS" in html,
               "fresh isolated 2027 school data path": 'collection(db,"schoolDataFresh2027"' in html or 'collection(db, "schoolDataFresh2027"' in html,
               "fresh namespace used by all app data clients": all("schoolDataFresh2027" in Path(p).read_text(encoding="utf-8") for p in ["index.html","firestore-data.js","firebase-auth.js","firestore.rules","storage.rules"]),
+              "Director bootstrap never imports browser data": "importLocalCollection" not in Path("firebase-auth.js").read_text(encoding="utf-8") and "Import existing browser records" not in Path("firebase-auth.js").read_text(encoding="utf-8"),
+              "fresh settings never fall back to legacy browser cache": "const localValue = localStorage.getItem(key)" not in Path("firebase-auth.js").read_text(encoding="utf-8"),
               "legacy school data path is not used by app": '"schoolData"' not in html and '"schoolData"' not in Path("firestore-data.js").read_text(encoding="utf-8") and '"schoolData"' not in Path("firebase-auth.js").read_text(encoding="utf-8"),
               "legacy management route opens unified app": 'new URL("../", window.location.href)' in Path("management/index.html").read_text(encoding="utf-8") and "localStorage" not in Path("management/index.html").read_text(encoding="utf-8"),
               "teacher academic records are class-scoped": '"assignmentSubmissions"' in html and '"questionBank"' in html and '"teachingDiary"' in html,
