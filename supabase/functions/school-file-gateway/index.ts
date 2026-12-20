@@ -33,17 +33,11 @@ async function firebaseProfile(token: string) {
 
 function canAccess(role: string, operation: string, bucket: string, path: string, uid: string) {
   if (!BUCKETS.has(bucket) || !path || path.includes("..") || path.startsWith("/") || path.length > 700) return false;
+  // Until the Director-managed per-user permission matrix is checked server-side,
+  // all writes/deletes are Director-only. Other roles get read-only school identity.
   if (role === "director") return true;
-  if (bucket === "school-identity") return operation === "download";
-  if (bucket === "academic-attachments") return ["principal", "vice_principal", "teacher"].includes(role) && ["upload", "download"].includes(operation);
-  if (bucket === "attendance-photos") {
-    if (role === "teacher") return path.split("/").includes(uid) && ["upload", "download"].includes(operation);
-    return ["principal", "vice_principal"].includes(role) && ["upload", "download"].includes(operation);
-  }
-  if (bucket === "student-photos" || bucket === "student-documents") return ["principal", "vice_principal"].includes(role) && ["upload", "download"].includes(operation);
-  if (bucket === "staff-photos" || bucket === "staff-documents") return ["principal"].includes(role) && ["upload", "download"].includes(operation);
-  if (bucket === "purchase-bills") return role === "principal" && ["upload", "download"].includes(operation);
-  return false;
+  return bucket === "school-identity" && operation === "download" &&
+    ["principal", "vice_principal", "teacher", "student"].includes(role);
 }
 
 Deno.serve(async (request) => {
