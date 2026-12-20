@@ -71,12 +71,12 @@ if(current==="Examinations"){const students=await getRows("students",500);const 
 let id=data.admissionNo||data.staffId||data.sku||data.bookId||data.id;if(id){await setDoc(doc(db,ROOT,coll,"records",String(id)),data)}else{await addDoc(path(coll),data)}$("#formMessage").textContent="Saved successfully.";await loadTable(coll)}catch(err){$("#formMessage").textContent="Save failed: "+err.message}}};await loadTable(coll)}
 async function generateMonthlyCharges(){
 const month=prompt("Enter billing month as MMYYYY (example: 012027):");if(!month)return;
-if(!/^(0[1-9]|1[0-2])\\d{4}$/.test(month)){alert("Enter month in MMYYYY format.");return}
+if(!/^(0[1-9]|1[0-2])\d{4}$/.test(month)){alert("Enter month in MMYYYY format.");return}
 try{
 const [students,structures,transportFees,existingCharges,existingDiscounts]=await Promise.all([getRows("students",1000),getRows("feeStructures",1000),getRows("studentTransportFees",1000),getRows("charges",5000),getRows("discounts",5000)]);
 const plan=buildMonthlyChargePlan({students,structures,transportFees,existingCharges,existingDiscounts,month,createdAt:serverTimestamp(),createdBy:user.uid});
 if(!plan.charges.length){alert("No new monthly charges. Check fee structures and whether this month was already generated.");return}
-const batch=writeBatch(db);for(const item of plan.charges)batch.set(doc(db,ROOT,"charges","records",item.id),item.data);await batch.commit();
+for(let i=0;i<plan.charges.length;i+=450){const batch=writeBatch(db);for(const item of plan.charges.slice(i,i+450))batch.set(doc(db,ROOT,"charges","records",item.id),item.data);await batch.commit();}
 alert(plan.charges.length+" monthly charges created. Existing charges were skipped.");await loadTable("charges");
 }catch(err){alert("Monthly charge generation failed: "+err.message)}
 }
