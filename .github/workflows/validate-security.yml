@@ -18,20 +18,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Check application JavaScript syntax
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          html = Path("index.html").read_text(encoding="utf-8")
-          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
-          if not match:
-              raise SystemExit("Module script not found")
-          Path("/tmp/school-app-module.mjs").write_text(match.group(1), encoding="utf-8")
-          PY
-          node --check /tmp/school-app-module.mjs
+          node --check --input-type=module < fresh-app/app.js
           node --check firebase-auth.js
           node --check firestore-data.js
           node --check academic-module.js
-          node --check fresh-app/app.js
       - name: Confirm rule files are present
         run: test -s firestore.rules && test -s storage.rules && test -s firebase.json
       - name: Check school app requirements remain wired
