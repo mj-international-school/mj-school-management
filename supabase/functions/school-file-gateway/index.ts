@@ -114,12 +114,17 @@ function validPath(path: unknown) {
 }
 
 Deno.serve(async (request) => {
+  const origin = request.headers.get("Origin") || "";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+    return new Response("Origin not allowed", { status: 403, headers: { "Vary": "Origin" } });
+  }
   if (request.method === "OPTIONS") return new Response("ok", { headers: responseHeaders(request) });
-  if (request.method !== "POST") return reply(405, { error: "POST required" });
+  const respond = (status: number, body: unknown) => reply(status, body, request);
+  if (request.method !== "POST") return respond(405, { error: "POST required" });
   try {
     const authorization = request.headers.get("Authorization") || "";
     const firebaseToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!firebaseToken) return reply(401, { error: "Firebase sign-in required" });
+    if (!firebaseToken) return respond(401, { error: "Firebase sign-in required" });
     const { payload } = await jwtVerify(firebaseToken, FIREBASE_JWKS, {
       issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
       audience: FIREBASE_PROJECT_ID,
@@ -151,7 +156,7 @@ Deno.serve(async (request) => {
       return reply(403, { error: "The Director-managed academic attachment permission does not allow this action" });
     }
     if (isSchoolArtwork && operation !== "download" && !isDirector) {
-      return reply(403, { error: "Only the Director can change school identity artwork" }, request);
+      return reply(403, { error: "Only the Director can change school identity artwork" });
     }
     if (operation === "upload" && (isSchoolArtwork || isStaffAttendance)) {
       const mime = String(contentType || "");
