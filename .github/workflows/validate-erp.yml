@@ -37,5 +37,6 @@ jobs:
           node tests/erp-browser-smoke.mjs
       - name: Validate Firestore and Storage rules
         run: |
+          npm install --no-save playwright firebase @firebase/rules-unit-testing
           npm install --global firebase-tools
-          firebase emulators:exec --only firestore,storage --project demo-mj-school "echo Firebase rules emulator validation completed"
+          firebase emulators:exec --only firestore,storage --project demo-mj-school "node tests/firestore.rules.test.mjs"
