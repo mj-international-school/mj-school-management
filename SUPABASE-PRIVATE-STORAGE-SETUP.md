@@ -4,36 +4,38 @@ Project: `mj-school-storage`
 Project ref: `ufeeyshuydvyaltufmjz`  
 Region: Mumbai (`ap-south-1`)
 
-## Security status
+## Current status
 
-This branch contains the initial private-storage gateway and bucket migration. It is **not production-ready or deployed**. The school app has not been switched away from Firebase Storage.
+The feature branch contains a Deno-validated gateway source file and a private bucket migration. The gateway is **not deployed** and the school app has **not** been switched from Firebase Storage. No legacy files or Firestore references have been migrated, modified or deleted.
 
-The gateway currently defaults to Director-only file writes/deletes and does not implement the Director-managed per-user permission matrix. It intentionally does not grant other roles access to student/staff files until that policy is implemented and reviewed. Do not loosen this default to make uploads work.
+The gateway uses one private bucket: `school-private-files`. It verifies Firebase ID tokens and reads school user/permission records from Firestore using a read-only service account. It then uses a server-side Supabase secret key for Storage operations.
 
-## Required one-time setup by project owner
+## Required Edge Function secrets
 
-1. Install Supabase CLI and authenticate locally.
-2. Link this repository checkout to project ref `ufeeyshuydvyaltufmjz`.
-3. Apply the migration:
-   `supabase db push`
-4. Set Edge Function secrets (never commit these):
-   - `SUPABASE_URL=https://ufeeyshuydvyaltufmjz.supabase.co`
-   - `SUPABASE_SERVICE_ROLE_KEY` = the project's service-role secret key from Supabase API Keys.
-5. Deploy:
-   `supabase functions deploy school-file-gateway --no-verify-jwt`
+Configure these in Supabase Edge Function Secrets (values must never be committed):
 
-Do not put the service-role key in browser code, GitHub source, Firebase, or a public GitHub Actions variable. The Edge Function verifies Firebase ID tokens itself.
+- `SUPABASE_URL=https://ufeeyshuydvyaltufmjz.supabase.co`
+- `SUPABASE_SECRET_KEYS` = JSON object containing the project's default secret key under the `default` key, for example `{"default":"<secret-key>"}`
+- `FIREBASE_SERVICE_ACCOUNT_JSON` = the service-account JSON string for the read-only Firestore permission reader.
 
-## Current limitations that must be fixed before production
+The gateway currently reads `SUPABASE_SECRET_KEYS.default`; it does not read `SUPABASE_SERVICE_ROLE_KEY`. Never expose the Supabase secret key or Firebase private key in browser code, GitHub source, or client-visible logs.
 
-- The gateway role checks are deliberately conservative. It is not yet connected to the app's Director-managed per-user permission matrix, class assignments, student admission-number scoping, or document-specific authorization. Non-Director file operations are denied.
-- The gateway currently accepts base64 uploads with a request size ceiling. A production implementation should use signed upload URLs / resumable uploads for larger files and enforce strict MIME/size/path rules server-side.
-- The current app persists Firebase Storage download URLs in Firestore. The app must be updated to persist only `bucket` and `storagePath`, then request short-lived signed download URLs at display time. Never persist expiring signed URLs as permanent file URLs.
-- Existing Firebase Storage files and Firestore references are not migrated or deleted. Old URLs must remain readable until a separately approved migration plan exists.
-- Student draft uploads, student record uploads, school identity images/signatures, staff attendance photos, academic attachments and purchase bills all need individual integration and role tests.
-- Supabase Free projects may pause after inactivity and have storage/egress quotas. Monitor usage and availability.
-- No app UI or Firebase configuration has been changed in this branch yet.
+## Bucket migration
 
-## Required validation before merge
+The migration creates or updates only the private `school-private-files` bucket with a 50 MiB file-size limit. It does not create client Storage policies. Do not apply the migration to production until the function and permissions have passed runtime tests.
 
-Use test accounts and sample files only. Verify upload, read, replacement and deletion permissions for Director, Principal, Vice Principal, Teacher and Student. Verify cross-student and cross-class access is denied. Verify files are private and all signed URLs expire. Verify Firebase Auth and Firestore remain unchanged. Do not merge until the above checks pass.
+## Security and integration limitations
+
+- The app still uses Firebase Storage. No application file operation has been switched to Supabase.
+- Existing Firebase Storage files and Firestore references remain untouched. Legacy Firebase URLs must remain readable.
+- Academic attachment permissions are read from the Director-managed role-permission document. Their exact runtime behavior still needs tests against real test accounts.
+- Staff attendance checks depend on the Firestore staff-record path and field names; those assumptions need runtime verification.
+- School identity artwork writes are Director-only. Student draft, student record and purchase-bill paths are not enabled by this gateway.
+- Upload uses `upsert: false`; replacing an existing object is not currently supported. This needs an explicit safe replacement design before app integration.
+- Signed download URLs expire after five minutes. The app must store bucket/path references and request a fresh signed URL when needed; it must not store expiring signed URLs as permanent file URLs.
+- No cross-student or cross-class document authorization has been implemented for student/staff files.
+- Supabase Free projects have storage, egress and inactivity limits. No paid plan or billing upgrade is authorized.
+
+## Deployment and verification
+
+Before deployment, validate the exact secret configuration and Firestore document paths. Then deploy only to the Supabase project, not the live school app. Use test accounts and sample files to verify authentication, upload, download, deletion, denied access, expiry and object privacy. Do not merge the feature branch or change the app's Firebase Storage integration until all relevant tests pass.
