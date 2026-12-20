@@ -130,54 +130,54 @@ Deno.serve(async (request) => {
       audience: FIREBASE_PROJECT_ID,
     });
     const uid = String(payload.sub || "");
-    if (!uid) return reply(401, { error: "Invalid Firebase user" });
+    if (!uid) return respond(401, { error: "Invalid Firebase user" });
 
     const body = await request.json();
     const { operation, bucket, path, contentType, fileBase64 } = body;
     if (bucket !== BUCKET || !["upload", "download", "delete"].includes(operation) || !validPath(path)) {
-      return reply(400, { error: "Invalid file request" });
+      return respond(400, { error: "Invalid file request" });
     }
     const folder = path.split("/")[0];
     const module = permissionModule(folder);
-    if (!module) return reply(403, { error: "This file category is not enabled" });
+    if (!module) return respond(403, { error: "This file category is not enabled" });
     const isAcademicAttachment = folder === "academicAttachments" && path.split("/").length === 3;
     const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && path.split("/").length === 6;
     const isSchoolArtwork = folder === "schoolSettings" && !path.startsWith("schoolSettings/staffAttendance/");
-    if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork) return reply(400, { error: "File path does not match an approved school storage path" });
+    if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork) return respond(400, { error: "File path does not match an approved school storage path" });
 
     const accessToken = await googleAccessToken();
     const user = await getFirestoreDocument(`users/${uid}`, accessToken);
-    if (!user || user.active !== true) return reply(403, { error: "School account is inactive" });
+    if (!user || user.active !== true) return respond(403, { error: "School account is inactive" });
     const role = String(user.role || "");
     const action = operation === "upload" ? "add" : operation === "delete" ? "delete" : "view";
     const settings = await getFirestoreDocument("schoolDataFresh2027/rolePermissions/records/settings", accessToken) || {};
     const isDirector = uid === DIRECTOR_BOOTSTRAP_UID || role === "director";
     if (isAcademicAttachment && !isDirector && !permissionAllowed(settings, uid, role, "aiAcademics", action)) {
-      return reply(403, { error: "The Director-managed academic attachment permission does not allow this action" });
+      return respond(403, { error: "The Director-managed academic attachment permission does not allow this action" });
     }
     if (isSchoolArtwork && operation !== "download" && !isDirector) {
-      return reply(403, { error: "Only the Director can change school identity artwork" });
+      return respond(403, { error: "Only the Director can change school identity artwork" });
     }
     if (operation === "upload" && (isSchoolArtwork || isStaffAttendance)) {
       const mime = String(contentType || "");
       if (!/^image\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string") {
-        return reply(400, { error: "School artwork and attendance photos must be PNG, JPG or WEBP images" }, request);
+        return respond(400, { error: "School artwork and attendance photos must be PNG, JPG or WEBP images" });
       }
       const maxEncodedLength = 7_000_000;
       if (fileBase64.length > maxEncodedLength) {
-        return reply(413, { error: "School artwork and attendance photos must be under 5 MB" }, request);
+        return respond(413, { error: "School artwork and attendance photos must be under 5 MB" });
       }
     }
     if (operation === "upload" && isAcademicAttachment &&
         (typeof fileBase64 !== "string" || fileBase64.length > 21_000_000)) {
-      return reply(413, { error: "Academic attachments must be 15 MB or smaller" }, request);
+      return respond(413, { error: "Academic attachments must be 15 MB or smaller" });
     }
 
     if (isStaffAttendance) {
       const parts = path.split("/");
       const staffId = parts[2];
       const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
-      if (!staff) return reply(403, { error: "Staff record not found" }, request);
+      if (!staff) return respond(403, { error: "Staff record not found" });
       const email = typeof payload.email === "string" ? payload.email : "";
       const linkedTeacher = role === "teacher" &&
         (staffId === uid || staff.userId === uid || staff.uid === uid || staff.authUid === uid ||
@@ -186,40 +186,40 @@ Deno.serve(async (request) => {
       const managerCanMark = isDirector || (manager && !["Principal", "Vice Principal"].includes(String(staff.staffCategory || "")));
       const canRead = manager || linkedTeacher;
       const canWrite = isDirector || managerCanMark || linkedTeacher;
-      if (operation === "download" && !canRead) return reply(403, { error: "Not permitted to view this staff attendance photo" }, request);
-      if (operation === "upload" && !canWrite) return reply(403, { error: "Not permitted to upload this staff attendance photo" }, request);
-      if (operation === "delete" && !isDirector) return reply(403, { error: "Only the Director can delete staff attendance photos" }, request);
+      if (operation === "download" && !canRead) return respond(403, { error: "Not permitted to view this staff attendance photo" });
+      if (operation === "upload" && !canWrite) return respond(403, { error: "Not permitted to upload this staff attendance photo" });
+      if (operation === "delete" && !isDirector) return respond(403, { error: "Only the Director can delete staff attendance photos" });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}");
     const serviceKey = secretKeys.default;
-    if (!supabaseUrl || !serviceKey) return reply(503, { error: "Supabase storage gateway is not configured" });
+    if (!supabaseUrl || !serviceKey) return respond(503, { error: "Supabase storage gateway is not configured" });
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
 
     if (operation === "upload") {
       if (typeof fileBase64 !== "string" || fileBase64.length > 28_000_000) {
-        return reply(413, { error: "File is missing or exceeds the upload limit" });
+        return respond(413, { error: "File is missing or exceeds the upload limit" });
       }
       const bytes = Uint8Array.from(atob(fileBase64), (c) => c.charCodeAt(0));
       const result = await admin.storage.from(BUCKET).upload(path, bytes, {
         contentType: String(contentType || "application/octet-stream"),
         upsert: false,
       });
-      if (result.error) return reply(400, { error: result.error.message });
-      return reply(200, { path: result.data.path, bucket: BUCKET });
+      if (result.error) return respond(400, { error: result.error.message });
+      return respond(200, { path: result.data.path, bucket: BUCKET });
     }
     if (operation === "delete") {
       const result = await admin.storage.from(BUCKET).remove([path]);
-      if (result.error) return reply(400, { error: result.error.message });
-      return reply(200, { deleted: true });
+      if (result.error) return respond(400, { error: result.error.message });
+      return respond(200, { deleted: true });
     }
     const result = await admin.storage.from(BUCKET).createSignedUrl(path, 300);
-    if (result.error) return reply(404, { error: result.error.message });
-    return reply(200, { signedUrl: result.data.signedUrl, expiresIn: 300 });
+    if (result.error) return respond(404, { error: result.error.message });
+    return respond(200, { signedUrl: result.data.signedUrl, expiresIn: 300 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Request failed";
     const status = /JWT|token|Firebase sign-in|Invalid Firebase user/i.test(message) ? 401 : 500;
-    return reply(status, { error: status === 401 ? message : "The file service could not complete the request" }, request);
+    return respond(status, { error: status === 401 ? message : "The file service could not complete the request" });
   }
 });
