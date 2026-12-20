@@ -167,8 +167,18 @@ Deno.serve(async (request) => {
       if (!/^image\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string") {
         return respond(400, { error: "School artwork and attendance photos must be PNG, JPG or WEBP images" });
       }
-      const maxEncodedLength = 7_000_000;
-      if (fileBase64.length > maxEncodedLength) {
+      // Base64 length alone is only an approximation; enforce the exact
+      // decoded byte limit before passing data to Supabase Storage.
+      if (fileBase64.length > 7_000_000) {
+        return respond(413, { error: "School artwork and attendance photos must be under 5 MB" });
+      }
+      let imageBytes: Uint8Array;
+      try {
+        imageBytes = Uint8Array.from(atob(fileBase64), (c) => c.charCodeAt(0));
+      } catch {
+        return respond(400, { error: "Image data is not valid base64" });
+      }
+      if (imageBytes.byteLength >= 5 * 1024 * 1024) {
         return respond(413, { error: "School artwork and attendance photos must be under 5 MB" });
       }
     }
