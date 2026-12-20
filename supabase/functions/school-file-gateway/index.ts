@@ -171,7 +171,7 @@ Deno.serve(async (request) => {
       if (operation === "delete" && !isDirector) return reply(403, { error: "Only the Director can delete staff attendance photos" }, request);
       if (operation === "upload") {
         const mime = String(contentType || "");
-        if (!/^image\\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string" || fileBase64.length > 7_000_000) {
+        if (!/^image\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string" || fileBase64.length > 7_000_000) {
           return reply(413, { error: "Attendance photos must be PNG, JPG or WEBP and under 5 MB" }, request);
         }
       }
