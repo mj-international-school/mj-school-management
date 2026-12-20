@@ -5,15 +5,20 @@ const FIREBASE_PROJECT_ID = "mj-international-sch";
 const FIREBASE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 const BUCKET = "school-private-files";
 const DIRECTOR_BOOTSTRAP_UID = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
+const ALLOWED_ORIGINS = new Set(["https://www.mjinterschool.co.in", "https://mjinterschool.co.in", "https://mj-international-school.github.io"]);
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://www.mjinterschool.co.in",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
 };
 
-function reply(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: cors });
+function responseHeaders(request: Request) {
+  const origin = request.headers.get("Origin") || "";
+  return { ...cors, "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://www.mjinterschool.co.in", "Vary": "Origin" };
+}
+function reply(status: number, body: unknown, request?: Request) {
+  return new Response(JSON.stringify(body), { status, headers: request ? responseHeaders(request) : cors });
 }
 
 function firestoreValue(value: any): any {
@@ -130,7 +135,7 @@ Deno.serve(async (request) => {
     const folder = path.split("/")[0];
     const module = permissionModule(folder);
     if (!module) return reply(403, { error: "This file category is not enabled" });
-    const isAcademicAttachment = folder === "academicAttachments" && path.split("/").length === 2;
+    const isAcademicAttachment = folder === "academicAttachments" && path.split("/").length === 3;
     const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && path.split("/").length === 6;
     const isSchoolArtwork = folder === "schoolSettings" && !path.startsWith("schoolSettings/staffAttendance/");
     if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork) return reply(400, { error: "File path does not match an approved school storage path" });
@@ -146,12 +151,30 @@ Deno.serve(async (request) => {
       return reply(403, { error: "The Director-managed academic attachment permission does not allow this action" });
     }
     if (isSchoolArtwork && operation !== "download" && !isDirector) {
-      return reply(403, { error: "Only the Director can change school identity artwork" });
+      return reply(403, { error: "Only the Director can change school identity artwork" }, request);
     }
-    if (isStaffAttendance && !isDirector) {
-      // Until staff-link and manager-exclusion checks are implemented from canonical staff records,
-      // non-Director access is denied rather than widening attendance-photo access.
-      return reply(403, { error: "Attendance photo access is restricted pending staff-link verification" });
+    if (isStaffAttendance) {
+      const parts = path.split("/");
+      const staffId = parts[2];
+      const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
+      if (!staff) return reply(403, { error: "Staff record not found" }, request);
+      const email = typeof payload.email === "string" ? payload.email : "";
+      const linkedTeacher = role === "teacher" &&
+        (staffId === uid || staff.userId === uid || staff.uid === uid || staff.authUid === uid ||
+         (!!email && staff.email === email));
+      const manager = isDirector || ["principal", "vice_principal"].includes(role);
+      const managerCanMark = isDirector || (manager && !["Principal", "Vice Principal"].includes(String(staff.staffCategory || "")));
+      const canRead = manager || linkedTeacher;
+      const canWrite = isDirector || managerCanMark || linkedTeacher;
+      if (operation === "download" && !canRead) return reply(403, { error: "Not permitted to view this staff attendance photo" }, request);
+      if (operation === "upload" && !canWrite) return reply(403, { error: "Not permitted to upload this staff attendance photo" }, request);
+      if (operation === "delete" && !isDirector) return reply(403, { error: "Only the Director can delete staff attendance photos" }, request);
+      if (operation === "upload") {
+        const mime = String(contentType || "");
+        if (!/^image\\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string" || fileBase64.length > 7_000_000) {
+          return reply(413, { error: "Attendance photos must be PNG, JPG or WEBP and under 5 MB" }, request);
+        }
+      }
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -167,7 +190,7 @@ Deno.serve(async (request) => {
       const bytes = Uint8Array.from(atob(fileBase64), (c) => c.charCodeAt(0));
       const result = await admin.storage.from(BUCKET).upload(path, bytes, {
         contentType: String(contentType || "application/octet-stream"),
-        upsert: true,
+        upsert: false,
       });
       if (result.error) return reply(400, { error: result.error.message });
       return reply(200, { path: result.data.path, bucket: BUCKET });
@@ -181,6 +204,8 @@ Deno.serve(async (request) => {
     if (result.error) return reply(404, { error: result.error.message });
     return reply(200, { signedUrl: result.data.signedUrl, expiresIn: 300 });
   } catch (error) {
-    return reply(401, { error: error instanceof Error ? error.message : "Authentication failed" });
+    const message = error instanceof Error ? error.message : "Request failed";
+    const status = /JWT|token|Firebase sign-in|Invalid Firebase user/i.test(message) ? 401 : 500;
+    return reply(status, { error: status === 401 ? message : "The file service could not complete the request" }, request);
   }
 });
