@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 20
       - name: Check ERP module syntax
-        run: node --check erp/app.js
+        run: node --check --input-type=module < erp/app.js
       - name: Check standalone entry point and dependencies
         run: |
           test -f erp/index.html
