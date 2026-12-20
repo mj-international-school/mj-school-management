@@ -27,10 +27,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check fresh app JavaScript syntax
+      - name: Check fresh app and ERP JavaScript syntax
         run: |
           node --check --input-type=module < fresh-app/app.js
+          node --check --input-type=module < erp/app.js
+          for file in erp/*-engine.js; do node --check --input-type=module < "$file"; done
           node --check firebase-config.js
+          test -f erp/index.html
+          test -f erp/styles.css
       - name: Validate Firestore and Storage rules
         run: |
           npm install --global firebase-tools
