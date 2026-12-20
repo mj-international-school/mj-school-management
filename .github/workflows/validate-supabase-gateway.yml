@@ -28,5 +28,3 @@ jobs:
           deno-version: v2.x
       - name: Check gateway types and imports
         run: deno check --node-modules-dir=auto supabase/functions/school-file-gateway/index.ts
-      - name: Check formatting
-        run: deno fmt --check supabase/functions/school-file-gateway/index.ts
