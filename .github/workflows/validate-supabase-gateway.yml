@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/supabase-private-file-storage
+      - feature/supabase-private-storage-clean
   pull_request:
     branches:
       - fresh-app-rebuild
