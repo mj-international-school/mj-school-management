@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
       - name: Check ERP and engine syntax
         run: |
           node --check --input-type=module < erp/app.js
@@ -35,6 +39,8 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node tests/erp-browser-smoke.mjs
+      - name: Check Supabase private file gateway
+        run: deno check --node-modules-dir=auto supabase/functions/school-file-gateway/index.ts
       - name: Validate Firestore and Storage rules
         run: |
           npm install --no-save playwright firebase @firebase/rules-unit-testing
