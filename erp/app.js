@@ -110,7 +110,7 @@ function formHtml(name){
    {title:"Sibling and family details",hint:"Optional details help the school link siblings under one family.",keys:["siblingName","siblingAdmissionNo","siblingClass","siblingSection","familyId"]},
    {title:"Supporting documents",hint:"Upload clear JPG, PNG, WEBP or PDF files where available.",keys:["studentPhoto","birthCertificate","transferCertificate","identityDocument"]}
   ];
-  const optional=new Set(["admissionNo","caste","fatherPhone","motherPhone","previousSchool","siblingName","siblingAdmissionNo","siblingClass","siblingSection","familyId","studentPhoto","birthCertificate","transferCertificate","identityDocument"]);
+  const optional=new Set(["admissionNo","caste","fatherName","motherName","fatherPhone","motherPhone","previousSchool","siblingName","siblingAdmissionNo","siblingClass","siblingSection","familyId","studentPhoto","birthCertificate","transferCertificate","identityDocument"]);
   const requiredSelect=new Set(["className","section","gender","bloodGroup","nationality","religion","category"]);
   const byKey=new Map(fields.map(f=>[f.key,f]));
   const renderField=f=>{
