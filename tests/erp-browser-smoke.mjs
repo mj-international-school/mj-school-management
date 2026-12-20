@@ -17,7 +17,8 @@ try {
   browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   await page.goto("http://127.0.0.1:4173/erp/", { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "School Management" }).waitFor();
+  await page.locator("#pageTitle").waitFor();
+  assert.equal(await page.locator("#pageTitle").textContent(), "Overview");
   await page.getByRole("heading", { name: "Secure sign in" }).waitFor();
   await page.locator("#loginId").waitFor();
   await page.locator("#password").waitFor();
