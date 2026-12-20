@@ -108,9 +108,13 @@ function permissionAllowed(settings: any, uid: string, role: string, module: str
 }
 
 function validPath(path: unknown) {
-  return typeof path === "string" && path.length > 0 && path.length <= 700 &&
-    !path.startsWith("/") && !path.includes("..") && !path.includes("\\") &&
-    !path.split("/").some((part) => !part || part === "." || part === "..");
+  if (typeof path !== "string" || path.length === 0 || path.length > 700) return false;
+  // Reject encoded separators/traversal and control characters before handing
+  // the path to the Storage API. Paths are opaque object keys, not URLs.
+  if (/[\\\\\\x00-\\x1f\\x7f]/.test(path) || path.startsWith("/") || path.includes("..")) return false;
+  if (/%(?:2f|5c|2e)/i.test(path)) return false;
+  const parts = path.split("/");
+  return parts.every((part) => part.length > 0 && part !== "." && part !== "..");
 }
 
 Deno.serve(async (request) => {
