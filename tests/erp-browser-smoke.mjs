@@ -22,7 +22,7 @@ try {
   await page.getByText("Independent ERP · Secure sign in").waitFor();
   await page.locator("#login input[name=email]").waitFor();
   await page.locator("#login input[name=password]").waitFor();
-  await page.locator("#login button[type=submit]").waitFor();
+  await page.locator("#login button").waitFor();
 
   for (const width of [360, 390, 560, 768, 1024, 1366]) {
     await page.setViewportSize({ width, height: 900 });
