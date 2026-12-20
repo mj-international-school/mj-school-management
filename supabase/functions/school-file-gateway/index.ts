@@ -156,7 +156,12 @@ Deno.serve(async (request) => {
     const action = operation === "upload" ? "add" : operation === "delete" ? "delete" : "view";
     const settings = await getFirestoreDocument("schoolDataFresh2027/rolePermissions/records/settings", accessToken) || {};
     const isDirector = uid === DIRECTOR_BOOTSTRAP_UID || role === "director";
-    if (isAcademicAttachment && !isDirector && !permissionAllowed(settings, uid, role, "aiAcademics", action)) {
+    // Match storage.rules: academic attachments are limited to Director,
+    // Principal, Vice Principal and Teacher accounts. Student overrides must
+    // never grant access to this storage path.
+    if (isAcademicAttachment && !isDirector &&
+        (!["principal", "vice_principal", "teacher"].includes(role) ||
+         !permissionAllowed(settings, uid, role, "aiAcademics", action))) {
       return respond(403, { error: "The Director-managed academic attachment permission does not allow this action" });
     }
     if (isSchoolArtwork && operation !== "download" && !isDirector) {
