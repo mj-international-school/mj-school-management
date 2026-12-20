@@ -3,7 +3,7 @@ import { createRemoteJWKSet, importPKCS8, SignJWT, jwtVerify } from "npm:jose@5"
 
 const FIREBASE_PROJECT_ID = "mj-international-sch";
 const FIREBASE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
-const BUCKET = "school-private-files";
+const BUCKET = "school-private-files"; // Private bucket accessed only by this server-side gateway.
 const DIRECTOR_BOOTSTRAP_UID = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
 const ALLOWED_ORIGINS = new Set(["https://www.mjinterschool.co.in", "https://mjinterschool.co.in", "https://mj-international-school.github.io"]);
 const cors = {
