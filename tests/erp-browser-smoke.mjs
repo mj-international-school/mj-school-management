@@ -19,10 +19,10 @@ try {
   await page.goto("http://127.0.0.1:4173/erp/", { waitUntil: "domcontentloaded" });
   await page.locator("#pageTitle").waitFor({ state: "attached" });
   assert.equal(await page.locator("#pageTitle").textContent(), "Overview");
-  await page.getByRole("heading", { name: "Secure sign in" }).waitFor();
-  await page.locator("#loginId").waitFor();
-  await page.locator("#password").waitFor();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByText("Independent ERP · Secure sign in").waitFor();
+  await page.locator("#login input[name=email]").waitFor();
+  await page.locator("#login input[name=password]").waitFor();
+  await page.locator("#login button[type=submit]").waitFor();
 
   for (const width of [360, 390, 560, 768, 1024, 1366]) {
     await page.setViewportSize({ width, height: 900 });
