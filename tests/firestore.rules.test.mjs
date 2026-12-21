@@ -166,7 +166,8 @@ try {
     checkOutPhoto: { path: "schoolSettings/staffAttendance/teacher-1/2026-12-22/out/blocked.jpg" },
     updatedAt: serverTimestamp(), updatedBy: "principal-a"
   }));
-  const leaveDayDirectorRef = doc(director, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22");
+  const leaveDirector = env.authenticatedContext("director-a").firestore();
+  const leaveDayDirectorRef = doc(leaveDirector, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22");
   await assertSucceeds(updateDoc(leaveDayDirectorRef, {
     status: "Absent", attendanceOverride: true, payrollDayExcluded: true,
     overrideReason: "Director verified that leave was taken; attendance entry invalid.",
