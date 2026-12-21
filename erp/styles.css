@@ -41,3 +41,5 @@
  tr{break-inside:avoid}
  input,select,textarea{border:0!important;background:transparent!important}
 }
+
+.hr-profile{margin-top:18px}.hr-profile h4{margin:24px 0 12px;padding-bottom:8px;border-bottom:1px solid #e7ebf2;color:#233653}.hr-edu-row{border:1px solid #e7ebf2;border-radius:10px;padding:12px;margin:10px 0}.hr-profile .field input{min-width:0}.hr-profile input[type=file]{font-size:11px;padding:8px}.hr-profile .form-actions{flex-wrap:wrap}@media(max-width:650px){.hr-profile{padding:14px}.hr-profile .form-grid{grid-template-columns:minmax(0,1fr)}}
