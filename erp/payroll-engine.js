@@ -1,5 +1,5 @@
 export function calculatePayrollRow(person, attendanceRows = [], advances = [], month, rules = []) {
-  if (!/^(0[1-9]|1[0-2])\\d{4}$/.test(String(month ?? ""))) throw new Error("Payroll month must be MMYYYY.");
+  if (!/^(0[1-9]|1[0-2])\d{4}$/.test(String(month ?? ""))) throw new Error("Payroll month must be MMYYYY.");
   const staffId = String(person.staffId ?? person.id ?? "");
   if (!staffId) throw new Error("Staff ID is required.");
   const salary = Math.max(0, finite(person.salary));
@@ -9,10 +9,12 @@ export function calculatePayrollRow(person, attendanceRows = [], advances = [], 
   const eligible = rules.filter(r => r.enabled !== false && (!r.validFrom || r.validFrom <= monthEnd) && (!r.validTo || r.validTo >= monthStart) && (r.scope === "all" || (r.scope === "staff" && String(r.staffId) === staffId) || (r.scope === "category" && String(r.staffCategory) === category))).sort((a,b) => (a.scope === "staff" ? 3 : a.scope === "category" ? 2 : 1) - (b.scope === "staff" ? 3 : b.scope === "category" ? 2 : 1));
   const rule = eligible[eligible.length-1] || {};
   const exempt = ["Driver","Staff","Sweeper","Other Staff"].includes(category) && !eligible.length;
-  const monthRows = attendanceRows.filter(x => {const d=String(x.date??"").replace(/-/g,"");return String(x.staffId??"")===staffId && /^\\d{8}$/.test(d) && d.slice(2)===month}).map(x=>({...x,date:String(x.date??"").replace(/-/g,"")}));
+  const monthRows = attendanceRows.filter(x => {const d=String(x.date??"").replace(/-/g,"");return String(x.staffId??"")===staffId && /^\d{8}$/.test(d) && d.slice(2)===month}).map(x=>({...x,date:String(x.date??"").replace(/-/g,"")}));
   const byDate = new Map(); for (const row of monthRows) byDate.set(row.date,row);
   let late=0,half=0,absent=0,pendingVerification=0;
   for (const row of byDate.values()) {
+    const unresolved=["Pending Verification","Attendance Incomplete","Missing Check-in – Pending Verification","Missing Check-out – Pending Verification","Verified with missing time"].includes(String(row.status||"")) || (row.entryType==="Proxy" && row.status!=="Verified");
+    if(unresolved){pendingVerification++;continue}
     if(row.status==="Absent"){absent++;continue}
     const lateMinutes=Math.max(0,finite(row.lateMinutes)),earlyMinutes=Math.max(0,finite(row.earlyMinutes));
     const halfThreshold=finite(rule.halfDayAfterMinutes)||60;
@@ -28,7 +30,7 @@ export function calculatePayrollRow(person, attendanceRows = [], advances = [], 
   const advanceBalance=advances.filter(x=>String(x.staffId??"")===staffId).reduce((sum,x)=>sum+Math.max(0,finite(x.amount)-finite(x.recoveredAmount)),0);
   const advanceRecovery=Math.min(advanceBalance,Math.max(0,finite(person.advanceRecoveryPerMonth)));
   const deduction=money(attendanceDeduction+advanceRecovery);
-  return {person,late,half,absent,lateDeduction:lateDeductionDays,attendanceDeduction,advanceRecovery:money(advanceRecovery),deduction,net:money(Math.max(0,salary-deduction)),ruleId:rule.id||"",salaryDivisor:divisor};
+  return {person,late,half,absent,pendingVerification,lateDeduction:lateDeductionDays,attendanceDeduction,advanceRecovery:money(advanceRecovery),deduction,net:money(Math.max(0,salary-deduction)),ruleId:rule.id||"",salaryDivisor:divisor};
 }
 export function isPayrollLocked(status) { return status === "Approved" || status === "Paid"; }
 function finite(value) { const n=Number(value); return Number.isFinite(n)?n:0; }
