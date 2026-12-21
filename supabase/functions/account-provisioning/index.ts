@@ -1,0 +1,164 @@
+import { createRemoteJWKSet, importPKCS8, SignJWT, jwtVerify } from "npm:jose@5";
+
+const PROJECT_ID = "mj-international-sch";
+const DIRECTOR_UID = "RBOpftGUzKhH5LZZmZsFYQzCb9s2";
+const ROOT = "schoolDataFresh2027";
+const JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+const ORIGINS = new Set(["https://www.mjinterschool.co.in", "https://mjinterschool.co.in", "https://mj-international-school.github.io"]);
+const headers = (origin: string) => ({
+  "Access-Control-Allow-Origin": ORIGINS.has(origin) ? origin : "https://www.mjinterschool.co.in",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+  "Content-Type": "application/json",
+});
+const reply = (status: number, body: unknown, origin = "") => new Response(JSON.stringify(body), { status, headers: headers(origin) });
+const enc = (s: string) => encodeURIComponent(s);
+const value = (v: any): any => {
+  if (!v || typeof v !== "object") return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k,x]) => [k,value(x)]));
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(value);
+  return null;
+};
+const fields = (d: any) => Object.fromEntries(Object.entries(d?.fields || {}).map(([k,v]) => [k,value(v)]));
+const fv = (v: any): any => {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "string") return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(fv) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k,x]) => [k,fv(x)])) } };
+};
+const ff = (o: any) => Object.fromEntries(Object.entries(o).map(([k,v]) => [k,fv(v)]));
+async function accessToken() {
+  const raw = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
+  if (!raw) throw new Error("Missing Firebase service account secret");
+  const sa = JSON.parse(raw);
+  if (!sa.client_email || !sa.private_key) throw new Error("Invalid Firebase service account secret");
+  const key = await importPKCS8(sa.private_key, "RS256");
+  const now = Math.floor(Date.now()/1000);
+  const jwt = await new SignJWT({ scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/identitytoolkit" })
+    .setProtectedHeader({ alg: "RS256", typ: "JWT" }).setIssuer(sa.client_email).setSubject(sa.client_email)
+    .setAudience("https://oauth2.googleapis.com/token").setIssuedAt(now).setExpirationTime(now+3600).sign(key);
+  const res = await fetch("https://oauth2.googleapis.com/token", { method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion:jwt}) });
+  if (!res.ok) throw new Error("Service account OAuth failed; check Identity Toolkit Admin and Firestore permissions");
+  return String((await res.json()).access_token);
+}
+async function firestore(path: string, token: string) {
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`, {headers:{Authorization:`Bearer ${token}`}});
+  if (res.status===404) return null;
+  if (!res.ok) throw new Error("Firestore read failed");
+  return await res.json();
+}
+async function findRecord(collection: string, field: string, search: string, token: string) {
+  const parent = `projects/${PROJECT_ID}/databases/(default)/documents/${ROOT}/${collection}`;
+  const res = await fetch(`https://firestore.googleapis.com/v1/${parent}:runQuery`, {method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({structuredQuery:{from:[{collectionId:"records"}],where:{fieldFilter:{field:{fieldPath:field},op:"EQUAL",value:{stringValue:search}}},limit:2}})});
+  if (!res.ok) throw new Error("Could not verify linked school record");
+  const rows=await res.json(); return Array.isArray(rows)?rows.filter((x:any)=>x.document).map((x:any)=>({name:x.document.name,data:fields(x.document)})):[];
+}
+async function identity(path: string, token: string, body: any) {
+  const key=Deno.env.get("FIREBASE_WEB_API_KEY");
+  if (!key) throw new Error("Missing FIREBASE_WEB_API_KEY secret");
+  const res=await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/${path}?key=${enc(key)}`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const data=await res.json();
+  if(!res.ok) throw new Error(data.error?.message==="EMAIL_EXISTS"?"This login ID already exists": "Firebase Authentication admin request failed");
+  return data;
+}
+function normalize(kind: string, id: string) {
+  const allowed=["staff","student","parent"];
+  if(!allowed.includes(kind)) throw new Error("Invalid account type");
+  const v=id.trim().toLowerCase();
+  if(!/^[a-z0-9._-]{2,64}$/.test(v)) throw new Error("ID must contain 2–64 letters, numbers, dots, underscores or hyphens");
+  const domain=kind==="staff"?"staff.mj-school.local":kind==="student"?"students.mj-school.local":"parents.mj-school.local";
+  return {id:v,email:`${kind}.${v}@${domain}`,registry:v};
+}
+async function commit(token: string, writes: any[]) {
+  const res=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({writes})});
+  if(!res.ok) throw new Error("Secure school account record could not be saved");
+  return await res.json();
+}
+Deno.serve(async (req) => {
+  const origin=req.headers.get("Origin")||"";
+  if(origin&&!ORIGINS.has(origin)) return new Response("Origin not allowed",{status:403});
+  if(req.method==="OPTIONS") return new Response("ok",{headers:headers(origin)});
+  if(req.method!=="POST") return reply(405,{error:"POST required"},origin);
+  let createdUid="";
+  try {
+    const bearer=req.headers.get("Authorization")||"";
+    const idToken=bearer.startsWith("Bearer ")?bearer.slice(7):"";
+    if(!idToken) return reply(401,{error:"Director sign-in required"},origin);
+    const verified=await jwtVerify(idToken,JWKS,{issuer:`https://securetoken.google.com/${PROJECT_ID}`,audience:PROJECT_ID});
+    if(verified.payload.sub!==DIRECTOR_UID) return reply(403,{error:"Only the authorized Director can manage accounts"},origin);
+    const token=await accessToken();
+    const director=await firestore(`users/${DIRECTOR_UID}`,token);
+    if(!director || fields(director).active!==true || fields(director).role!=="director") return reply(403,{error:"Director account is not active"},origin);
+    const body=await req.json();
+    const op=String(body.operation||"");
+    if(op==="create") {
+      const kind=String(body.kind||""); const displayName=String(body.displayName||"").trim();
+      const pass=String(body.password||""); const id=String(body.loginId||"");
+      if(displayName.length<2||displayName.length>100||pass.length<8||pass.length>128) return reply(400,{error:"Enter a valid name and a password of at least 8 characters"},origin);
+      const login=normalize(kind,id);
+      let linkedStudent:any=null;
+      if(kind==="student") {
+        const found=await findRecord("students","admissionNo",id.trim(),token);
+        if(found.length!==1) return reply(400,{error:"Admission Number must match exactly one existing student record"},origin);
+        linkedStudent=found[0];
+      } else if(kind==="staff") {
+        const found=await findRecord("staff","employeeId",id.trim(),token);
+        if(found.length!==1) return reply(400,{error:"Employee ID must match exactly one existing staff record"},origin);
+      } else {
+        const admissionNo=String(body.admissionNo||"").trim();
+        if(!admissionNo) return reply(400,{error:"Parent account requires a linked Admission Number"},origin);
+        const found=await findRecord("students","admissionNo",admissionNo,token);
+        if(found.length!==1) return reply(400,{error:"Parent must be linked to exactly one existing student record"},origin);
+        linkedStudent={admissionNo,studentDoc:found[0].name};
+      }
+      const registryPath=`accountIdRegistry/records/${enc(login.registry)}`;
+      const existing=await firestore(registryPath,token);
+      if(existing) return reply(409,{error:"This ID is already assigned to an account"},origin);
+      const created=await identity("accounts",{email:login.email,password:pass,displayName,disabled:true,returnSecureToken:false},token);
+      createdUid=String(created.localId||"");
+      if(!createdUid) throw new Error("Authentication did not return a user ID");
+      const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{employeeId:id.trim()}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc})};
+      try {
+        await commit(token,[
+          {update:{name:`projects/${PROJECT_ID}/databases/(default)/documents/users/${createdUid}`,fields:ff(profile)},currentDocument:{exists:false}},
+          {update:{name:`projects/${PROJECT_ID}/databases/(default)/documents/${registryPath}`,fields:ff({uid:createdUid,kind,loginId:login.id,createdAt:new Date().toISOString()})},currentDocument:{exists:false}}
+        ]);
+        await identity("accounts:update",{localId:createdUid,disableUser:false,returnSecureToken:false},token);
+      } catch(e) {
+        try { await identity("accounts:delete",{localId:createdUid},token); } catch {}
+        throw e;
+      }
+      return reply(200,{success:true,uid:createdUid,loginId:login.id,role:kind},origin);
+    }
+    const uid=String(body.uid||"");
+    if(!uid||uid===DIRECTOR_UID) return reply(400,{error:"Invalid target account"},origin);
+    const userDoc=await firestore(`users/${enc(uid)}`,token);
+    if(!userDoc) return reply(404,{error:"Account profile not found"},origin);
+    const profile=fields(userDoc);
+    if(!["staff","student","parent"].includes(profile.role)) return reply(403,{error:"This account cannot be managed here"},origin);
+    if(op==="setActive") {
+      const active=body.active===true;
+      await identity("accounts:update",{localId:uid,disableUser:!active,returnSecureToken:false},token);
+      const url=`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${enc(uid)}?updateMask.fieldPaths=active`;
+      const res=await fetch(url,{method:"PATCH",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({fields:ff({active})})});
+      if(!res.ok){await identity("accounts:update",{localId:uid,disableUser:active,returnSecureToken:false},token);throw new Error("Profile status update failed; Auth status rolled back");}
+      return reply(200,{success:true,active},origin);
+    }
+    if(op==="resetPassword") {
+      const password=String(body.password||"");
+      if(password.length<8||password.length>128) return reply(400,{error:"Password must be 8–128 characters"},origin);
+      await identity("accounts:update",{localId:uid,password,returnSecureToken:false},token);
+      return reply(200,{success:true,passwordUpdated:true},origin);
+    }
+    return reply(400,{error:"Unsupported account operation"},origin);
+  } catch(e) {
+    return reply(400,{error:e instanceof Error?e.message:"Account operation failed"},origin);
+  }
+});
