@@ -89,6 +89,7 @@ service cloud.firestore {
     function studentCanReadClassRecord(name) {
       return student() && name in ['assignments','academicSyllabus','academicResources','classwork','holidayHomework'] &&
         profile().className is string && profile().admissionNo is string &&
+        resource.data.get('section','A') == profile().get('officeSectionAllotted', profile().get('section', profile().get('studentSection','A'))) &&
         ((resource.data.get('className','') is string && classInList(resource.data.get('className',''), [profile().className])) || (resource.data.get('cls','') is string && classInList(resource.data.get('cls',''), [profile().className]))) &&
         (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
@@ -122,12 +123,13 @@ service cloud.firestore {
     }
     function studentCanReadHomework() {
       return student() && profile().className is string &&
-        profile().admissionNo is string && resource.data.status == 'Published' &&
+        profile().admissionNo is string && resource.data.get('section','A') == profile().get('officeSectionAllotted', profile().get('section', profile().get('studentSection','A'))) && resource.data.status == 'Published' &&
         ((resource.data.get('className','') is string && classInList(resource.data.get('className',''), [profile().className])) || (resource.data.get('cls','') is string && classInList(resource.data.get('cls',''), [profile().className])));
     }
     function parentCanReadHomework() {
       return schoolRole('parent') && permissionGranted('aiAcademics', 'view') &&
         profile().className is string && profile().admissionNo is string &&
+        resource.data.get('section','A') == profile().get('officeSectionAllotted', profile().get('section', profile().get('studentSection','A'))) &&
         resource.data.status == 'Published' &&
         ((resource.data.get('className','') is string && classInList(resource.data.get('className',''), [profile().className])) || (resource.data.get('cls','') is string && classInList(resource.data.get('cls',''), [profile().className])));
     }
