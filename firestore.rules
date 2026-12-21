@@ -311,7 +311,7 @@ service cloud.firestore {
            request.resource.data.date == resource.data.date &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
            (schoolTeacher()
-             ? (resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
+             ? ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) && request.resource.data.staffUid == request.auth.uid &&
                 request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
                 request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
                 request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt is timestamp &&
