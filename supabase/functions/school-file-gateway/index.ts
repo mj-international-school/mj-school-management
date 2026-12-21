@@ -249,7 +249,9 @@ Deno.serve(async (request) => {
       if (!staff) return respond(403, { error: "Staff record not found" });
       const allowed = isDirector || permissionAllowed(settings, uid, role, "staff", operation === "download" ? "view" : operation === "delete" ? "delete" : "add") || (operation === "upload" && permissionAllowed(settings, uid, role, "staff", "edit"));
       if (!allowed) return respond(403, { error: "Your staff profile document permission does not allow this action" });
-    }\n\n    if (isStaffAttendance) {
+    }
+
+    if (isStaffAttendance) {
       const parts = path.split("/");
       const staffId = parts[2];
       const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
