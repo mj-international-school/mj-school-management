@@ -13,6 +13,7 @@ const checks = [
   ["ERP uses isolated fresh data namespace", app.includes('const ROOT="schoolDataFresh2027"')],
   ["health monitor is wired to Director navigation", app.includes("ERP Health & Monitoring") && app.includes("renderErpHealthMonitor")],
   ["health monitor uses read-only operational checks", app.includes("Read-only operational health checks")],
+  ["validation centre has safe in-memory simulation suite", app.includes("function runSafeErpSimulations") && app.includes("Run safe simulations") && app.includes("no live records were written")],
   ["backup includes SHA-256 integrity", app.includes('algorithm:"SHA-256"') && app.includes("crypto.subtle.digest")],
   ["backup restore requires validation preview", app.includes("Validate backup & preview") && app.includes("Validate this selected file before restoring.")],
   ["backup restore skips existing records", app.includes("if(existing.exists())return false")],
