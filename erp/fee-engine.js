@@ -1,6 +1,6 @@
 export function calculateFeeTotals({ charges = [], payments = [], discounts = [], admissionNo = null } = {}) {
   const scopedCharges = charges.filter(x => admissionNo == null || String(x.admissionNo ?? "") === String(admissionNo));
-  const scopedPayments = payments.filter(x => (admissionNo == null || String(x.admissionNo ?? "") === String(admissionNo)) && !["Reversed","Cancelled"].includes(String(x.status ?? "")));
+  const scopedPayments = payments.filter(x => (admissionNo == null || String(x.admissionNo ?? "") === String(admissionNo)) && !["Reversed","Cancelled","Pending"].includes(String(x.status ?? "")));
   const scopedDiscounts = discounts.filter(x => (admissionNo == null || String(x.admissionNo ?? "") === String(admissionNo)) && !["Rejected","Expired","Pending","Cancelled"].includes(String(x.status ?? "")));
   const due = money(scopedCharges.reduce((sum, x) => sum + Math.max(0, finite(x.amount)), 0));
   const paid = money(scopedPayments.reduce((sum, x) => sum + Math.max(0, finite(x.amount)), 0));
