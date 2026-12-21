@@ -286,7 +286,7 @@ service cloud.firestore {
                 (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
               (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
             );
-      allow create: if module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') : module == 'staffAttendance'
+      allow create: if module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.actorRole == role() && request.resource.data.actorName is string && request.resource.data.occurredAtLocal is string && request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') : module == 'staffAttendance'
         ? (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
            request.resource.data.date is string &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
