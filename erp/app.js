@@ -3,7 +3,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, orderBy, limit, where, serverTimestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "../firebase-config.js";
 import { calculateFeeTotals, calculateFinancialBalances, buildMonthlyChargePlan, buildPeriodicChargePlan } from "./fee-engine.js?v=20261221-finalisation1";
-import { calculatePayrollRow, isPayrollLocked } from "./payroll-engine.js";
+import { calculatePayrollRow, isPayrollLocked } from "./payroll-engine.js?v=20261221-leavepayroll1";
 import { mergePermissionOverrides, permissionAllowed } from "./permission-engine.js";
 import { stockMovementDelta, calculateAvailableStock } from "./inventory-engine.js?v=20261221-finalisation1";
 import { validateExamMark } from "./exam-engine.js";
