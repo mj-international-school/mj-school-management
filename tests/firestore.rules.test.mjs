@@ -29,6 +29,8 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class6-a"), { className: "Class 6", admissionNo: "C-003", status: "Present" });
+    await setDoc(doc(db, "schoolDataFresh2027/examMarks/records/result-a"), { admissionNo: "A-001", resultStatus: "Published", totalObtained: 480 });
+    await setDoc(doc(db, "schoolDataFresh2027/examMarks/records/result-b"), { admissionNo: "B-002", resultStatus: "Published", totalObtained: 450 });
     await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-class5"), { className: "Class 5", section: "A", status: "Published", title: "Maths" });
     await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-class6"), { className: "Class 6", section: "A", status: "Published", title: "Science" });
     await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-draft"), { className: "Class 5", section: "A", status: "Draft", title: "Draft" });
@@ -51,6 +53,13 @@ try {
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/classwork/records/classwork-class5")));
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/holidayHomework/records/holiday-class5")));
   const parent = env.authenticatedContext("parent-a").firestore();
+  console.log("TEST parent can read only linked child fee, attendance and published results");
+  await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-a")));
+  await assertFails(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-b")));
+  await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/attendance/records/class5-a")));
+  await assertFails(getDoc(doc(parent, "schoolDataFresh2027/attendance/records/class6-a")));
+  await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/examMarks/records/result-a")));
+  await assertFails(getDoc(doc(parent, "schoolDataFresh2027/examMarks/records/result-b")));
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class5")));
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class6")));
   const studentPublished = await getDocs(query(
@@ -112,7 +121,7 @@ try {
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
   await assertSucceeds(setDoc(doc(director, "schoolDataFresh2027/salesReturns/records/return-a"), { amount: 100, status: "Recorded" }));
   await assertSucceeds(setDoc(doc(director, "schoolDataFresh2027/cashClosings/records/2026-12-21"), { date: "2026-12-21", status: "Closed" }));
-  console.log("Firestore and Storage authorization tests passed: student/parent academic isolation, teacher class scope, staff attendance manager limits, teacher photo ownership and Director finance access.");
+  console.log("Firestore and Storage authorization tests passed: student/parent academic and linked-child finance isolation, teacher class scope, staff attendance manager limits, teacher photo ownership and Director finance access.");
 } finally {
   await env.cleanup();
 }
