@@ -146,7 +146,7 @@ Deno.serve(async (request) => {
     if (!module) return respond(403, { error: "This file category is not enabled" });
     const parts = path.split("/");
     const isAcademicAttachment = (folder === "academicAttachments" && parts.length === 3) || (folder === "academic-work" && parts.length === 4 && ["homework","classwork","assignments","holidayHomework","academicResources"].includes(parts[1]));
-    const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && parts.length === 4;
+    const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && parts.length === 6;
     const isSchoolArtwork = folder === "schoolSettings" && !path.startsWith("schoolSettings/staffAttendance/");
     if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork) return respond(400, { error: "File path does not match an approved school storage path" });
 
