@@ -327,6 +327,11 @@ service cloud.firestore {
         allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
         allow update, delete: if false;
       }
+      match /approvalHistory/{historyId} {
+        allow get, list: if schoolDirector() || schoolPermission('approvalRequests', 'view');
+        allow create: if schoolDirector() || schoolPermission('approvalRequests', 'edit');
+        allow update, delete: if false;
+      }
     }
 
     // No client access to unrecognised collections or documents.
