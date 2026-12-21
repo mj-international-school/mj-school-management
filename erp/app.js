@@ -1283,10 +1283,10 @@ async function renderBackupCentre(){
   restore.disabled=true;restoreStatus.textContent="Validating file and checking existing record IDs…";
   const checked=await parseAndValidate(selected);let existing=0,missing=0;
   for(const group of checked.collectionSummary){
+   const existingIds=new Set((await getRows(group.name,10000)).map(row=>String(row.id)));
    for(const row of group.rows){
     if(!row||typeof row.id!=="string"||!row.id||!row.data||typeof row.data!=="object"||Array.isArray(row.data))continue;
-    const exists=await getDoc(doc(db,ROOT,group.name,"records",row.id));
-    if(exists.exists())existing++;else missing++;
+    if(existingIds.has(row.id))existing++;else missing++;
    }
   }
   validatedPayload=checked.payload;validatedFile=selected;preview={existing,missing,ignored:checked.ignored,collections:checked.collectionSummary.length};
@@ -1304,15 +1304,20 @@ async function renderBackupCentre(){
    let added=0,skipped=0;
    for(const [name,rows] of Object.entries(validatedPayload.records)){
     if(!names.includes(name)||!Array.isArray(rows))continue;
-    for(let i=0;i<rows.length;i+=400){
-     const batch=writeBatch(db),chunk=rows.slice(i,i+400);let staged=0;
-     for(const row of chunk){
-      if(!row||typeof row.id!=="string"||!row.id||!row.data||typeof row.data!=="object"||Array.isArray(row.data))continue;
-      const ref=doc(db,ROOT,name,"records",row.id),existing=await getDoc(ref);
-      if(existing.exists()){skipped++;continue}
-      batch.set(ref,{...row.data,restoredFromBackup:true,restoredAt:serverTimestamp()});staged++;added++;
-     }
-     if(staged)await batch.commit();
+    const validRows=rows.filter(row=>row&&typeof row.id==="string"&&row.id&&row.data&&typeof row.data==="object"&&!Array.isArray(row.data));
+    for(let i=0;i<validRows.length;i+=20){
+     const chunk=validRows.slice(i,i+20);
+     const outcomes=await Promise.all(chunk.map(async row=>{
+      const ref=doc(db,ROOT,name,"records",row.id);
+      return runTransaction(db,async tx=>{
+       const existing=await tx.get(ref);
+       if(existing.exists())return false;
+       tx.set(ref,{...row.data,restoredFromBackup:true,restoredAt:serverTimestamp()});
+       return true;
+      });
+     }));
+     added+=outcomes.filter(Boolean).length;skipped+=outcomes.filter(x=>!x).length;
+     restoreStatus.textContent="Restoring "+name+"… Added "+added+", skipped "+skipped+".";
     }
     restoreStatus.textContent="Restoring "+name+"… Added "+added+", skipped "+skipped+".";
    }
