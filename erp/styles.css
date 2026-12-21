@@ -66,3 +66,5 @@
 #nav .nav-group-toggle:hover,#nav .nav-home:hover{background:#263b62;color:#fff}
 .side-foot{flex:0 0 auto}
 @media(max-width:650px){#nav{padding-bottom:18px}.nav-group-toggle{padding:11px 10px!important}.nav-submenu{padding-bottom:9px}}
+
+.sync-status{font-size:10px;color:#64738a;padding:6px 9px;border:1px solid #e2e8f0;border-radius:20px;white-space:nowrap}@media(max-width:650px){.sync-status{font-size:9px;padding:5px 7px}.head-right{gap:5px}}
