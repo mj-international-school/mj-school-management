@@ -301,7 +301,7 @@ service cloud.firestore {
            (schoolTeacher()
              ? (request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
                 request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
-                request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt == request.time)
+                request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt is timestamp)
              : true))
         : schoolPermission(module, 'add') && (
             schoolDirector() ||
@@ -322,7 +322,7 @@ service cloud.firestore {
              ? (resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
                 request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
                 request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
-                request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt == request.time &&
+                request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt is timestamp &&
                 request.resource.data.get('checkOutPhoto', {}).get('path', '') is string
                )
              : true))
