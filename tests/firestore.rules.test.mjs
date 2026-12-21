@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, limit, query, setDoc, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
@@ -85,6 +85,20 @@ try {
   }));
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/principal-1-18122026"), {
     staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "18122026", recordType: "staffAttendance"
+  }));
+  console.log("TEST teacher photo check-in and check-out");
+  const attendanceRef = doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026");
+  await assertSucceeds(setDoc(attendanceRef, {
+    id: "teacher-1-18122026", staffId: "teacher-1", staffUid: "teacher-a", staffName: "Teacher One",
+    date: "18122026", entryType: "Self", status: "Attendance Incomplete",
+    checkInAt: "2026-12-18T09:45:00.000Z", checkInTime: "09:45",
+    checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-1/18122026/in/123.jpg" },
+    updatedAt: serverTimestamp(), updatedBy: "teacher-a"
+  }));
+  await assertSucceeds(updateDoc(attendanceRef, {
+    checkOutAt: "2026-12-18T14:15:00.000Z", checkOutTime: "14:15",
+    checkOutPhoto: { path: "schoolSettings/staffAttendance/teacher-1/18122026/out/124.jpg" },
+    status: "Pending Verification", updatedAt: serverTimestamp(), updatedBy: "teacher-a"
   }));
 
   console.log("TEST Director access");
