@@ -234,39 +234,47 @@ service cloud.firestore {
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
       allow get, list: if
-        (studentReadableCollection(module) && module != 'homework' && studentOwnsRecord()) ||
-        studentCanReadClassRecord(module) ||
-        parentCanReadClassRecord(module) ||
-        (module == 'homework' && (studentCanReadHomework() || parentCanReadHomework())) ||
-        teacherCanReadRecord(module) ||
-        ((schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) ||
-          (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
-          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
-          (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) ||
-          (schoolTeacher() && module == 'personSchedules' &&
-            ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
-             (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))) &&
-          (schoolDirector() ||
-           ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-           (schoolTeacher() && (
-             module == 'schoolSettings' ||
-             module in ['schoolHolidays','holidays','studentClosures'] ||
-             (module == 'students' && ((resource.data.className is string && classInList(resource.data.className, profile().get('assignedClasses', []))) ||
-               (resource.data.cls is string && classInList(resource.data.cls, profile().get('assignedClasses', []))))) ||
-             teacherCanReadRecord(module) ||
-             (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) ||
-             (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
-             (module == 'staff' && teacherOwnStaffRecord(recordId)) ||
-             (module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
-               (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))
-           )) ||
-           (schoolRole('student') && module == 'schoolSettings') ||
-           (schoolRole('student') && module in ['schoolHolidays','holidays','studentClosures']) ||
-           (schoolRole('student') && module in ['examMarks','examReportDetails'] &&
-             resource.data.admissionNo == profile().get('admissionNo','') &&
-             (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
-           (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid))
-        );
+        module in ['homework','classwork','assignments','academicSyllabus','academicResources','holidayHomework']
+          ? (
+              studentCanReadClassRecord(module) ||
+              (module == 'homework' && studentCanReadHomework()) ||
+              parentCanReadClassRecord(module) ||
+              (module == 'homework' && parentCanReadHomework()) ||
+              (schoolTeacher() && teacherCanReadRecord(module)) ||
+              ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view')) ||
+              schoolDirector()
+            )
+          : (
+              (studentReadableCollection(module) && studentOwnsRecord()) ||
+              teacherCanReadRecord(module) ||
+              ((schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) ||
+                (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
+                ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
+                (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) ||
+                (schoolTeacher() && module == 'personSchedules' &&
+                  ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
+                   (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))) &&
+                (schoolDirector() ||
+                 ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+                 (schoolTeacher() && (
+                   module == 'schoolSettings' ||
+                   module in ['schoolHolidays','holidays','studentClosures'] ||
+                   (module == 'students' && ((resource.data.className is string && classInList(resource.data.className, profile().get('assignedClasses', []))) ||
+                     (resource.data.cls is string && classInList(resource.data.cls, profile().get('assignedClasses', []))))) ||
+                   teacherCanReadRecord(module) ||
+                   (module == 'leaveRequests' && resource.data.submittedBy == request.auth.uid) ||
+                   (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' && resource.data.staffUid == request.auth.uid) ||
+                   (module == 'staff' && teacherOwnStaffRecord(recordId)) ||
+                   (module == 'personSchedules' && ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
+                     (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor'])))
+                 )) ||
+                 (schoolRole('student') && module == 'schoolSettings') ||
+                 (schoolRole('student') && module in ['schoolHolidays','holidays','studentClosures']) ||
+                 (schoolRole('student') && module in ['examMarks','examReportDetails'] &&
+                   resource.data.admissionNo == profile().get('admissionNo','') &&
+                   (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
+                 (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid))
+              );
       allow create: if schoolPermission(module, 'add') && (
         schoolDirector() ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
