@@ -14,10 +14,10 @@ export function canApprove(policy, request, actor) {
   return p.enabled && p.approverRoles.includes(String(actor?.role||"")) &&
     (p.allowSelfApproval || String(request?.requestedByUid||"")!==String(actor?.uid||""));
 }
-export function nextApprovalState(request, decision, actor, reason="") {
+export function nextApprovalState(request, decision, actor, reason="", policy={}) {
   if (!["Approved","Rejected","Returned"].includes(decision)) throw new Error("Invalid approval decision.");
   if (request?.status!=="Pending") throw new Error("Only pending requests can be decided.");
   if (!actor?.uid) throw new Error("Approver identity is required.");
   if (decision!=="Approved" && !String(reason).trim()) throw new Error("A reason is required for rejection or return.");
-  return { status:decision, decisionByUid:actor.uid, decisionByRole:actor.role||"", decisionByName:actor.name||"", decisionAt:new Date().toISOString(), decisionReason:String(reason).trim() };
+  const p=normalizeApprovalPolicy(policy), history=[...(request.approvalHistory||[]),{decision,uid:actor.uid,role:actor.role||"",name:actor.name||"",at:new Date().toISOString(),reason:String(reason).trim()}];\n  const stage=Number(request.approvalStage||0), finalStatus=decision==="Approved"&&stage+1<p.steps?"Pending":decision;\n  return { status:finalStatus, approvalStage:decision==="Approved"&&finalStatus==="Pending"?stage+1:stage, approvalHistory:history, decisionByUid:actor.uid, decisionByRole:actor.role||"", decisionByName:actor.name||"", decisionAt:new Date().toISOString(), decisionReason:String(reason).trim() };
 }
