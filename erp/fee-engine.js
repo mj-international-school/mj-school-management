@@ -73,12 +73,12 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
       if (!feeHead || amount <= 0) continue;
       const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const id = admissionNo + "-" + slug + "-" + month;
-      addCharge(id, { id, date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, frequency: "Monthly", admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead, amount, recordType: "charges", generated: true, createdAt, createdBy });
+      addCharge(id, { id, date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, frequency: "Monthly", admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead, chargeType: "Monthly Fee", amount, recordType: "charges", generated: true, createdAt, createdBy });
     }
     const transport = transportByStudent.get(admissionNo);
     if (transport) {
       const id = admissionNo + "-transport-" + month;
-      addCharge(id, { id, date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, frequency: "Monthly", admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead: "Transport", transportRoute: transport.route || "", amount: finite(transport.monthlyFee), recordType: "charges", generated: true, createdAt, createdBy });
+      addCharge(id, { id, date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, frequency: "Monthly", admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead: "Transport", chargeType: "Transport", transportRoute: transport.route || "", amount: finite(transport.monthlyFee), recordType: "charges", generated: true, createdAt, createdBy });
     }
   }
   return { charges, discounts: [] };
