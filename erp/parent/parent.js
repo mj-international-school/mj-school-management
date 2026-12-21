@@ -14,4 +14,5 @@ const panels=[["Attendance","attendance",[["Date",x=>x.date||""],["Status",x=>x.
 const data=await Promise.all(panels.map(async item=>{try{return [item,await rows(item[1],item[3]||[["admissionNo",adm]])]}catch(err){return [item,{error:err.message}]}}));
 document.querySelector("#parentData").innerHTML=data.map(([item,records])=>'<section class="panel"><h3>'+item[0]+'</h3>'+(Array.isArray(records)?table(records,item[2],"No records have been released or recorded yet."):'<p class="sub">This information is not available to this account: '+esc(records.error)+'</p>')+'</section>').join("");
 }
-if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});\nonAuthStateChanged(auth,async u=>{if(!u)return;try{await dashboard(u)}catch(err){msg.textContent=err.message;await signOut(auth)}});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});
+onAuthStateChanged(auth,async u=>{if(!u)return;try{await dashboard(u)}catch(err){msg.textContent=err.message;await signOut(auth)}});
