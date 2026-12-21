@@ -25,6 +25,8 @@ jobs:
           node --check --input-type=module < erp/approval-engine.js
           for file in erp/*-engine.js; do node --check --input-type=module < "$file"; done
           node --check firebase-config.js
+      - name: Run dummy ERP engine regression tests
+        run: node --experimental-default-type=module tests/erp-engines.test.mjs
       - name: Confirm rule files are present
         run: test -s firestore.rules && test -s storage.rules && test -s firebase.json
       - name: Check current fresh app and security-rule wiring
