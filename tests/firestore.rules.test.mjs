@@ -19,6 +19,8 @@ try {
     const db = context.firestore();
     await setDoc(doc(db, "users/student-a"), { role: "student", active: true, admissionNo: "A-001", className: "Class 5" });
     await setDoc(doc(db, "users/student-b"), { role: "student", active: true, admissionNo: "B-002", className: "Class 5" });
+    await setDoc(doc(db, "users/parent-a"), { role: "parent", active: true, admissionNo: "A-001", className: "Class 5" });
+    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { parent: { aiAcademics: { view: true } } } });
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
     await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
     await setDoc(doc(db, "users/principal-a"), { role: "principal", active: true });
@@ -27,6 +29,11 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class6-a"), { className: "Class 6", admissionNo: "C-003", status: "Present" });
+    await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-class5"), { className: "Class 5", section: "A", status: "Published", title: "Maths" });
+    await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-class6"), { className: "Class 6", section: "A", status: "Published", title: "Science" });
+    await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-draft"), { className: "Class 5", section: "A", status: "Draft", title: "Draft" });
+    await setDoc(doc(db, "schoolDataFresh2027/classwork/records/classwork-class5"), { className: "Class 5", section: "A", status: "Published", title: "Reading" });
+    await setDoc(doc(db, "schoolDataFresh2027/holidayHomework/records/holiday-class5"), { className: "Class 5", section: "A", status: "Published", title: "Holiday work" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-1"), { staffId: "teacher-1", staffCategory: "Teacher", userId: "teacher-a" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-2"), { staffId: "teacher-2", staffCategory: "Teacher", userId: "teacher-b" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal" });
@@ -37,6 +44,15 @@ try {
   const student = env.authenticatedContext("student-a").firestore();
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-a")));
   await assertFails(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-b")));
+  console.log("TEST student published academic work isolation");
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-class5")));
+  await assertFails(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-class6")));
+  await assertFails(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-draft")));
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/classwork/records/classwork-class5")));
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/holidayHomework/records/holiday-class5")));
+  const parent = env.authenticatedContext("parent-a").firestore();
+  await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class5")));
+  await assertFails(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class6")));
 
   console.log("TEST teacher assigned class scope");
   const teacher = env.authenticatedContext("teacher-a").firestore();
@@ -64,7 +80,9 @@ try {
 
   const director = env.authenticatedContext("director-a").firestore();
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
-  console.log("Firestore and Storage authorization tests passed: student isolation, teacher class scope, staff attendance manager limits, teacher photo ownership and Director access.");
+  await assertSucceeds(setDoc(doc(director, "schoolDataFresh2027/salesReturns/records/return-a"), { amount: 100, status: "Recorded" }));
+  await assertSucceeds(setDoc(doc(director, "schoolDataFresh2027/cashClosings/records/2026-12-21"), { date: "2026-12-21", status: "Closed" }));
+  console.log("Firestore and Storage authorization tests passed: student/parent academic isolation, teacher class scope, staff attendance manager limits, teacher photo ownership and Director finance access.");
 } finally {
   await env.cleanup();
 }
