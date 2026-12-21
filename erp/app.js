@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc as firestoreSetDoc, addDoc as firestoreAddDoc, updateDoc as firestoreUpdateDoc, deleteDoc as firestoreDeleteDoc, query, orderBy, limit, where, serverTimestamp, writeBatch as firestoreWriteBatch, runTransaction as firestoreRunTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc as firestoreSetDoc, addDoc as firestoreAddDoc, updateDoc as firestoreUpdateDoc, deleteDoc as firestoreDeleteDoc, query, orderBy, limit, startAfter, where, serverTimestamp, writeBatch as firestoreWriteBatch, runTransaction as firestoreRunTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "../firebase-config.js";
 import { calculateFeeTotals, calculateFinancialBalances, buildMonthlyChargePlan, buildPeriodicChargePlan } from "./fee-engine.js?v=20261221-finalisation1";
 import { calculatePayrollRow, isPayrollLocked } from "./payroll-engine.js?v=20261221-leavepayroll1";
@@ -222,6 +222,19 @@ async function loadProfile(u){document.querySelector("#loginLayer")?.remove();co
 function go(name){current=name;const group=navGroups.find(g=>g.items.includes(name));if(group)expandedNavGroups.add(group.id);title.textContent=name;setNav();$("#sidebar").classList.remove("open");document.querySelector(".shell")?.classList.remove("menu-open");render()}
 function stat(label,value,sub,symbol){return '<div class="stat"><span class="symbol">'+symbol+'</span><span class="label">'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></div>'}
 async function getRows(collectionName,max=80){let q=query(path(collectionName),limit(max));let s=await getDocs(q);return s.docs.map(d=>({id:d.id,...d.data()}))}
+async function getAllRows(collectionName,max=100000){
+ const rows=[];let cursor=null;
+ while(rows.length<max){
+  const pageSize=Math.min(1000,max-rows.length),base=path(collectionName);
+  const page=cursor?await getDocs(query(base,startAfter(cursor),limit(pageSize))):await getDocs(query(base,limit(pageSize)));
+  if(!page.size)break;
+  rows.push(...page.docs.map(d=>({id:d.id,...d.data()})));
+  cursor=page.docs[page.docs.length-1];
+  if(page.size<pageSize)break;
+ }
+ if(rows.length>=max)throw Error("Collection "+collectionName+" reached the "+max+" record backup safety limit. Export in smaller periods or request an expanded backup process.");
+ return rows;
+}
 async function syncPendingOfflineOperations(){
  if(!user||!navigator.onLine)return;
  try{
@@ -1269,7 +1282,7 @@ async function renderBackupCentre(){
   const btn=$("#createBackupBtn");btn.disabled=true;status.textContent="Collecting records…";
   try{
    const records={};let total=0;
-   for(let i=0;i<names.length;i++){const rows=await getRows(names[i],10000);records[names[i]]=rows.map(({id,...data})=>({id,data}));total+=rows.length;status.textContent="Collected "+(i+1)+" / "+names.length+" collections…"}
+   for(let i=0;i<names.length;i++){const rows=await getAllRows(names[i]);records[names[i]]=rows.map(({id,...data})=>({id,data}));total+=rows.length;status.textContent="Collected "+(i+1)+" / "+names.length+" collections…"}
    const base={format:"MJ-ERP-FIRESTORE-BACKUP",version:2,namespace:ROOT,createdAt:new Date().toISOString(),repository:"mj-international-school/mj-school-management",records};
    const payload={...base,integrity:{algorithm:"SHA-256",digest:await digest(base)}};
    const blob=new Blob([JSON.stringify(payload)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
@@ -1283,7 +1296,7 @@ async function renderBackupCentre(){
   restore.disabled=true;restoreStatus.textContent="Validating file and checking existing record IDs…";
   const checked=await parseAndValidate(selected);let existing=0,missing=0;
   for(const group of checked.collectionSummary){
-   const existingIds=new Set((await getRows(group.name,10000)).map(row=>String(row.id)));
+   const existingIds=new Set((await getAllRows(group.name)).map(row=>String(row.id)));
    for(const row of group.rows){
     if(!row||typeof row.id!=="string"||!row.id||!row.data||typeof row.data!=="object"||Array.isArray(row.data))continue;
     if(existingIds.has(row.id))existing++;else missing++;
