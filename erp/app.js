@@ -976,6 +976,21 @@ async function renderLeaveWorkspace(){
  const [staff,policies,requests]=await Promise.all([getRows("staff",10000),getRows("leavePolicies",5000),getRows("leaveRequests",10000)]);
  const active=staff.filter(x=>!["Inactive","Left","Terminated","Resigned"].includes(String(x.status||"Active")));
  const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+ const setLeaveStatus=async(r,status,extra={})=>{
+  const start=String(r.fromDate||"").slice(0,10),end=String(r.toDate||"").slice(0,10);
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(start)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(end)||end<start)throw Error("Leave date range is invalid.");
+  const days=Math.floor((Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000)+1;
+  if(days>450)throw Error("A single leave request cannot exceed 450 calendar days.");
+  const batch=writeBatch(db),requestRef=doc(db,ROOT,"leaveRequests","records",r.id);
+  batch.update(requestRef,{status,...extra});
+  for(let offset=0;offset<days;offset++){
+   const d=new Date(Date.parse(start+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10);
+   const lockRef=doc(db,ROOT,"staffLeaveLocks","records",String(r.employeeId)+"-"+d);
+   if(status==="Approved"||status==="Taken")batch.set(lockRef,{staffId:String(r.employeeId),date:d,leaveRequestId:r.id,status,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
+   else batch.delete(lockRef);
+  }
+  await batch.commit();
+ };
  const esc=escapeHtml;
  const dateDays=(a,b)=>{if(!a||!b||b<a)return 0;return Math.floor((Date.parse(b+"T00:00:00")-Date.parse(a+"T00:00:00"))/86400000)+1};
  const overlap=(a,b,c,d)=>{const start=a>c?a:c,end=b<d?b:d;return dateDays(start,end)};
@@ -1008,10 +1023,10 @@ async function renderLeaveWorkspace(){
  if(can("leaveRequests","add"))$("#leavePolicyAdd").onclick=showPolicy;
  $("#leaveRefresh").onclick=renderLeaveWorkspace;
  $("#leavePrint").onclick=()=>{const w=window.open("","_blank");if(!w){alert("Allow pop-ups to print.");return}w.document.write('<!doctype html><html><head><title>Leave allowance and balance</title><style>body{font:12px Arial;color:#172033}h2{color:#17345b}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{border:1px solid #bbc5d3;padding:6px;text-align:left}@page{size:A4;margin:12mm}</style></head><body><h2>M.J. International School — Leave allowance & balance</h2>'+host.innerHTML+'</body></html>');w.document.close();w.focus();w.print()};
- content.querySelectorAll("[data-approve-leave]").forEach(b=>b.onclick=async()=>{const r=requests.find(x=>x.id===b.dataset.approveLeave);if(!r)return;try{await updateDoc(doc(db,ROOT,"leaveRequests","records",r.id),{status:"Approved",decisionAt:serverTimestamp(),decidedBy:user.uid});await renderLeaveWorkspace()}catch(e){alert("Approval failed: "+e.message)}});
- content.querySelectorAll("[data-take-leave]").forEach(b=>b.onclick=async()=>{const r=requests.find(x=>x.id===b.dataset.takeLeave);if(!r)return;if(!confirm("Confirm that this approved leave was actually taken? Only then will it count against the leave balance."))return;try{await updateDoc(doc(db,ROOT,"leaveRequests","records",r.id),{status:"Taken",takenConfirmedAt:serverTimestamp(),takenConfirmedBy:user.uid});await renderLeaveWorkspace()}catch(e){alert("Could not confirm leave taken: "+e.message)}});
- content.querySelectorAll("[data-not-taken-leave]").forEach(b=>b.onclick=async()=>{const r=requests.find(x=>x.id===b.dataset.notTakenLeave);if(!r)return;if(!confirm("Mark this approved leave as not taken? It will not reduce the leave balance or affect salary."))return;try{await updateDoc(doc(db,ROOT,"leaveRequests","records",r.id),{status:"Not Taken",takenConfirmedAt:serverTimestamp(),takenConfirmedBy:user.uid});await renderLeaveWorkspace()}catch(e){alert("Could not update leave status: "+e.message)}});
- content.querySelectorAll("[data-reject-leave]").forEach(b=>b.onclick=async()=>{const r=requests.find(x=>x.id===b.dataset.rejectLeave);if(!r)return;const note=prompt("Reason for rejection (optional):","");try{await updateDoc(doc(db,ROOT,"leaveRequests","records",r.id),{status:"Rejected",decisionNote:note||"",decisionAt:serverTimestamp(),decidedBy:user.uid});await renderLeaveWorkspace()}catch(e){alert("Rejection failed: "+e.message)}});
+ content.querySelectorAll("[data-approve-leave]").forEach(b=>b.onclick=async()=>{const r=requests.find(x=>x.id===b.dataset.approveLeave);if(!r)return;try{await setLeaveStatus(r,"Approved",{decisionAt:serverTimestamp(),decidedBy:user.uid});await renderLeaveWorkspace()}catch(e){alert("Approval failed: "+e.message)}});
+ content.querySelectorAll("[data-take-leave]").forEach(b=>b.onclick=async()=>{const r=requests.find(x=>x.id===b.dataset.takeLeave);if(!r)return;if(!confirm("Confirm that this approved leave was actually taken? Only then will it count against the leave balance."))return;try{await setLeaveStatus(r,"Taken",{takenConfirmedAt:serverTimestamp(),takenConfirmedBy:user.uid});await renderLeaveWorkspace()}catch(e){alert("Could not confirm leave taken: "+e.message)}});
+ content.querySelectorAll("[data-not-taken-leave]").forEach(b=>b.onclick=async()=>{const r=requests.find(x=>x.id===b.dataset.notTakenLeave);if(!r)return;if(!confirm("Mark this approved leave as not taken? It will not reduce the leave balance or affect salary."))return;try{await setLeaveStatus(r,"Not Taken",{takenConfirmedAt:serverTimestamp(),takenConfirmedBy:user.uid});await renderLeaveWorkspace()}catch(e){alert("Could not update leave status: "+e.message)}});
+ content.querySelectorAll("[data-reject-leave]").forEach(b=>b.onclick=async()=>{const r=requests.find(x=>x.id===b.dataset.rejectLeave);if(!r)return;const note=prompt("Reason for rejection (optional):","");try{await setLeaveStatus(r,"Rejected",{decisionNote:note||"",decisionAt:serverTimestamp(),decidedBy:user.uid});await renderLeaveWorkspace()}catch(e){alert("Rejection failed: "+e.message)}});
  content.querySelectorAll("[data-del-leave-policy]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this leave allowance policy?"))return;try{await deleteDoc(doc(db,ROOT,"leavePolicies","records",b.dataset.delLeavePolicy));await renderLeaveWorkspace()}catch(e){alert("Delete failed: "+e.message)}});
 }
 
