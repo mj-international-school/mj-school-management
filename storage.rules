@@ -30,8 +30,8 @@ service firebase.storage {
         (staffId == request.auth.uid || staffRecord(staffId).get('userId','') == request.auth.uid ||
          staffRecord(staffId).get('uid','') == request.auth.uid ||
          staffRecord(staffId).get('authUid','') == request.auth.uid ||
-         (request.auth.token.email is string &&
-          staffRecord(staffId).get('email','') == request.auth.token.email));
+         (request.auth.token.get('email','') is string &&
+          request.auth.token.get('email','') != '' && staffRecord(staffId).get('email','') == request.auth.token.get('email','')));
     }
     function managerCanMark(staffId) {
       return schoolDirector() || (schoolManager() && firestore.exists(staffPath(staffId)) &&
