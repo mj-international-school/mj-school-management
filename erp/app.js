@@ -978,22 +978,22 @@ async function renderLeaveWorkspace(){
  const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
  const setLeaveStatus=async(r,status,extra={})=>{
   const start=String(r.fromDate||"").slice(0,10),end=String(r.toDate||"").slice(0,10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<start)throw Error("Leave date range is invalid.");
-  const days=Math.floor((Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000)+1;
-  if(days>450)throw Error("A single leave request cannot exceed 450 calendar days.");
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(start)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(end)||end<start)throw Error("Leave date range is invalid.");
+  const staffId=String(r.employeeId||"");if(!staffId)throw Error("Employee ID is missing from this leave request.");
+  const effective=requests.filter(x=>String(x.employeeId||"")===staffId&&x.id!==r.id&&["Approved","Taken"].includes(String(x.status||"")));
+  if(status==="Approved"||status==="Taken")effective.push({...r,status});
+  const blocked=new Set(),requestIds=[];
+  for(const leave of effective){
+   const first=String(leave.fromDate||"").slice(0,10),last=String(leave.toDate||"").slice(0,10);
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(first)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(last)||last<first)continue;
+   requestIds.push(String(leave.id));
+   const count=Math.floor((Date.parse(last+"T00:00:00Z")-Date.parse(first+"T00:00:00Z"))/86400000)+1;
+   for(let offset=0;offset<count;offset++)blocked.add(new Date(Date.parse(first+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10));
+   if(blocked.size>10000)throw Error("The employee's active leave calendar exceeds 10,000 dates. Split or review the leave periods.");
+  }
   const batch=writeBatch(db),requestRef=doc(db,ROOT,"leaveRequests","records",r.id);
   batch.update(requestRef,{status,...extra});
-  const markerRef=doc(db,ROOT,"staffLeaveLockRequests","records",r.id);
-  if(status==="Approved"||status==="Taken")batch.set(markerRef,{leaveRequestId:r.id,staffId:String(r.employeeId),fromDate:start,toDate:end,status,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
-  else batch.delete(markerRef);
-  for(let offset=0;offset<days;offset++){
-   const d=new Date(Date.parse(start+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10);
-   const lockRef=doc(db,ROOT,"staffLeaveLocks","records",String(r.employeeId)+"-"+d);
-   const other=requests.find(x=>x.id!==r.id&&String(x.employeeId||"")===String(r.employeeId||"")&&["Approved","Taken"].includes(String(x.status||""))&&String(x.fromDate||"")<=d&&String(x.toDate||"")>=d);
-   if(status==="Approved"||status==="Taken")batch.set(lockRef,{staffId:String(r.employeeId),date:d,leaveRequestId:r.id,status,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
-   else if(other)batch.set(lockRef,{staffId:String(r.employeeId),date:d,leaveRequestId:other.id,status:other.status,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
-   else batch.delete(lockRef);
-  }
+  batch.set(doc(db,ROOT,"staffLeaveLocks","records",staffId),{staffId,blockedDates:[...blocked].sort(),leaveRequestIds:[...new Set(requestIds)],updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
   await batch.commit();
  };
  const esc=escapeHtml;
