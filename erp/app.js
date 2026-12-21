@@ -985,7 +985,7 @@ async function renderLeaveWorkspace(){
   const blocked=new Set(),requestIds=[];
   for(const leave of effective){
    const first=String(leave.fromDate||"").slice(0,10),last=String(leave.toDate||"").slice(0,10);
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(first)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(last)||last<first)continue;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(first)||!/^\d{4}-\d{2}-\d{2}$/.test(last)||last<first)continue;
    requestIds.push(String(leave.id));
    const count=Math.floor((Date.parse(last+"T00:00:00Z")-Date.parse(first+"T00:00:00Z"))/86400000)+1;
    for(let offset=0;offset<count;offset++)blocked.add(new Date(Date.parse(first+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10));
