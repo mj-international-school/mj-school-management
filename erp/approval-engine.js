@@ -12,7 +12,7 @@ export function policyMatches(policy, request) {
 export function canApprove(policy, request, actor) {
   const p=normalizeApprovalPolicy(policy);
   return p.enabled && p.approverRoles.includes(String(actor?.role||"")) &&
-    (p.allowSelfApproval || String(request?.requestedByUid||"")!==String(actor?.uid||""));
+    (p.allowSelfApproval || String(request?.requestedByUid||"")!==String(actor?.uid||"")) &&\n    !(request?.approvalHistory||[]).some(entry=>entry.decision==="Approved"&&String(entry.uid||"")===String(actor?.uid||""));
 }
 export function nextApprovalState(request, decision, actor, reason="", policy={}) {
   if (!["Approved","Rejected","Returned"].includes(decision)) throw new Error("Invalid approval decision.");
