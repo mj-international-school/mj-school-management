@@ -2,7 +2,7 @@
 
 **Application scope:** Existing `/erp/` application only  
 **Working branch:** `fresh-app-rebuild`  
-**Roadmap status:** Approved direction; features below are planned until individually implemented and tested.
+**Roadmap status:** Approved direction; foundational implementation has begun. See the implementation status below.
 
 ## Confirmed product decisions
 
@@ -87,4 +87,18 @@ The following continue to require the Director's explicit approval:
 - Changes to the admission form or its established fields.
 - Any offline storage of sensitive identity, bank, or private document data beyond the safeguards above.
 
-**Current implementation note:** This document records the approved roadmap and does not claim that the parent portal, offline sync engine, configurable approval engine, or Android app have already been built.
+
+
+## Implementation status (21 December 2026)
+
+| Area | Implemented in the development branch | Still required before production use |
+|---|---|---|
+| Approvals | Approval policy configuration, amount bands, approver roles, request inbox, decisions, reason capture, and staged approval history. | Connect approval gates to each real expense, purchase, payroll, fee-refund/adjustment and stock-adjustment save/post action. Add transaction-specific reversal/locking and complete end-to-end tests. |
+| Parent web portal | Responsive parent sign-in page and read-only dashboard for linked-student attendance, fee ledger, receipts, published results and published homework. Parent read rules are admission-number scoped. | Provision and verify parent Firebase accounts and links; validate actual production record fields and indexes; test every role and child-isolation path against the deployed rules. |
+| Offline | Installable ERP shell, offline fallback page, IndexedDB queue with sensitive-data rejection, online status indicator, and queued approval-request submission/retry. | Extend to attendance and approved operational drafts; handle reload/offline identity state, conflict review and device-level security; complete airplane-mode, multi-device and interruption tests. |
+| Android parent app | Shared backend and responsive web portal foundation. | Native Android parent client, packaging, device testing and release process. No Android parent APK is claimed as complete. |
+| Analytics and other improvements | Roadmap defined. | Build and test each module in later phases. |
+
+**Important implementation boundaries:** The approval inbox currently records decisions but does not automatically stop or post the underlying business transaction. Staff must not treat an approval request as a completed expense, payment, payroll release, fee adjustment or stock movement. The parent portal requires an existing active Firebase Auth account whose users/{uid} profile has role parent, a valid admissionNo, and the class/section values required for academic access. No parent accounts or links are created automatically. The offline queue is currently limited to non-sensitive approval-request drafts and does not make all ERP screens work offline.
+
+A feature is production-ready only after the release gates above pass and the required Firebase rules are deployed and verified.
