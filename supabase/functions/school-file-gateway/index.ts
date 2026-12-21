@@ -76,7 +76,7 @@ async function getFirestoreDocument(path: string, accessToken: string) {
 }
 
 function permissionModule(folder: string) {
-  if (folder === "academicAttachments") return "aiAcademics";
+  if (folder === "academicAttachments" || folder === "academic-work") return "aiAcademics";
   if (folder === "schoolSettings") return "schoolDetails";
   return null;
 }
@@ -144,8 +144,9 @@ Deno.serve(async (request) => {
     const folder = path.split("/")[0];
     const module = permissionModule(folder);
     if (!module) return respond(403, { error: "This file category is not enabled" });
-    const isAcademicAttachment = folder === "academicAttachments" && path.split("/").length === 3;
-    const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && path.split("/").length === 6;
+    const parts = path.split("/");
+    const isAcademicAttachment = (folder === "academicAttachments" && parts.length === 3) || (folder === "academic-work" && parts.length === 4 && ["homework","classwork","assignments","holidayHomework","academicResources"].includes(parts[1]));
+    const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && parts.length === 4;
     const isSchoolArtwork = folder === "schoolSettings" && !path.startsWith("schoolSettings/staffAttendance/");
     if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork) return respond(400, { error: "File path does not match an approved school storage path" });
 
@@ -159,10 +160,26 @@ Deno.serve(async (request) => {
     // Match storage.rules: academic attachments are limited to Director,
     // Principal, Vice Principal and Teacher accounts. Student overrides must
     // never grant access to this storage path.
-    if (isAcademicAttachment && !isDirector &&
-        (!["principal", "vice_principal", "teacher"].includes(role) ||
-         !permissionAllowed(settings, uid, role, "aiAcademics", action))) {
-      return respond(403, { error: "The Director-managed academic attachment permission does not allow this action" });
+    if (isAcademicAttachment && !isDirector) {
+      const staffAcademicAccess = ["principal", "vice_principal", "teacher"].includes(role) &&
+        permissionAllowed(settings, uid, role, "aiAcademics", action);
+      const studentRead = operation === "download" && ["student", "parent"].includes(role) && folder === "academic-work";
+      if (studentRead) {
+        const postCollection = parts[1], postId = parts[2];
+        const post = await getFirestoreDocument(`schoolDataFresh2027/${postCollection}/records/${postId}`, accessToken);
+        if (!post || post.status !== "Published") return respond(403, { error: "This learning attachment is not published" });
+        const admissionNo = String(user.admissionNo || user.studentAdmissionNo || user.childAdmissionNo || user.linkedAdmissionNo || "");
+        if (!admissionNo) return respond(403, { error: "No linked student admission number is configured for this account" });
+        const student = await getFirestoreDocument(`schoolDataFresh2027/students/records/${admissionNo}`, accessToken);
+        if (!student) return respond(403, { error: "Linked student record was not found" });
+        const studentClass = String(student.officeClassAllotted || student.className || student.allocatedClass || "");
+        const studentSection = String(student.officeSectionAllotted || student.section || student.allocatedSection || "A");
+        const sameClass = studentClass.toLowerCase().replace(/^class\\s*/, "") === String(post.className || "").toLowerCase().replace(/^class\\s*/, "");
+        const sameSection = studentSection === String(post.section || "A");
+        if (!sameClass || !sameSection) return respond(403, { error: "This attachment is not assigned to the linked student's class and section" });
+      } else if (!staffAcademicAccess) {
+        return respond(403, { error: "The Director-managed academic attachment permission does not allow this action" });
+      }
     }
     if (isSchoolArtwork && operation !== "download" && !isDirector) {
       return respond(403, { error: "Only the Director can change school identity artwork" });
