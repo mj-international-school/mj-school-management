@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, doc, deleteDoc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc , where } from "firebase/firestore";
+import { collection, doc, deleteDoc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
