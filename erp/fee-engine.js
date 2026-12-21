@@ -6,17 +6,23 @@ export function calculateFeeTotals({ charges = [], payments = [], discounts = []
   const paid = money(scopedPayments.reduce((sum, x) => sum + Math.max(0, finite(x.amount)), 0));
   let discount = 0;
   for (const item of scopedDiscounts) {
-    const eligible = scopedCharges
+    const eligibleRows = scopedCharges
       .filter(c => !item.period || String(c.period ?? "") === String(item.period))
-      .filter(c => !item.feeHead || String(c.feeHead ?? "").toLowerCase() === String(item.feeHead).toLowerCase())
-      .filter(c => { const date = String(c.dateISO || c.date || "").slice(0,10); const from = String(item.effectiveFrom || "").slice(0,10); const until = String(item.effectiveUntil || "").slice(0,10); return (!from || !date || date >= from) && (!until || !date || date <= until); })
-      .reduce((sum, c) => sum + Math.max(0, finite(c.amount)), 0);
+      .filter(c => !item.feeHead || String(c.feeHead ?? "").toLowerCase().includes(String(item.feeHead).toLowerCase()))
+      .filter(c => !item.chargeType || String(c.chargeType ?? "").toLowerCase() === String(item.chargeType).toLowerCase())
+      .filter(c => { const date = String(c.dateISO || c.date || "").slice(0,10); const from = String(item.effectiveFrom || "").slice(0,10); const until = String(item.effectiveUntil || "").slice(0,10); return (!from || !date || date >= from) && (!until || !date || date <= until); });
+    const eligible = eligibleRows.reduce((sum, c) => sum + Math.max(0, finite(c.amount)), 0);
     if (eligible <= 0) continue;
     const kind = String(item.discountType ?? "").toLowerCase();
     const value = finite(item.discountValue ?? item.amount ?? item.value);
-    const raw = kind.includes("percent") || kind === "percentage"
-      ? eligible * Math.min(100, Math.max(0, value)) / 100
-      : Math.max(0, value);
+    const percentage = kind.includes("percent") || kind === "percentage";
+    const recurringMonthly = String(item.discountFrequency || "").toLowerCase() === "monthly";
+    let raw;
+    if (percentage) raw = eligible * Math.min(100, Math.max(0, value)) / 100;
+    else if (recurringMonthly) {
+      const periods = new Set(eligibleRows.map(c => String(c.period || String(c.dateISO || c.date || "").slice(0,7))).filter(Boolean));
+      raw = Math.max(0, value) * Math.max(1, periods.size);
+    } else raw = Math.max(0, value);
     discount += raw;
   }
   discount = money(Math.min(due, discount));
