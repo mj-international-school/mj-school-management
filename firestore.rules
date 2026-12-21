@@ -202,6 +202,7 @@ service cloud.firestore {
       return schoolDirector() ||
         (feeModule && schoolPrincipal() && actionName in ['view','add'] &&
           (override is bool ? override : true)) ||
+        (feeModule && customSchoolRole() && override is bool && override == true) ||
         (!feeModule && (override is bool ? override : defaultModulePermission(moduleName, actionName)));
     }
     function staffRecordPath(staffId) {
