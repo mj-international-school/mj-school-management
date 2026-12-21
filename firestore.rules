@@ -84,7 +84,7 @@ service cloud.firestore {
     function studentCanReadClassRecord(name) {
       return student() && name in ['assignments','academicSyllabus','academicResources','classwork','holidayHomework'] &&
         profile().className is string && profile().admissionNo is string &&
-        ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className]))) &&
+        ((resource.data.get('className','') is string && classInList(resource.data.get('className',''), [profile().className])) || (resource.data.get('cls','') is string && classInList(resource.data.get('cls',''), [profile().className]))) &&
         (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
     function parentCanReadClassRecord(name) {
