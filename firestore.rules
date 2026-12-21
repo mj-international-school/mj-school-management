@@ -251,13 +251,9 @@ service cloud.firestore {
       return /databases/$(database)/documents/schoolDataFresh2027/staffLeaveLockRequests/records/$(leaveRequestId);
     }
     function validStaffLeaveRequestLock(leaveRequestId, data) {
-      let leavePath = /databases/$(database)/documents/schoolDataFresh2027/leaveRequests/records/$(leaveRequestId);
       return data.leaveRequestId == leaveRequestId && data.staffId is string &&
         data.fromDate is string && data.toDate is string &&
-        data.status in ['Approved','Taken'] && exists(leavePath) &&
-        get(leavePath).data.get('employeeId','') == data.staffId &&
-        get(leavePath).data.get('fromDate','') == data.fromDate &&
-        get(leavePath).data.get('toDate','') == data.toDate;
+        data.fromDate <= data.toDate && data.status in ['Approved','Taken'];
     }
     function validStaffLeaveDayLock(leaveRequestId, data) {
       let markerPath = staffLeaveRequestLockPath(leaveRequestId);
