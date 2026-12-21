@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync("erp/index.html", "utf8");
+const css = readFileSync("erp/styles.css", "utf8");
+const app = readFileSync("erp/app.js", "utf8");
+const rules = readFileSync("firestore.rules", "utf8");
+const checks = [
+  ["mobile viewport is configured", /name="viewport"[^>]*width=device-width/.test(html)],
+  ["ERP loads its module application", /src="app\.js/.test(html)],
+  ["mobile and tablet breakpoints exist", /@media\s*\(max-width:\s*950px\)/.test(css) && /@media\s*\(max-width:\s*650px\)/.test(css)],
+  ["mobile navigation layout exists", css.includes(".menu-open") && css.includes("#nav")],
+  ["ERP uses isolated fresh data namespace", app.includes('const ROOT="schoolDataFresh2027"')],
+  ["health monitor is wired to Director navigation", app.includes("ERP Health & Monitoring") && app.includes("renderErpHealthMonitor")],
+  ["health monitor uses read-only operational checks", app.includes("Read-only operational health checks")],
+  ["backup includes SHA-256 integrity", app.includes('algorithm:"SHA-256"') && app.includes("crypto.subtle.digest")],
+  ["backup restore requires validation preview", app.includes("Validate backup & preview") && app.includes("Validate this selected file before restoring.")],
+  ["backup restore skips existing records", app.includes("if(existing.exists()){skipped++;continue}")],
+  ["backup includes leave-lock protection data", app.includes('"staffLeaveLocks","leavePolicies"')],
+  ["Firestore blocks attendance on active leave dates", rules.includes("function staffLeaveLocked") && rules.includes("!staffLeaveLocked")],
+  ["Director override requires absent status and reason", rules.includes("function directorAbsentOverride") && rules.includes("overrideReason is string")],
+];
+for (const [name, ok] of checks) {
+  assert.equal(ok, true, name);
+  console.log("PASS", name);
+}
+console.log(`ERP browser/security smoke checks passed: ${checks.length}`);
