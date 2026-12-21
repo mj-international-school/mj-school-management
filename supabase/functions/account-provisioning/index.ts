@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       const registryPath=`accountIdRegistry/records/${enc(login.registry)}`;
       const existing=await firestore(registryPath,token);
       if(existing) return reply(409,{error:"This ID is already assigned to an account"},origin);
-      const created=await identity("accounts",{email:login.email,password:pass,displayName,disabled:true,returnSecureToken:false},token);
+      const created=await identity("accounts",token,{email:login.email,password:pass,displayName,disabled:true,returnSecureToken:false});
       createdUid=String(created.localId||"");
       if(!createdUid) throw new Error("Authentication did not return a user ID");
       const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{employeeId:id.trim()}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc})};
@@ -130,9 +130,9 @@ Deno.serve(async (req) => {
           {update:{name:`projects/${PROJECT_ID}/databases/(default)/documents/users/${createdUid}`,fields:ff(profile)},currentDocument:{exists:false}},
           {update:{name:`projects/${PROJECT_ID}/databases/(default)/documents/${registryPath}`,fields:ff({uid:createdUid,kind,loginId:login.id,createdAt:new Date().toISOString()})},currentDocument:{exists:false}}
         ]);
-        await identity("accounts:update",{localId:createdUid,disableUser:false,returnSecureToken:false},token);
+        await identity("accounts:update",token,{localId:createdUid,disableUser:false,returnSecureToken:false});
       } catch(e) {
-        try { await identity("accounts:delete",{localId:createdUid},token); } catch {}
+        try { await identity("accounts:delete",token,{localId:createdUid}); } catch {}
         throw e;
       }
       return reply(200,{success:true,uid:createdUid,loginId:login.id,role:kind},origin);
@@ -145,16 +145,16 @@ Deno.serve(async (req) => {
     if(!["staff","student","parent"].includes(profile.role)) return reply(403,{error:"This account cannot be managed here"},origin);
     if(op==="setActive") {
       const active=body.active===true;
-      await identity("accounts:update",{localId:uid,disableUser:!active,returnSecureToken:false},token);
+      await identity("accounts:update",token,{localId:uid,disableUser:!active,returnSecureToken:false});
       const url=`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/users/${enc(uid)}?updateMask.fieldPaths=active`;
       const res=await fetch(url,{method:"PATCH",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({fields:ff({active})})});
-      if(!res.ok){await identity("accounts:update",{localId:uid,disableUser:active,returnSecureToken:false},token);throw new Error("Profile status update failed; Auth status rolled back");}
+      if(!res.ok){await identity("accounts:update",token,{localId:uid,disableUser:active,returnSecureToken:false});throw new Error("Profile status update failed; Auth status rolled back");}
       return reply(200,{success:true,active},origin);
     }
     if(op==="resetPassword") {
       const password=String(body.password||"");
       if(password.length<8||password.length>128) return reply(400,{error:"Password must be 8–128 characters"},origin);
-      await identity("accounts:update",{localId:uid,password,returnSecureToken:false},token);
+      await identity("accounts:update",token,{localId:uid,password,returnSecureToken:false});
       return reply(200,{success:true,passwordUpdated:true},origin);
     }
     return reply(400,{error:"Unsupported account operation"},origin);
