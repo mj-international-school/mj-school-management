@@ -153,6 +153,10 @@ service cloud.firestore {
         collectionName in ['personSchedules','scheduleTemplates','specialDutyAssignments','schoolCalendarOverrides','staffWork'] ? 'schedules' :
         collectionName in ['schoolHolidays','studentClosures','holidays'] ? 'holidays' :
         collectionName == 'studentDrafts' ? 'students' :
+        collectionName == 'notices' ? 'communication' :
+        collectionName == 'libraryBooks' ? 'library' :
+        collectionName == 'inventoryItems' ? 'inventory' :
+        collectionName == 'payrollRules' ? 'staff' :
         collectionName == 'schoolSettings' ? 'schoolDetails' :
         collectionName == 'rolePermissions' ? 'permissions' : collectionName;
     }
