@@ -370,21 +370,62 @@ async function renderStaffContribution(){
  });
 }
 
-async function renderReports(){
- content.innerHTML='<div class="panel"><h3>School reports</h3><p class="sub">Live summaries calculated from records in the fresh ERP database.</p><div id="reportBody" class="empty">Loading report data…</div></div>';
- const names=["students","studentDrafts","charges","payments","expenses","staff","attendance","staffAttendance","inventoryItems","examMarks"];
- const data={};await Promise.all(names.map(async n=>{try{data[n]=await getRows(n,1000)}catch{data[n]=[]}}));
- const total=(rows,key)=>rows.reduce((a,r)=>a+(Number(r[key])||0),0);
- const billed=total(data.charges,"amount"), paid=total(data.payments,"amount"), expenses=total(data.expenses,"amount");
- const today=new Date().toISOString().slice(0,10), todayAttendance=data.attendance.filter(x=>x.date===today);
- const byClass={};data.students.forEach(x=>{const c=x.className||x.cls||"Unassigned";byClass[c]=(byClass[c]||0)+1});
- const cards=[["Students",data.students.length,"♙"],["Pending admissions",data.studentDrafts.filter(x=>x.status==="Pending").length,"✚"],["Staff",data.staff.length,"▣"],["Attendance today",todayAttendance.length,"✓"],["Fees billed", "₹"+billed.toLocaleString("en-IN"),"₹"],["Payments recorded","₹"+paid.toLocaleString("en-IN"),"₹"],["Outstanding (indicative)","₹"+Math.max(0,billed-paid).toLocaleString("en-IN"),"◷"],["Expenses","₹"+expenses.toLocaleString("en-IN"),"↘"]];
- const classRows=Object.entries(byClass).sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));
- const body=$("#reportBody");
- body.className="";
- body.innerHTML='<div class="stats">'+cards.map(c=>stat(c[0],c[1],"Current accessible records",c[2])).join("")+'</div><div class="columns"><section class="panel"><h3>Class-wise student strength</h3><div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>Class</th><th>Students</th></tr></thead><tbody>'+(classRows.length?classRows.map(x=>'<tr><td>'+escapeHtml(x[0])+'</td><td>'+x[1]+'</td></tr>').join(""):'<tr><td colspan="2">No student records</td></tr>')+'</tbody></table></div></section><section class="panel"><h3>Examination records</h3><p class="sub">'+data.examMarks.length+' mark records available</p><h3 style="margin-top:20px">Inventory items</h3><p class="sub">'+data.inventoryItems.length+' inventory records available</p><h3 style="margin-top:20px">Staff attendance today</h3><p class="sub">'+data.staffAttendance.filter(x=>x.date===today).length+' staff attendance records</p></section></div><div class="form-actions"><button class="primary" id="exportSummary">Export summary CSV</button><button class="action" id="printSummary">Print report</button></div>';
- $("#exportSummary").onclick=()=>{const rows=[["Metric","Value"],...cards.map(c=>[c[0],c[1]]),["Class","Student count"],...classRows];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="mjis-school-summary.csv";a.click();URL.revokeObjectURL(url)};
- $("#printSummary").onclick=()=>window.print();
+async async function renderReports(){
+ if(!can("reports","view")){content.innerHTML='<div class="notice">No permission to view reports.</div>';return}
+ const today=isoToday(),month=today.slice(0,7),year=today.slice(0,4);
+ const [students,charges,payments,staff,payroll,advances,expenses,staffAttendance,attendance]=await Promise.all([
+  getRows("students",10000),getRows("charges",20000),getRows("payments",20000),getRows("staff",5000),
+  getRows("payrollRecords",10000),getRows("staffAdvances",10000),getRows("expenses",20000),
+  getRows("staffAttendance",20000),getRows("attendance",20000)
+ ]);
+ const fmt=n=>"₹"+(Number(n)||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const dateOf=x=>String(x.date||x.paymentDate||x.chargeDate||x.advanceDate||x.createdDate||"").slice(0,10);
+ content.innerHTML='<div class="panel"><h3>Reports & A4 Print Centre</h3><p class="sub">Choose a ledger or report, then filter by month, exact date, date range or year. Print output is formatted for A4 paper.</p><div class="form-grid"><div class="field"><label>Report</label><select id="rpType"><option value="student">Student fee ledger</option><option value="staff">Teacher / staff ledger</option><option value="fees">Fee collection & dues</option><option value="payroll">Salary & payroll</option><option value="expenses">School expenses</option><option value="attendance">Attendance</option><option value="summary">School financial summary</option></select></div><div class="field"><label>Period filter</label><select id="rpPeriod"><option value="month">Monthly</option><option value="date">Date-wise</option><option value="range">Date range</option><option value="year">Yearly</option><option value="all">All records</option></select></div><div class="field"><label>Month (YYYY-MM)</label><input id="rpMonth" type="month" value="'+month+'"></div><div class="field"><label>Specific date</label><input id="rpDate" type="date" value="'+today+'"></div><div class="field"><label>From date</label><input id="rpFrom" type="date" value="'+year+'-04-01"></div><div class="field"><label>To date</label><input id="rpTo" type="date" value="'+today+'"></div><div class="field"><label>Year</label><input id="rpYear" type="number" min="2000" max="2100" value="'+year+'"></div><div class="field"><label>Student / staff</label><select id="rpPerson"><option value="">All</option></select></div><div class="field"><label>Class (student reports)</label><select id="rpClass"><option value="">All classes</option></select></div></div><div class="form-actions"><button class="primary" id="rpGenerate">Generate report</button><button class="action" id="rpPrint">Print A4</button><button class="action" id="rpCsv">Export CSV</button><button class="action" id="rpWhatsApp">WhatsApp</button><button class="action" id="rpSms">SMS</button></div><div id="rpResult" class="table-wrap" style="margin-top:16px"></div></div>';
+ const type=$("#rpType"),person=$("#rpPerson"),cls=$("#rpClass"),result=$("#rpResult");
+ const studentName=p=>p.studentName||p.name||p.fullName||"";
+ const staffName=p=>p.name||p.staffName||p.displayName||"";
+ const sid=p=>String(p.admissionNo||p.admissionNumber||p.studentId||p.id||"");
+ const tid=p=>String(p.staffId||p.id||"");
+ [...students].sort((a,b)=>studentName(a).localeCompare(studentName(b))).forEach(p=>person.add(new Option(studentName(p)+" · "+sid(p),sid(p))));
+ [...staff].sort((a,b)=>staffName(a).localeCompare(staffName(b))).forEach(p=>{const o=new Option("Staff: "+staffName(p)+" · "+tid(p),tid(p));o.dataset.kind="staff";person.add(o)});
+ [...new Set(students.map(p=>p.officeClassAllotted||p.className||p.allocatedClass||"").filter(Boolean))].sort().forEach(c=>cls.add(new Option(c,c)));
+ let currentRows=[],headers=[],titleText="";
+ function selectedPeriod(rows){
+  const mode=$("#rpPeriod").value,m=$("#rpMonth").value,d=$("#rpDate").value,from=$("#rpFrom").value,to=$("#rpTo").value,y=$("#rpYear").value;
+  return rows.filter(r=>{const dt=dateOf(r);if(!dt)return mode==="all";if(mode==="month")return dt.slice(0,7)===m;if(mode==="date")return dt===d;if(mode==="range")return (!from||dt>=from)&&(!to||dt<=to);if(mode==="year")return dt.slice(0,4)===y;return true});
+ }
+ function generate(){
+  const kind=type.value,selected=person.value,selectedClass=cls.value;
+  let rows=[],heading="";
+  if(kind==="student"){
+   const list=students.filter(p=>(!selected||sid(p)===selected)&&(!selectedClass||String(p.officeClassAllotted||p.className||p.allocatedClass||"")===selectedClass));
+   list.forEach(p=>{const id=sid(p),name=studentName(p),c=charges.filter(x=>String(x.admissionNo||x.studentAdmissionNo||x.studentId||"")===id),pay=payments.filter(x=>String(x.admissionNo||x.studentAdmissionNo||x.studentId||"")===id),filteredC=selectedPeriod(c),filteredP=selectedPeriod(pay),billed=filteredC.reduce((a,x)=>a+(Number(x.amount)||0),0),paid=filteredP.filter(x=>!["Reversed","Cancelled","Pending"].includes(String(x.status||""))).reduce((a,x)=>a+(Number(x.amount)||0),0);rows.push({Date:"",Name:name,"Admission No":id,Class:p.officeClassAllotted||p.className||"","Fee billed":billed,"Paid":paid,"Balance":billed-paid,Details:"Charges "+filteredC.length+" · Payments "+filteredP.length})});
+   headers=["Date","Name","Admission No","Class","Fee billed","Paid","Balance","Details"];heading="Student fee ledger";
+  }else if(kind==="staff"){
+   const list=staff.filter(p=>!selected||tid(p)===selected);
+   list.forEach(p=>{const id=tid(p),pr=selectedPeriod(payroll.filter(x=>String(x.staffId||"")===id)),adv=selectedPeriod(advances.filter(x=>String(x.staffId||"")===id)),sal=selectedPeriod(expenses.filter(x=>String(x.staffId||"")===id&&x.category==="Salary / staff payment")),a=adv.reduce((v,x)=>v+(Number(x.amount)||0),0),s=sal.reduce((v,x)=>v+(Number(x.amount)||0),0);rows.push({Date:"",Name:staffName(p),Category:p.staffCategory||p.category||p.designation||"", "Payroll calculated":pr.reduce((v,x)=>v+(Number(x.netPay)||0),0),"Salary paid":s,"Advances":a,"Net outstanding":pr.reduce((v,x)=>v+(Number(x.netPay)||0),0)-s,Details:"Payroll "+pr.length+" · Advances "+adv.length})});
+   headers=["Date","Name","Category","Payroll calculated","Salary paid","Advances","Net outstanding","Details"];heading="Teacher / staff ledger";
+  }else{
+   const source=kind==="fees"?[...charges,...payments]:kind==="payroll"?[...payroll,...advances,...expenses.filter(x=>x.category==="Salary / staff payment")]:kind==="expenses"?expenses:kind==="attendance"?[...attendance,...staffAttendance]:[...payments,...expenses];
+   const filtered=selectedPeriod(source);
+   rows=filtered.map(x=>({Date:dateOf(x)||x.month||"",Name:x.studentName||x.staffName||x.name||"",Reference:x.receiptNo||x.voucherNo||x.id||"",Category:x.category||x.feeHead||x.chargeType||x.recordType||"",Type:x.paymentMode||x.status||"",Amount:Number(x.amount??x.netPay??0),Details:x.description||x.month||x.status||""}));
+   headers=["Date","Name","Reference","Category","Type","Amount","Details"];heading=({fees:"Fee collection & charges",payroll:"Salary & payroll",expenses:"School expenses",attendance:"Attendance",summary:"School financial summary"})[kind];
+  }
+  titleText=heading;currentRows=rows;
+  const sum=key=>rows.reduce((a,r)=>a+(Number(r[key])||0),0);
+  result.innerHTML='<h3>'+escapeHtml(heading)+'</h3><p class="sub">'+rows.length+' rows · '+escapeHtml($("#rpPeriod").selectedOptions[0].text)+'</p><div class="stats">'+stat("Rows",rows.length,"Filtered records","▤")+stat("Total billed / payroll",fmt(sum("Fee billed")+sum("Payroll calculated")+sum("Amount")),"Based on displayed rows","₹")+stat("Paid",fmt(sum("Paid")+sum("Salary paid")),"Recorded payments","✓")+stat("Balance",fmt(sum("Balance")+sum("Net outstanding")),"Calculated balance","◷")+'</div><table><thead><tr>'+headers.map(h=>'<th>'+escapeHtml(h)+'</th>').join("")+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+headers.map(h=>'<td>'+escapeHtml(typeof r[h]==="number"?fmt(r[h]):r[h]??"")+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+headers.length+'">No records match this filter.</td></tr>')+'</tbody></table>';
+ }
+ function printable(){
+  const rows=currentRows,heads=headers;
+  const html='<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHtml(titleText)+'</title><style>@page{size:A4 portrait;margin:12mm}body{font:10px Arial;color:#17243b}h1{font-size:18px;margin:0 0 5px}p{margin:4px 0 14px;color:#526078}table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #ccd4df;padding:5px;text-align:left;vertical-align:top}th{background:#edf1f7}tfoot{font-weight:bold}.school{text-align:center;margin-bottom:15px}.school h2{font-size:16px;margin:0}</style></head><body><div class="school"><h2>M.J. INTERNATIONAL SCHOOL</h2><p>Sitamarhi, Bihar</p></div><h1>'+escapeHtml(titleText)+'</h1><p>Generated: '+new Date().toLocaleString("en-IN")+'</p><table><thead><tr>'+heads.map(h=>'<th>'+escapeHtml(h)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+heads.map(h=>'<td>'+escapeHtml(typeof r[h]==="number"?fmt(r[h]):r[h]??"")+'</td>').join("")+'</tr>').join("")+'</tbody></table></body></html>';
+  const w=window.open("","_blank");if(!w){alert("Allow pop-ups to print the A4 report.");return}w.document.write(html);w.document.close();w.focus();setTimeout(()=>w.print(),300);
+ }
+ function messageText(){return "M.J. International School\n"+titleText+"\n"+currentRows.slice(0,30).map(r=>headers.map(h=>h+": "+(r[h]??"")).join(" | ")).join("\n")+(currentRows.length>30?"\nShowing first 30 rows.":"")}
+ $("#rpGenerate").onclick=generate;$("#rpPrint").onclick=()=>{if(!currentRows.length)generate();printable()};$("#rpCsv").onclick=()=>{if(!currentRows.length)generate();const csv=[headers,...currentRows.map(r=>headers.map(h=>r[h]??""))].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="mjis-report.csv";a.click();URL.revokeObjectURL(url)};
+ $("#rpWhatsApp").onclick=()=>{if(!currentRows.length)generate();const p=students.find(x=>sid(x)===person.value),phone=p?.phone||p?.fatherPhone||p?.motherPhone||"";window.open("https://wa.me/"+String(phone).replace(/\D/g,"")+"?text="+encodeURIComponent(messageText()),"_blank")};
+ $("#rpSms").onclick=()=>{if(!currentRows.length)generate();const p=students.find(x=>sid(x)===person.value),phone=p?.phone||p?.fatherPhone||p?.motherPhone||"";if(!phone){alert("Select a student with a saved mobile number for SMS.");return}window.location.href="sms:"+String(phone).replace(/\D/g,"")+"?body="+encodeURIComponent(messageText())};
+ person.onchange=()=>{const staffMode=person.selectedOptions[0]?.dataset.kind==="staff";if(staffMode&&type.value!=="staff")type.value="staff";if(!staffMode&&type.value==="staff"&&person.value)type.value="student"};
+ generate();
 }
 async function renderSettings(){
  if(profile?.role!=="director"){content.innerHTML='<div class="notice">Only the Director can manage school-wide role permissions.</div>';return}
