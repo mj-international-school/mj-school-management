@@ -47,6 +47,16 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-2"), { staffId: "teacher-2", staffCategory: "Teacher", userId: "teacher-b" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal" });
     await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
+    await setDoc(doc(db, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22"), {
+      id: "teacher-1-2026-12-22", staffId: "teacher-1", staffUid: "teacher-a", staffName: "Teacher One",
+      date: "2026-12-22", entryType: "Self", status: "Pending Verification",
+      checkInAt: "2026-12-22T09:45:00.000Z", checkInTime: "09:45",
+      checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-1/2026-12-22/in/test.jpg" },
+      updatedAt: new Date(), updatedBy: "teacher-a"
+    });
+    await setDoc(doc(db, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1-2026-12-22"), {
+      staffId: "teacher-1", date: "2026-12-22", leaveRequestId: "leave-test", status: "Approved"
+    });
   });
 
   console.log("TEST student own fee access");
@@ -130,6 +140,32 @@ try {
     status: "Pending Verification", updatedAt: serverTimestamp(), updatedBy: "teacher-b", staffUid: "teacher-b"
   }));
 
+  console.log("TEST server-enforced leave lock and Director absent override");
+  const leaveDayRef = doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22");
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22-new"), {
+    id: "teacher-1-2026-12-22-new", staffId: "teacher-1", staffName: "Teacher One",
+    date: "2026-12-22", entryType: "Proxy", status: "Pending Verification", proxyName: "Proxy",
+    proxyReason: "Test", updatedAt: serverTimestamp(), updatedBy: "principal-a"
+  }));
+  await assertFails(updateDoc(leaveDayRef, {
+    status: "Verified", checkOutAt: "2026-12-22T14:15:00.000Z", checkOutTime: "14:15",
+    checkOutPhoto: { path: "schoolSettings/staffAttendance/teacher-1/2026-12-22/out/blocked.jpg" },
+    updatedAt: serverTimestamp(), updatedBy: "principal-a"
+  }));
+  const leaveDayDirectorRef = doc(director, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22");
+  await assertSucceeds(updateDoc(leaveDayDirectorRef, {
+    status: "Absent", attendanceOverride: true, payrollDayExcluded: true,
+    overrideReason: "Director verified that leave was taken; attendance entry invalid.",
+    overriddenAt: "2026-12-22T16:00:00.000Z", overriddenBy: "director-a",
+    updatedAt: serverTimestamp(), updatedBy: "director-a"
+  }));
+  await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22-new"), {
+    id: "teacher-1-2026-12-22-new", staffId: "teacher-1", staffName: "Teacher One",
+    date: "2026-12-22", entryType: "Self", status: "Attendance Incomplete",
+    checkInAt: "2026-12-22T09:45:00.000Z", checkInTime: "09:45",
+    checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-1/2026-12-22/in/blocked.jpg" },
+    updatedAt: serverTimestamp(), updatedBy: "teacher-a"
+  }));
   console.log("TEST Director access");
   console.log("TEST teacher attendance photo ownership");
   const teacherStorage = env.authenticatedContext("teacher-a").storage();
