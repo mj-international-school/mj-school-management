@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, limit, query, setDoc, where } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
@@ -53,6 +53,20 @@ try {
   const parent = env.authenticatedContext("parent-a").firestore();
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class5")));
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class6")));
+  const studentPublished = await getDocs(query(
+    collection(student, "schoolDataFresh2027/homework/records"),
+    where("className", "in", ["5", "Class 5"]),
+    where("status", "==", "Published"),
+    limit(1000)
+  ));
+  assert.equal(studentPublished.size, 1);
+  const parentPublished = await getDocs(query(
+    collection(parent, "schoolDataFresh2027/homework/records"),
+    where("className", "in", ["5", "Class 5"]),
+    where("status", "==", "Published"),
+    limit(1000)
+  ));
+  assert.equal(parentPublished.size, 1);
 
   console.log("TEST teacher assigned class scope");
   const teacher = env.authenticatedContext("teacher-a").firestore();
