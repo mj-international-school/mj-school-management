@@ -161,7 +161,13 @@ function formHtml(name){
  }
  if(name==="Fees & Payments"){
   const normal=fields.filter(f=>!["itemCategory","itemSku","itemName","itemSize","quantity","unitPrice"].includes(f.key));
-  const controls=normal.map(f=>'<div class="field"><label>'+escapeHtml(f.label)+'</label>'+(f.type==="select"?'<select name="'+f.key+'"><option value="">Select</option>'+f.opts.map(o=>'<option>'+escapeHtml(o)+'</option>').join("")+'</select>':f.type==="textarea"?'<textarea name="'+f.key+'" rows="3"></textarea>':'<input name="'+f.key+'" type="'+f.type+'" '+(["amount"].includes(f.key)?'min="0"':'')+'></div>').join("");
+  const controls=normal.map(f=>{
+   let control="";
+   if(f.type==="select")control='<select name="'+f.key+'"><option value="">Select</option>'+f.opts.map(o=>'<option>'+escapeHtml(o)+'</option>').join("")+'</select>';
+   else if(f.type==="textarea")control='<textarea name="'+f.key+'" rows="3"></textarea>';
+   else control='<input name="'+f.key+'" type="'+f.type+'" '+(f.key==="amount"?'min="0"':"")+'>';
+   return '<div class="field"><label>'+escapeHtml(f.label)+'</label>'+control+'</div>';
+  }).join("");
   return '<form class="form-panel" id="entryForm"><h3 style="margin:0 0 6px">Create student billing entry</h3><p class="sub">For uniform, books and ID cards, select an item from live inventory. Price and stock are loaded from inventory.</p><div class="form-grid">'+controls+'<div class="field"><label>Inventory category</label><input name="itemCategory" readonly placeholder="Selected item category"></div><div class="field"><label>Inventory item / SKU</label><select name="itemSku" id="billingInventoryItem"><option value="">Loading inventory…</option></select></div><div class="field"><label>Item name</label><input name="itemName" readonly></div><div class="field"><label>Uniform size / variant</label><input name="itemSize" readonly></div><div class="field"><label>Available quantity</label><input name="availableQuantity" readonly></div><div class="field"><label>Selling price (₹) · from inventory</label><input name="unitPrice" type="number" min="0" step="0.01" readonly></div><div class="field"><label>Quantity to issue</label><input name="quantity" type="number" min="1" step="1"></div><div class="field"><label>Calculated item total (₹)</label><input name="itemTotal" readonly></div></div><div class="form-actions"><button class="primary">Save billing and deduct stock</button><button type="button" class="action" id="cancelForm">Cancel</button></div><p id="formMessage" style="font-size:11px"></p></form>';
  }
  const optional=["admissionNo","siblingName","siblingAdmissionNo","siblingClass","siblingSection","familyId","itemCategory","itemSku","itemName","itemSize","quantity","unitPrice","applicableClass","subject","bookName"];
