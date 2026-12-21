@@ -58,7 +58,8 @@ const modules=[
  ["Fee Configuration","₹","Class-wise fee heads and recurring fee plans","feeStructures"],
  ["Fee Discounts","％","Scholarships, sibling discounts and concessions","feeDiscounts"],
  ["Fee Receipts","▤","Payment receipts, allocations and collection history","payments"],
- ["Cashbook","▣","Cash and bank movement register","cashbook"],\n ["Bank Reconciliation","⇄","Match bank statement lines with ERP cashbook","bankReconciliations"],
+ ["Cashbook","▣","Cash and bank movement register","cashbook"],
+ ["Bank Reconciliation","⇄","Match bank statement lines with ERP cashbook","bankReconciliations"],
  ["Cash Sales","🛍","Multi-item counter and student-ledger sales","cashSales"],
  ["Sales Returns","↩","Return items, restore stock and credit student ledgers","salesReturns"],
  ["Daily Cash Closing","▣","Reconcile cash, UPI, bank, card, expenses and refunds","cashClosings"]
