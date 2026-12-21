@@ -7,12 +7,31 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 document.querySelector("#parentLogin").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{const id=String(f.get("parentId")||"").trim().toLowerCase();if(!id||!/^[a-z0-9._-]+$/.test(id))throw Error("Enter a valid Parent ID.");await signInWithEmailAndPassword(auth,"parent."+id+"@parents.mj-school.local",f.get("password"))}catch(err){msg.textContent="Sign in failed. Check your Parent ID and password or contact the school office."}};
 async function rows(name,filters){const q=query(collection(db,ROOT,name,"records"),...filters.map(([field,value])=>where(field,"==",value)),limit(150));const snap=await getDocs(q);return snap.docs.map(d=>({id:d.id,...d.data()}))}
 function table(items,cols,empty){return '<div class="table-wrap"><table><thead><tr>'+cols.map(c=>'<th>'+c[0]+'</th>').join("")+'</tr></thead><tbody>'+(items.length?items.map(x=>'<tr>'+cols.map(c=>'<td>'+esc(c[1](x))+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+cols.length+'">'+empty+'</td></tr>')+'</tbody></table></div>'}
-async function dashboard(u){const p=await getDoc(doc(db,"users",u.uid));if(!p.exists()||p.data().active!==true||p.data().role!=="parent"||typeof p.data().admissionNo!=="string"||!p.data().admissionNo.trim())throw new Error("This account is not an active parent account linked to a student. Ask the school office to verify the account linkage.");const profile=p.data(),adm=profile.admissionNo,cls=profile.officeClassAllotted||profile.className||profile.studentClass||"",section=profile.officeSectionAllotted||profile.section||profile.studentSection||"A";
-host.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center"><div><span class="eyebrow">PARENT PORTAL</span><h1>Welcome, '+esc(profile.displayName||profile.name||"Parent")+'</h1><p class="sub">Admission number: '+esc(adm)+'</p></div><button id="parentLogout" class="action">Sign out</button></header><div id="parentData" class="grid"><div class="panel">Loading your child’s school information…</div></div>';
-document.querySelector("#parentLogout").onclick=()=>signOut(auth);
-const panels=[["Attendance","attendance",[["Date",x=>x.date||""],["Status",x=>x.status||""]],[["admissionNo",adm]]],["Fee ledger","charges",[["Date",x=>x.date||""],["Description",x=>x.description||x.chargeType||""],["Amount",x=>"₹"+Number(x.amount||0).toLocaleString("en-IN")],["Status",x=>x.status||""]],[["admissionNo",adm]]],["Payments & receipts","payments",[["Date",x=>x.date||""],["Receipt",x=>x.receiptNo||x.id],["Amount",x=>"₹"+Number(x.amount||0).toLocaleString("en-IN")],["Mode",x=>x.paymentMode||""]],[["admissionNo",adm]]],["Homework","homework",[["Date",x=>x.date||""],["Subject",x=>x.subject||""],["Work",x=>x.title||x.description||""]],[["className",cls],["section",section],["status","Published"]]],["Published results","examMarks",[["Exam",x=>x.examName||x.exam||""],["Subject",x=>x.subject||""],["Marks",x=>x.totalObtained??x.obtainedMarks??""]],[["admissionNo",adm],["resultStatus","Published"]]]];
-const data=await Promise.all(panels.map(async item=>{try{return [item,await rows(item[1],item[3]||[["admissionNo",adm]])]}catch(err){return [item,{error:err.message}]}}));
-document.querySelector("#parentData").innerHTML=data.map(([item,records])=>'<section class="panel"><h3>'+item[0]+'</h3>'+(Array.isArray(records)?table(records,item[2],"No records have been released or recorded yet."):'<p class="sub">This information is not available to this account: '+esc(records.error)+'</p>')+'</section>').join("");
+async function dashboard(u){
+ const p=await getDoc(doc(db,"users",u.uid));
+ if(!p.exists()||p.data().active!==true||p.data().role!=="parent")throw new Error("This account is not an active parent account. Ask the school office to verify it.");
+ const profile=p.data(),admissions=[...new Set((Array.isArray(profile.admissionNos)?profile.admissionNos:[profile.admissionNo]).map(x=>String(x||"").trim()).filter(Boolean))];
+ if(!admissions.length)throw new Error("No students are linked to this parent account. Ask the school office to verify the account linkage.");
+ const children=await Promise.all(admissions.map(async adm=>{
+  const matches=await rows("students",[["admissionNo",adm]]);
+  const student=matches[0]||{};
+  return {admissionNo:adm,name:student.studentName||student.name||adm,className:student.officeClassAllotted||student.className||student.studentClass||"",section:student.officeSectionAllotted||student.section||student.studentSection||"A"};
+ }));
+ host.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center"><div><span class="eyebrow">PARENT PORTAL</span><h1>Welcome, '+esc(profile.displayName||profile.name||"Parent")+'</h1><p class="sub">'+children.map(c=>esc(c.name)+" ("+esc(c.admissionNo)+")").join(" · ")+'</p></div><button id="parentLogout" class="action">Sign out</button></header><div id="parentData" class="grid"><div class="panel">Loading school information…</div></div>';
+ document.querySelector("#parentLogout").onclick=()=>signOut(auth);
+ const specs=[
+  ["Attendance","attendance",[[ "Date",x=>x.date||""],["Status",x=>x.status||""]],adm=>[["admissionNo",adm]]],
+  ["Fee ledger","charges",[["Date",x=>x.date||""],["Description",x=>x.description||x.chargeType||""],["Amount",x=>"₹"+Number(x.amount||0).toLocaleString("en-IN")],["Status",x=>x.status||""]],adm=>[["admissionNo",adm]]],
+  ["Payments & receipts","payments",[["Date",x=>x.date||""],["Receipt",x=>x.receiptNo||x.id],["Amount",x=>"₹"+Number(x.amount||0).toLocaleString("en-IN")],["Mode",x=>x.paymentMode||""]],adm=>[["admissionNo",adm]]],
+  ["Published results","examMarks",[["Exam",x=>x.examName||x.exam||""],["Subject",x=>x.subject||""],["Marks",x=>x.totalObtained??x.obtainedMarks??""]],adm=>[["admissionNo",adm],["resultStatus","Published"]]]
+ ];
+ const sections=[];
+ for(const child of children){
+  const blocks=await Promise.all(specs.map(async spec=>{try{return [spec[0],await rows(spec[1],spec[3](child.admissionNo)),spec[2]]}catch(err){return [spec[0],{error:err.message},spec[2]]}}));
+  let homework=[];try{homework=await rows("homework",[["className",child.className],["section",child.section],["status","Published"]])}catch{}
+  sections.push('<section class="panel"><h2>'+esc(child.name)+' — '+esc(child.className)+' '+esc(child.section)+'</h2>'+blocks.map(([label,records,cols])=>'<h3>'+label+'</h3>'+(Array.isArray(records)?table(records,cols,"No records released or recorded yet."):'<p class="sub">Not available: '+esc(records.error)+'</p>')).join("")+'<h3>Homework</h3>'+table(homework,[["Date",x=>x.date||""],["Subject",x=>x.subject||""],["Work",x=>x.title||x.description||""]],"No homework published.")+'</section>');
+ }
+ document.querySelector("#parentData").innerHTML=sections.join("");
 }
 if("serviceWorker" in navigator)navigator.serviceWorker.register("../sw.js").catch(()=>{});
 onAuthStateChanged(auth,async u=>{if(!u)return;try{await dashboard(u)}catch(err){msg.textContent=err.message;await signOut(auth)}});
