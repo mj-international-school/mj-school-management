@@ -14,7 +14,7 @@ import { queueOfflineOperation, listPendingOperations, removeSyncedOperation } f
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
 const ROOT="schoolDataFresh2027";
 function auditTarget(ref){const parts=String(ref?.path||"").split("/");if(parts[0]===ROOT&&parts[2]==="records")return {collection:parts[1],recordId:parts[3]||""};if(parts[0]==="users")return {collection:"users",recordId:parts[1]||""};return {collection:parts.length>1?parts[parts.length-3]||parts[0]:parts[0]||"unknown",recordId:parts[parts.length-1]||""}}
-async function auditWrite(action,ref){const target=auditTarget(ref);if(target.collection==="auditLogs")return;await writeAuditLog(action,target.collection,target.recordId)}
+async function auditWrite(action,ref){const target=auditTarget(ref);if(["auditLogs","staffLeaveLocks","staffLeaveLockRequests"].includes(target.collection))return;await writeAuditLog(action,target.collection,target.recordId)}
 async function addDoc(ref,data){const created=await firestoreAddDoc(ref,data);await auditWrite("CREATE",created);return created}
 async function setDoc(...args){await firestoreSetDoc(...args);await auditWrite("SET",args[0])}
 async function updateDoc(...args){await firestoreUpdateDoc(...args);await auditWrite("UPDATE",args[0])}
