@@ -9,14 +9,16 @@ export function calculatePayrollRow(person, attendanceRows = [], advances = [], 
   const eligible = rules.filter(r => r.enabled !== false && (!r.validFrom || r.validFrom <= monthEnd) && (!r.validTo || r.validTo >= monthStart) && (r.scope === "all" || (r.scope === "staff" && String(r.staffId) === staffId) || (r.scope === "category" && String(r.staffCategory) === category))).sort((a,b) => (a.scope === "staff" ? 3 : a.scope === "category" ? 2 : 1) - (b.scope === "staff" ? 3 : b.scope === "category" ? 2 : 1));
   const rule = eligible[eligible.length-1] || {};
   const exempt = ["Driver","Staff","Sweeper","Other Staff"].includes(category) && !eligible.length;
-  const monthRows = attendanceRows.filter(x => {const d=String(x.date??"").replace(/-/g,"");return String(x.staffId??"")===staffId && /^\d{8}$/.test(d) && d.slice(2)===month}).map(x=>({...x,date:String(x.date??"").replace(/-/g,"")}));
+  const monthRows = attendanceRows.filter(x => {const d=String(x.date??"").replace(/-/g,"");return String(x.staffId??"")===staffId && /^\d{8}$/.test(d) && d.slice(4,6)+d.slice(0,4)===month}).map(x=>({...x,date:String(x.date??"").replace(/-/g,"")}));
   const byDate = new Map(); for (const row of monthRows) byDate.set(row.date,row);
   let late=0,half=0,absent=0,pendingVerification=0;
   for (const row of byDate.values()) {
     const unresolved=["Pending Verification","Attendance Incomplete","Missing Check-in – Pending Verification","Missing Check-out – Pending Verification","Verified with missing time"].includes(String(row.status||"")) || (row.entryType==="Proxy" && row.status!=="Verified");
     if(unresolved){pendingVerification++;continue}
     if(row.status==="Absent"){absent++;continue}
-    const lateMinutes=Math.max(0,finite(row.lateMinutes)),earlyMinutes=Math.max(0,finite(row.earlyMinutes));
+    const minutes=t=>{const m=/^(\d{2}):(\d{2})$/.exec(String(t||""));return m?Number(m[1])*60+Number(m[2]):null};
+    const arrival=minutes(rule.arrivalTime||"09:30"),departure=minutes(rule.departureTime||"14:15"),checkIn=minutes(row.checkInTime),checkOut=minutes(row.checkOutTime);
+    const lateMinutes=Math.max(0,finite(row.lateMinutes)|| (arrival!==null&&checkIn!==null?checkIn-arrival:0)),earlyMinutes=Math.max(0,finite(row.earlyMinutes)|| (departure!==null&&checkOut!==null?departure-checkOut:0));
     const halfThreshold=finite(rule.halfDayAfterMinutes)||60;
     if(!exempt && (lateMinutes>halfThreshold || earlyMinutes>halfThreshold)){half++;continue}
     if(row.status==="Half Day"){half++;continue}
