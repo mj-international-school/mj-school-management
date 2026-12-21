@@ -60,11 +60,14 @@ export function calculateLeavePayrollImpact(person, leaveRows = [], leavePolicie
     .sort((a,b) => String(a.fromDate).localeCompare(String(b.fromDate)));
   let leaveDaysTaken=0,paidLeaveDays=0,unpaidLeaveDays=0;
   const usedByPolicy = new Map();
+  const processedLeaveDates = new Set();
   for (const row of taken) {
     const first = new Date(row.fromDate+"T00:00:00Z");
     const last = new Date(row.toDate+"T00:00:00Z");
     for(let day=new Date(first);day<=last;day.setUTCDate(day.getUTCDate()+1)){
       const date=day.toISOString().slice(0,10);
+      if(processedLeaveDates.has(date)) continue;
+      processedLeaveDates.add(date);
       const isPayrollMonth=date>=monthStart&&date<=monthEnd;
       const type=String(row.leaveType||"");
       if(type==="Unpaid"){if(isPayrollMonth){leaveDaysTaken++;unpaidLeaveDays++;}continue;}
