@@ -68,3 +68,14 @@
 @media(max-width:650px){#nav{padding-bottom:18px}.nav-group-toggle{padding:11px 10px!important}.nav-submenu{padding-bottom:9px}}
 
 .sync-status{font-size:10px;color:#64738a;padding:6px 9px;border:1px solid #e2e8f0;border-radius:20px;white-space:nowrap}@media(max-width:650px){.sync-status{font-size:9px;padding:5px 7px}.head-right{gap:5px}}
+
+/* Mobile module toolbar: keep headings and actions inside the viewport */
+@media(max-width:650px){
+ .module-head{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0}
+ .module-head>div:first-child{min-width:0;width:100%}
+ .module-head h2{font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+ .module-head>.form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin:0}
+ .module-head>.form-actions button{min-width:0;width:100%;min-height:48px;padding:10px 9px;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+ .module-head>.form-actions #vcSave{grid-column:1/-1}
+ .module-head>.form-actions #healthRefresh{grid-column:1/-1}
+}
