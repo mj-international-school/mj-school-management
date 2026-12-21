@@ -1,4 +1,4 @@
-const CACHE="mj-erp-shell-v5";
+const CACHE="mj-erp-shell-v6";
 const SHELL=["./","./index.html","./styles.css?v=20261221-offlineparent1","./app.js?v=20261221-bankinventory2","./manifest.webmanifest","./offline.html","./parent/index.html"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("mj-erp-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
