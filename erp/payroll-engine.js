@@ -47,39 +47,36 @@ function money(value) { return Math.round((value+Number.EPSILON)*100)/100; }
  * each policy's inclusive validity range; days above the allowance are unpaid.
  */
 export function calculateLeavePayrollImpact(person, leaveRows = [], leavePolicies = [], month) {
-  if (!/^(0[1-9]|1[0-2])\\d{4}$/.test(String(month ?? ""))) throw new Error("Payroll month must be MMYYYY.");
+  if (!/^(0[1-9]|1[0-2])\d{4}$/.test(String(month ?? ""))) throw new Error("Payroll month must be MMYYYY.");
   const staffId = String(person.staffId ?? person.id ?? "");
   const monthStart = month.slice(2) + "-" + month.slice(0,2) + "-01";
   const monthEnd = new Date(Date.UTC(Number(month.slice(2)), Number(month.slice(0,2)), 0)).toISOString().slice(0,10);
   const category = String(person.staffCategory ?? person.category ?? person.designation ?? "");
   const typeKeys = {Casual:"casualAllowance",Sick:"sickAllowance",Earned:"earnedAllowance",Other:"otherAllowance"};
-  const applicable = p => p.scope === "all" || (p.scope === "category" && String(p.staffCategory||"") === category) || (p.scope === "employee" && String(p.employeeId||"") === staffId);
-  const policies = leavePolicies.filter(p => applicable(p) && p.dateFrom && p.dateTo && p.dateFrom <= monthEnd && p.dateTo >= monthStart)
-    .sort((a,b) => (a.scope==="employee"?3:a.scope==="category"?2:1)-(b.scope==="employee"?3:b.scope==="category"?2:1));
-  const taken = leaveRows.filter(r => String(r.employeeId||"") === staffId && String(r.status||"").toLowerCase() === "taken" && r.fromDate && r.toDate && r.toDate >= monthStart && r.fromDate <= monthEnd)
+  const matches = p => p.scope === "all" || (p.scope === "category" && String(p.staffCategory||"") === category) || (p.scope === "employee" && String(p.employeeId||"") === staffId);
+  const policies = leavePolicies.filter(matches).sort((a,b) => (a.scope==="employee"?3:a.scope==="category"?2:1)-(b.scope==="employee"?3:b.scope==="category"?2:1));
+  const earliestPolicyDate = policies.reduce((min,p)=>p.dateFrom&&p.dateFrom<min?p.dateFrom:min,"9999-12-31");
+  const taken = leaveRows.filter(r => String(r.employeeId||"") === staffId && String(r.status||"").toLowerCase() === "taken" && r.fromDate && r.toDate && r.toDate >= earliestPolicyDate && r.fromDate <= monthEnd)
     .sort((a,b) => String(a.fromDate).localeCompare(String(b.fromDate)));
   let leaveDaysTaken=0,paidLeaveDays=0,unpaidLeaveDays=0;
   const usedByPolicy = new Map();
   for (const row of taken) {
-    const type = String(row.leaveType||"");
-    const start = row.fromDate > monthStart ? row.fromDate : monthStart;
-    const end = row.toDate < monthEnd ? row.toDate : monthEnd;
-    const days = Math.floor((Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000)+1;
-    if (days <= 0) continue;
-    leaveDaysTaken += days;
-    if (type === "Unpaid") { unpaidLeaveDays += days; continue; }
-    const key = typeKeys[type];
-    if (!key) { unpaidLeaveDays += days; continue; }
-    const policy = policies.filter(p => p.dateFrom <= row.toDate && p.dateTo >= row.fromDate).at(-1);
-    if (!policy) { unpaidLeaveDays += days; continue; }
-    const policyId = String(policy.id || leavePolicies.indexOf(policy));
-    const allowance = Math.max(0, finite(policy[key]));
-    const previouslyUsed = usedByPolicy.get(policyId+":"+type) || 0;
-    const available = Math.max(0, allowance-previouslyUsed);
-    const paid = Math.min(days, available);
-    paidLeaveDays += paid;
-    unpaidLeaveDays += days-paid;
-    usedByPolicy.set(policyId+":"+type, previouslyUsed+days);
+    const first = new Date(row.fromDate+"T00:00:00Z");
+    const last = new Date(row.toDate+"T00:00:00Z");
+    for(let day=new Date(first);day<=last;day.setUTCDate(day.getUTCDate()+1)){
+      const date=day.toISOString().slice(0,10);
+      const isPayrollMonth=date>=monthStart&&date<=monthEnd;
+      const type=String(row.leaveType||"");
+      if(type==="Unpaid"){if(isPayrollMonth){leaveDaysTaken++;unpaidLeaveDays++;}continue;}
+      const key=typeKeys[type];
+      const policy=key?policies.filter(p=>p.dateFrom&&p.dateTo&&date>=p.dateFrom&&date<=p.dateTo).at(-1):null;
+      if(!policy){if(isPayrollMonth){leaveDaysTaken++;unpaidLeaveDays++;}continue;}
+      const policyId=String(policy.id||leavePolicies.indexOf(policy)),bucket=policyId+":"+type;
+      const used=usedByPolicy.get(bucket)||0,allowance=Math.max(0,finite(policy[key]));
+      const paid=used<allowance;
+      usedByPolicy.set(bucket,used+1);
+      if(isPayrollMonth){leaveDaysTaken++;if(paid)paidLeaveDays++;else unpaidLeaveDays++;}
+    }
   }
   return {leaveDaysTaken,paidLeaveDays,unpaidLeaveDays};
 }
