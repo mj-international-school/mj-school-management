@@ -18,11 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Set up Node.js
-        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' }}
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' || env.FIREBASE_TOKEN != '' }}
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -32,10 +33,14 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
       - name: Deploy Firestore indexes only
-        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' }}
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' || env.FIREBASE_TOKEN != '' }}
         run: |
           npm install --global firebase-tools
-          firebase deploy --only firestore:indexes --project mj-international-sch --non-interactive
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            firebase deploy --only firestore:indexes --project mj-international-sch --non-interactive
+          else
+            firebase deploy --only firestore:indexes --project mj-international-sch --non-interactive --token "$FIREBASE_TOKEN"
+          fi
       - name: Explain skipped deployment
-        if: ${{ env.FIREBASE_SERVICE_ACCOUNT == '' }}
-        run: echo "Index deployment skipped because FIREBASE_SERVICE_ACCOUNT repository secret is not configured."
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT == '' && env.FIREBASE_TOKEN == '' }}
+        run: echo "Index deployment skipped because FIREBASE_SERVICE_ACCOUNT or FIREBASE_TOKEN repository secret is not configured."
