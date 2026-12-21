@@ -20,10 +20,12 @@ try {
     await setDoc(doc(db, "users/student-a"), { role: "student", active: true, admissionNo: "A-001", className: "Class 5" });
     await setDoc(doc(db, "users/student-b"), { role: "student", active: true, admissionNo: "B-002", className: "Class 5" });
     await setDoc(doc(db, "users/parent-a"), { role: "parent", active: true, admissionNo: "A-001", className: "Class 5" });
-    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { parent: { aiAcademics: { view: true } } } });
+    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { parent: { aiAcademics: { view: true } }, accountant: { approvalRequests: { view: true, add: true, edit: true } } } });
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
     await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
     await setDoc(doc(db, "users/principal-a"), { role: "principal", active: true });
+    await setDoc(doc(db, "users/accountant-a"), { role: "accountant", active: true });
+    await setDoc(doc(db, "schoolDataFresh2027/approvalPolicies/records/expense-rule"), { module: "expenses", transactionType: "Expense voucher", enabled: true, approverRoles: ["accountant"], steps: 2 });
     await setDoc(doc(db, "users/director-a"), { role: "director", active: true });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
@@ -79,6 +81,13 @@ try {
   ));
   assert.equal(parentPublished.size, 1);
 
+  console.log("TEST approval policy visibility and append-only decision history");
+  const accountant = env.authenticatedContext("accountant-a").firestore();
+  await assertFails(getDoc(doc(principal, "schoolDataFresh2027/approvalPolicies/records/expense-rule")));
+  await assertSucceeds(getDoc(doc(accountant, "schoolDataFresh2027/approvalPolicies/records/expense-rule")));
+  const historyRef = doc(accountant, "schoolDataFresh2027/approvalRequests/records/request-a/approvalHistory/decision-a");
+  await assertSucceeds(setDoc(historyRef, { decision: "Approved", actorUid: "accountant-a" }));
+  await assertFails(updateDoc(historyRef, { decision: "Rejected" }));
   console.log("TEST teacher assigned class scope");
   const teacher = env.authenticatedContext("teacher-a").firestore();
   await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class5-a")));
