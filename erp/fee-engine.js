@@ -49,8 +49,11 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
   for (const student of students) {
     const admissionNo = String(student.admissionNo ?? "").trim();
     if (!admissionNo || ["Inactive","Left","Withdrawn"].includes(String(student.status ?? ""))) continue;
+    const feeStart = String(student.officeFeeFromMonth || student.feeStartMonth || student.feeStart || "").replace(/[^0-9]/g, "");
+    const feeStartMonth = feeStart.length >= 6 ? (feeStart.length === 6 ? feeStart.slice(2,6) + feeStart.slice(0,2) : feeStart.slice(0,4) + feeStart.slice(4,6)) : "";
+    if (feeStartMonth && feeStartMonth > yyyy + mm) continue;
     for (const structure of structures) {
-      if (structure.status === "Inactive" || structure.frequency !== "Monthly" || String(structure.className ?? "").trim() !== String(student.className ?? "").trim()) continue;
+      if (structure.status === "Inactive" || structure.frequency !== "Monthly" || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
       const feeHead = String(structure.feeHead || "Tuition Fee").trim(), amount = finite(structure.amount);
       if (!feeHead || amount <= 0) continue;
       const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -80,7 +83,7 @@ export function buildPeriodicChargePlan({ students = [], structures = [], existi
     const admissionNo = String(student.admissionNo ?? "").trim();
     if (!admissionNo || ["Inactive","Left","Withdrawn"].includes(String(student.status ?? ""))) continue;
     for (const structure of structures) {
-      if (structure.status === "Inactive" || structure.frequency !== frequency || String(structure.className ?? "").trim() !== String(student.className ?? "").trim()) continue;
+      if (structure.status === "Inactive" || structure.frequency !== frequency || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
       const feeHead = String(structure.feeHead || (isAnnual ? "Annual Fee" : frequency + " Fee")).trim(), amount = finite(structure.amount);
       if (!feeHead || amount <= 0) continue;
       const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
