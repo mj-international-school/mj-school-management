@@ -4,6 +4,7 @@ import { calculatePayrollRow, isPayrollLocked } from "../erp/payroll-engine.js";
 import { normalizeApprovalPolicy, policyMatches, canApprove, nextApprovalState } from "../erp/approval-engine.js";
 import { validateExamMark } from "../erp/exam-engine.js";
 import { stockMovementDelta, calculateAvailableStock } from "../erp/inventory-engine.js";
+import { isStaffOnLeave } from "../erp/attendance-engine.js";
 
 let passed = 0;
 function test(name, fn) {
@@ -170,6 +171,22 @@ test("taken leave overrides conflicting attendance and prevents double payroll d
   close(row.leaveDeduction, 1000);
   close(row.attendanceDeduction, 0);
   close(row.net, 29000);
+});
+
+
+test("approved and taken leave block both self and proxy attendance dates", () => {
+  const leaves = [
+    { employeeId: "DUMMY-LEAVE", fromDate: "2026-12-10", toDate: "2026-12-12", status: "Approved" },
+    { employeeId: "DUMMY-OTHER", fromDate: "2026-12-10", toDate: "2026-12-12", status: "Taken" },
+    { employeeId: "DUMMY-LEAVE", fromDate: "2026-12-15", toDate: "2026-12-15", status: "Not Taken" },
+    { employeeId: "DUMMY-LEAVE", fromDate: "2026-12-16", toDate: "2026-12-16", status: "Rejected" }
+  ];
+  assert.equal(isStaffOnLeave("DUMMY-LEAVE", "2026-12-11", leaves), true);
+  assert.equal(isStaffOnLeave("DUMMY-LEAVE", "2026-12-12", leaves), true);
+  assert.equal(isStaffOnLeave("DUMMY-LEAVE", "2026-12-15", leaves), false);
+  assert.equal(isStaffOnLeave("DUMMY-LEAVE", "2026-12-16", leaves), false);
+  assert.equal(isStaffOnLeave("DUMMY-LEAVE", "2026-12-20", leaves), false);
+  assert.equal(isStaffOnLeave("DUMMY-OTHER", "2026-12-11", leaves), true);
 });
 
 console.log(`ERP dummy engine tests passed: ${passed}`);
