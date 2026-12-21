@@ -262,7 +262,7 @@ service cloud.firestore {
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
-      allow get, list: if
+      allow get, list: if module == 'auditLogs' ? schoolDirector() : (
         (module in ['homework','classwork','assignments','academicSyllabus','academicResources','holidayHomework'])
           ? canReadAcademicRecord(module, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))
           : (
@@ -286,7 +286,7 @@ service cloud.firestore {
                 (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
               (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
             );
-      allow create: if module == 'staffAttendance'
+      allow create: if module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.action in ['CREATE','UPDATE','DELETE'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') : module == 'staffAttendance'
         ? (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
            request.resource.data.date is string &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
@@ -305,7 +305,7 @@ service cloud.firestore {
               teacherCanWriteRecord(module, 'add')
             ))
           );
-      allow update: if module == 'staffAttendance'
+      allow update: if module == 'auditLogs' ? false : module == 'staffAttendance'
         ? (canWriteStaffAttendance(resource.data.staffId, 'edit') &&
            request.resource.data.staffId == resource.data.staffId &&
            request.resource.data.date == resource.data.date &&
@@ -324,7 +324,7 @@ service cloud.firestore {
             ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
             teacherCanWriteRecord(module, 'edit')
           );
-      allow delete: if schoolPermission(module, 'delete') && (
+      allow delete: if module == 'auditLogs' ? false : schoolPermission(module, 'delete') && (
         schoolDirector() || (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'delete')) || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module) &&
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
