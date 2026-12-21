@@ -229,20 +229,20 @@ service cloud.firestore {
       let staffPath = staffRecordPath(staffId);
       let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
       let staffData = exists(staffPath) ? get(staffPath).data : {};
-      let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
-      let settings = exists(settingsPath) ? get(settingsPath).data : {};
       let allowed = roleName == 'director' ? true :
-        settings.get('users', {}).get(request.auth.uid, {}).get('attendance', {}).get(actionName,
-          settings.get('roles', {}).get(roleName, {}).get('attendance', {}).get(actionName,
-            roleName in ['principal','vice_principal','teacher']));
-      return userData.get('active', false) == true && allowed == true && staffId is string &&
+        (roleName in ['principal','vice_principal','teacher']
+          ? !permissionDenied('staffAttendance', actionName)
+          : permissionGranted('staffAttendance', actionName));
+      return userData.get('active', false) == true && allowed && staffId is string &&
         (roleName == 'director' ||
-         ((roleName not in ['director','teacher','student','parent']) &&
+         (roleName in ['principal','vice_principal'] &&
           ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath))) ||
          (roleName == 'teacher' &&
           (staffId == request.auth.uid || staffData.get('userId','') == request.auth.uid ||
            staffData.get('uid','') == request.auth.uid || staffData.get('authUid','') == request.auth.uid ||
-           (request.auth.token.email is string && staffData.get('email','') == request.auth.token.email))));
+           (request.auth.token.email is string && staffData.get('email','') == request.auth.token.email))) ||
+         (roleName not in ['director','principal','vice_principal','teacher','student','parent'] &&
+          ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath))));
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
@@ -298,7 +298,7 @@ service cloud.firestore {
                 request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
                 request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
                 request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt == request.time &&
-                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy'])
+                request.resource.data.get('checkOutPhoto', {}).get('path', '') is string
                )
              : true))
         : schoolPermission(module, 'edit') && (
