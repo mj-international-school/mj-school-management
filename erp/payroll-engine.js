@@ -17,7 +17,8 @@ export function calculatePayrollRow(person, attendanceRows = [], advances = [], 
   for (const row of byDate.values()) {
     // A leave record confirmed as Taken is authoritative for that date. Ignore
     // conflicting attendance so payroll applies the leave policy exactly once.
-    if (leaveDates.has(row.date)) continue;
+    const isoDate = row.date.slice(0,4)+"-"+row.date.slice(4,6)+"-"+row.date.slice(6,8);
+    if (leaveDates.has(isoDate)) continue;
     const unresolved=["Pending Verification","Attendance Incomplete","Missing Check-in – Pending Verification","Missing Check-out – Pending Verification","Verified with missing time"].includes(String(row.status||"")) || (row.entryType==="Proxy" && row.status!=="Verified");
     if(unresolved){pendingVerification++;continue}
     if(row.status==="Absent"){absent++;continue}
