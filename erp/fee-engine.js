@@ -26,8 +26,9 @@ export function calculateFeeTotals({ charges = [], payments = [], discounts = []
 export function calculateFinancialBalances({ students = [], charges = [], payments = [], discounts = [] } = {}) {
   return students.map(student => {
     const admissionNo = String(student.admissionNo ?? "");
-    const totals = calculateFeeTotals({ charges, payments, discounts, admissionNo });
-    return { admissionNo, name: student.studentName, phone: student.phone, className: student.className, section: student.section, rollNumber: student.rollNumber, ...totals };
+    const studentDiscounts = discounts.filter(item => String(item.admissionNo ?? "") === admissionNo || (student.familyId && String(item.familyId ?? "") === String(student.familyId)));
+    const totals = calculateFeeTotals({ charges, payments, discounts: studentDiscounts, admissionNo });
+    return { admissionNo, name: student.studentName, phone: student.phone, className: student.className, section: student.section, rollNumber: student.rollNumber, familyId: student.familyId || "", ...totals };
   });
 }
 
