@@ -161,7 +161,7 @@ service cloud.firestore {
         collectionName == 'studentDrafts' ? 'students' :
         collectionName == 'notices' ? 'communication' :
         collectionName == 'libraryBooks' ? 'library' :
-        collectionName == 'inventoryItems' ? 'inventory' :
+        collectionName in ['inventoryItems','purchaseOrders'] ? 'inventory' :
         collectionName == 'payrollRules' ? 'staff' :
         collectionName == 'idCardSettings' ? 'students' :
         collectionName == 'schoolSettings' ? 'schoolDetails' :
