@@ -6,6 +6,7 @@ on:
       - fresh-app-rebuild
     paths:
       - "supabase/functions/school-file-gateway/**"
+      - "supabase/functions/account-provisioning/**"
       - "supabase/config.toml"
       - ".github/workflows/deploy-supabase-gateway.yml"
   workflow_dispatch:
@@ -29,6 +30,9 @@ jobs:
       - name: Deploy private school file gateway
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
         run: supabase functions deploy school-file-gateway --project-ref ufeeyshuydvyaltufmjz
+      - name: Deploy secure account provisioning
+        if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
+        run: supabase functions deploy account-provisioning --project-ref ufeeyshuydvyaltufmjz
       - name: Explain skipped deployment
         if: ${{ env.SUPABASE_ACCESS_TOKEN == '' }}
         run: echo "Deployment skipped because the SUPABASE_ACCESS_TOKEN repository secret is not configured."
