@@ -983,6 +983,9 @@ async function renderLeaveWorkspace(){
   if(days>450)throw Error("A single leave request cannot exceed 450 calendar days.");
   const batch=writeBatch(db),requestRef=doc(db,ROOT,"leaveRequests","records",r.id);
   batch.update(requestRef,{status,...extra});
+  const markerRef=doc(db,ROOT,"staffLeaveLockRequests","records",r.id);
+  if(status==="Approved"||status==="Taken")batch.set(markerRef,{leaveRequestId:r.id,staffId:String(r.employeeId),fromDate:start,toDate:end,status,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
+  else batch.delete(markerRef);
   for(let offset=0;offset<days;offset++){
    const d=new Date(Date.parse(start+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10);
    const lockRef=doc(db,ROOT,"staffLeaveLocks","records",String(r.employeeId)+"-"+d);
