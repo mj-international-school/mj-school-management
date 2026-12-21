@@ -168,7 +168,7 @@ Deno.serve(async (request) => {
         const postCollection = parts[1], postId = parts[2];
         const post = await getFirestoreDocument(`schoolDataFresh2027/${postCollection}/records/${postId}`, accessToken);
         if (!post || post.status !== "Published") return respond(403, { error: "This learning attachment is not published" });
-        const admissionNo = String(user.admissionNo || user.studentAdmissionNo || user.childAdmissionNo || user.linkedAdmissionNo || "");
+        const admissionNo = String(user.admissionNo || user.admissionNumber || user.studentAdmissionNo || user.studentAdmissionNumber || user.childAdmissionNo || user.linkedAdmissionNo || "");
         if (!admissionNo) return respond(403, { error: "No linked student admission number is configured for this account" });
         const student = await getFirestoreDocument(`schoolDataFresh2027/students/records/${admissionNo}`, accessToken);
         if (!student) return respond(403, { error: "Linked student record was not found" });
