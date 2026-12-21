@@ -1238,32 +1238,72 @@ async function renderTransportWorkspace(){
 
 async function renderBackupCentre(){
  if(profile?.role!=="director"){content.innerHTML='<div class="notice">Only the Director can access full ERP backup and recovery.</div>';return}
- const names=[...new Set(modules.map(m=>m[3]).filter(x=>x&&x!=="dashboard"&&x!=="backupCentre"&&x!=="reports"))];
- content.innerHTML='<div class="module-head"><div><p>Director-only data protection centre. Create a downloadable JSON copy of fresh ERP Firestore records, or restore missing records without overwriting records already present.</p></div></div><div class="grid two"><section class="panel"><h3>Download backup</h3><p class="sub">Exports '+names.length+' ERP record collections from the separate '+ROOT+' namespace.</p><button class="primary" id="createBackupBtn">Download full JSON backup</button><p class="sub" id="backupStatus" aria-live="polite"></p></section><section class="panel"><h3>Restore backup</h3><p class="sub">Select a backup JSON created by this ERP. Existing record IDs are skipped; restore never deletes or overwrites current records.</p><input id="backupFile" type="file" accept=".json,application/json"><button class="action" id="restoreBackupBtn" disabled>Restore missing records</button><p class="sub" id="restoreStatus" aria-live="polite"></p></section></div><section class="panel"><h3>Backup scope and safeguards</h3><ul><li>Includes Firestore records in the fresh ERP namespace only.</li><li>Does not migrate, modify or delete legacy school data.</li><li>Private uploaded files stored separately are not embedded in this JSON backup.</li><li>Keep the downloaded file in a secure, access-controlled location. It may contain confidential student and staff information.</li><li>Restore is additive only: records already present are skipped. It does not replace newer records.</li></ul></section>';
- const status=$("#backupStatus"),file=$("#backupFile"),restore=$("#restoreBackupBtn"),restoreStatus=$("#restoreStatus");
+ const names=[...new Set(modules.map(m=>m[3]).filter(x=>x&&x!=="dashboard"&&x!=="backupCentre"&&x!=="reports"&&x!=="validationCentre"))];
+ content.innerHTML='<div class="module-head"><div><p>Director-only data protection centre. Create a checksummed JSON backup of fresh ERP Firestore records, validate a backup before restoring, and restore missing records only.</p></div><div class="form-actions"><button class="action" id="backupHealth" type="button">Open health monitor</button></div></div><div class="grid two"><section class="panel"><h3>Download verified backup</h3><p class="sub">Exports '+names.length+' ERP record collections from the separate '+ROOT+' namespace. A SHA-256 digest is included to detect corruption or tampering.</p><button class="primary" id="createBackupBtn">Download full JSON backup</button><p class="sub" id="backupStatus" aria-live="polite"></p></section><section class="panel"><h3>Validate and restore backup</h3><p class="sub">Validate the file and preview what would be added or skipped. No data is written during validation.</p><input id="backupFile" type="file" accept=".json,application/json"><button class="action" id="validateBackupBtn" disabled>Validate backup & preview</button><button class="primary" id="restoreBackupBtn" disabled>Restore missing records</button><p class="sub" id="restoreStatus" aria-live="polite"></p></section></div><section class="panel"><h3>Backup scope and safeguards</h3><ul><li>Includes Firestore records in the fresh ERP namespace only.</li><li>Does not migrate, modify or delete legacy school data.</li><li>Private uploaded files stored separately are not embedded in this JSON backup; their references remain in records.</li><li>Restore is additive only: records already present are skipped. It does not replace or delete current records.</li><li>Keep backup files in a secure, access-controlled location because they may contain confidential student and staff information.</li></ul></section>';
+ const status=$("#backupStatus"),file=$("#backupFile"),validate=$("#validateBackupBtn"),restore=$("#restoreBackupBtn"),restoreStatus=$("#restoreStatus");
+ let validatedPayload=null,validatedFile=null,preview=null;
+ const digest=async value=>{if(!globalThis.crypto?.subtle)throw Error("Secure SHA-256 verification is unavailable in this browser. Open the ERP over HTTPS in an up-to-date browser.");const bytes=new TextEncoder().encode(JSON.stringify(value));const hash=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("")};
+ const basePayload=p=>({format:p.format,version:p.version,namespace:p.namespace,createdAt:p.createdAt,repository:p.repository,records:p.records});
+ const parseAndValidate=async selected=>{
+  if(!selected)throw Error("Select a backup JSON file first.");
+  if(selected.size>100*1024*1024)throw Error("Backup file exceeds the 100 MB browser safety limit.");
+  const payload=JSON.parse(await selected.text());
+  if(payload.format!=="MJ-ERP-FIRESTORE-BACKUP"||![1,2].includes(Number(payload.version))||payload.namespace!==ROOT||!payload.records||typeof payload.records!=="object"||Array.isArray(payload.records))throw Error("This is not a supported backup for the fresh ERP namespace.");
+  if(Number(payload.version)===2){
+   if(payload.integrity?.algorithm!=="SHA-256"||typeof payload.integrity.digest!=="string")throw Error("Backup integrity metadata is missing.");
+   const actual=await digest(basePayload(payload));if(actual!==payload.integrity.digest)throw Error("Backup integrity check failed. The file may be damaged or modified. Nothing was restored.");
+  }
+  const allowed=new Set(names),collectionSummary=[];let valid=0,ignored=0;
+  for(const [name,rows] of Object.entries(payload.records)){
+   if(!allowed.has(name)||!Array.isArray(rows)){ignored+=Array.isArray(rows)?rows.length:1;continue}
+   if(rows.length>10000)throw Error("Collection "+name+" exceeds the 10,000-record restore limit. Split the backup before restoring.");
+   const ids=new Set();let count=0;
+   for(const row of rows){if(row&&typeof row.id==="string"&&row.id&&row.data&&typeof row.data==="object"&&!Array.isArray(row.data)&&!ids.has(row.id)){ids.add(row.id);count++}else ignored++}
+   valid+=count;collectionSummary.push({name,rows,valid:count});
+  }
+  if(!valid)throw Error("No valid fresh ERP records were found in this backup.");
+  return {payload,collectionSummary,valid,ignored};
+ };
+ $("#backupHealth").onclick=()=>go("ERP Health & Monitoring");
  $("#createBackupBtn").onclick=async()=>{
   const btn=$("#createBackupBtn");btn.disabled=true;status.textContent="Collecting records…";
   try{
    const records={};let total=0;
    for(let i=0;i<names.length;i++){const rows=await getRows(names[i],10000);records[names[i]]=rows.map(({id,...data})=>({id,data}));total+=rows.length;status.textContent="Collected "+(i+1)+" / "+names.length+" collections…"}
-   const payload={format:"MJ-ERP-FIRESTORE-BACKUP",version:1,namespace:ROOT,createdAt:new Date().toISOString(),repository:"mj-international-school/mj-school-management",records};
-   const blob=new Blob([JSON.stringify(payload)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-   a.href=url;a.download="mj-erp-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
-   status.textContent="Backup downloaded. "+total+" records across "+names.length+" collections.";
+   const base={format:"MJ-ERP-FIRESTORE-BACKUP",version:2,namespace:ROOT,createdAt:new Date().toISOString(),repository:"mj-international-school/mj-school-management",records};
+   const payload={...base,integrity:{algorithm:"SHA-256",digest:await digest(base)}};
+   const blob=new Blob([JSON.stringify(payload)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+   link.href=url;link.download="mj-erp-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+   status.textContent="Verified backup downloaded. "+total+" records across "+names.length+" collections. SHA-256 checksum included.";
   }catch(err){status.textContent="Backup failed: "+err.message}
   finally{btn.disabled=false}
  };
- file.onchange=()=>{restore.disabled=!file.files?.length;restoreStatus.textContent=file.files?.length?"Selected: "+file.files[0].name:""};
+ const runPreview=async()=>{
+  const selected=file.files?.[0];if(!selected)throw Error("Select a backup JSON file first.");
+  restore.disabled=true;restoreStatus.textContent="Validating file and checking existing record IDs…";
+  const checked=await parseAndValidate(selected);let existing=0,missing=0;
+  for(const group of checked.collectionSummary){
+   for(const row of group.rows){
+    if(!row||typeof row.id!=="string"||!row.id||!row.data||typeof row.data!=="object"||Array.isArray(row.data))continue;
+    const exists=await getDoc(doc(db,ROOT,group.name,"records",row.id));
+    if(exists.exists())existing++;else missing++;
+   }
+  }
+  validatedPayload=checked.payload;validatedFile=selected;preview={existing,missing,ignored:checked.ignored,collections:checked.collectionSummary.length};
+  restore.disabled=missing===0;
+  restoreStatus.textContent="Backup valid"+(Number(checked.payload.version)===2?" · SHA-256 verified":" · Legacy v1 backup without checksum")+". Preview: "+missing+" records to add, "+existing+" existing records to skip, "+checked.ignored+" invalid/unsupported entries ignored, across "+preview.collections+" collections. No records changed.";
+ };
+ file.onchange=()=>{validatedPayload=null;validatedFile=null;preview=null;validate.disabled=!file.files?.length;restore.disabled=true;restoreStatus.textContent=file.files?.length?"Selected: "+file.files[0].name+". Run validation before restore.":""};
+ validate.onclick=async()=>{validate.disabled=true;try{await runPreview()}catch(err){restoreStatus.textContent="Validation failed: "+err.message;restore.disabled=true}finally{validate.disabled=!file.files?.length}};
  restore.onclick=async()=>{
   const selected=file.files?.[0];if(!selected)return;
-  if(!confirm("Restore missing records from this backup? Existing records will be skipped. No current record will be overwritten or deleted."))return;
-  restore.disabled=true;restoreStatus.textContent="Reading backup…";
+  if(!validatedPayload||validatedFile!==selected||!preview){restoreStatus.textContent="Validate this selected file before restoring.";restore.disabled=true;return}
+  if(!confirm("Restore "+preview.missing+" missing records? Existing records will be skipped. No current record will be overwritten or deleted."))return;
+  restore.disabled=true;validate.disabled=true;restoreStatus.textContent="Restoring missing records…";
   try{
-   const payload=JSON.parse(await selected.text());
-   if(payload.format!=="MJ-ERP-FIRESTORE-BACKUP"||payload.namespace!==ROOT||!payload.records||typeof payload.records!=="object")throw Error("This is not a valid backup for the fresh ERP namespace.");
-   let added=0,skipped=0;const allowed=new Set(names);
-   for(const [name,rows] of Object.entries(payload.records)){
-    if(!allowed.has(name)||!Array.isArray(rows))continue;
+   let added=0,skipped=0;
+   for(const [name,rows] of Object.entries(validatedPayload.records)){
+    if(!names.includes(name)||!Array.isArray(rows))continue;
     for(let i=0;i<rows.length;i+=400){
      const batch=writeBatch(db),chunk=rows.slice(i,i+400);let staged=0;
      for(const row of chunk){
@@ -1277,8 +1317,9 @@ async function renderBackupCentre(){
     restoreStatus.textContent="Restoring "+name+"… Added "+added+", skipped "+skipped+".";
    }
    restoreStatus.textContent="Restore complete. Added "+added+" missing records; skipped "+skipped+" existing records. No records were overwritten or deleted.";
-  }catch(err){restoreStatus.textContent="Restore failed: "+err.message}
-  finally{restore.disabled=false}
+   validatedPayload=null;validatedFile=null;preview=null;file.value="";validate.disabled=true;
+  }catch(err){restoreStatus.textContent="Restore stopped: "+err.message+". Records already restored remain intact; no existing record was overwritten or deleted."}
+  finally{restore.disabled=true;validate.disabled=!file.files?.length}
  };
 }
 async function renderExamPlansWorkspace(){
