@@ -174,7 +174,7 @@ Deno.serve(async (request) => {
         if (!student) return respond(403, { error: "Linked student record was not found" });
         const studentClass = String(student.officeClassAllotted || student.className || student.allocatedClass || "");
         const studentSection = String(student.officeSectionAllotted || student.section || student.allocatedSection || "A");
-        const sameClass = studentClass.toLowerCase().replace(/^class\\s*/, "") === String(post.className || "").toLowerCase().replace(/^class\\s*/, "");
+        const sameClass = studentClass.toLowerCase().replace(/^class\s*/, "") === String(post.className || "").toLowerCase().replace(/^class\s*/, "");
         const sameSection = studentSection === String(post.section || "A");
         if (!sameClass || !sameSection) return respond(403, { error: "This attachment is not assigned to the linked student's class and section" });
       } else if (!staffAcademicAccess) {
