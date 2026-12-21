@@ -252,12 +252,12 @@ service cloud.firestore {
     }
     function validStaffLeaveRequestLock(leaveRequestId, data) {
       let leavePath = /databases/$(database)/documents/schoolDataFresh2027/leaveRequests/records/$(leaveRequestId);
-      return existsAfter(leavePath) &&
-        getAfter(leavePath).data.get('employeeId','') == data.staffId &&
-        getAfter(leavePath).data.get('fromDate','') == data.fromDate &&
-        getAfter(leavePath).data.get('toDate','') == data.toDate &&
-        getAfter(leavePath).data.get('status','') == data.status &&
-        data.status in ['Approved','Taken'];
+      return data.leaveRequestId == leaveRequestId && data.staffId is string &&
+        data.fromDate is string && data.toDate is string &&
+        data.status in ['Approved','Taken'] && exists(leavePath) &&
+        get(leavePath).data.get('employeeId','') == data.staffId &&
+        get(leavePath).data.get('fromDate','') == data.fromDate &&
+        get(leavePath).data.get('toDate','') == data.toDate;
     }
     function validStaffLeaveDayLock(leaveRequestId, data) {
       let markerPath = staffLeaveRequestLockPath(leaveRequestId);
@@ -382,8 +382,7 @@ service cloud.firestore {
                   getAfter(staffLeaveRequestLockPath(recordId)).data.get('fromDate','') == request.resource.data.fromDate &&
                   getAfter(staffLeaveRequestLockPath(recordId)).data.get('toDate','') == request.resource.data.toDate &&
                   getAfter(staffLeaveRequestLockPath(recordId)).data.get('status','') == request.resource.data.status)
-               : (request.resource.data.status in ['Not Taken','Rejected'] &&
-                  !existsAfter(staffLeaveRequestLockPath(recordId)))))
+               : request.resource.data.status in ['Not Taken','Rejected'])
         : schoolPermission(module, 'edit') && (
             schoolDirector() ||
             (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'edit')) ||
