@@ -188,7 +188,7 @@ Deno.serve(async (request) => {
     if (isAcademicAttachment && !isDirector) {
       const staffAcademicAccess = ["principal", "vice_principal", "teacher"].includes(role) &&
         permissionAllowed(settings, uid, role, "aiAcademics", action);
-      const studentRead = operation === "download" && ["student", "parent"].includes(role) && folder === "academic-work";
+      const studentRead = operation === "download" && ["student", "parent"].includes(role) && folder === "academic-work" && permissionAllowed(settings, uid, role, "aiAcademics", "view");
       if (studentRead) {
         const postCollection = parts[1], postId = parts[2];
         const post = await getFirestoreDocument(`schoolDataFresh2027/${postCollection}/records/${postId}`, accessToken);
