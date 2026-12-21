@@ -17,6 +17,10 @@ async function schoolFileRequest(operation,path,file){const token=await user.get
 
 const modules=[
  ["Overview","◫","School-wide snapshot","dashboard"],
+ [ "School Assets","▣","Asset register, assignment, warranty and maintenance tracking","schoolAssets" ],
+ [ "Visitor Register","♧","Visitor entry, host, purpose and check-out register","schoolVisitors" ],
+ [ "Complaints & Grievances","⚑","Track complaints, ownership, actions and resolution","schoolComplaints" ],
+ [ "Staff Tasks","☑","Assign official work, deadlines and completion status","staffTasks" ],
  ["Approvals","✓","Approval requests, decisions and workflow rules","approvalRequests"],
  ["Admissions","✚","Admission enquiries and applications","studentDrafts"],
  ["Students","♙","Student directory and profiles","students"],
@@ -69,7 +73,7 @@ let user=null, profile=null, current="Overview", records=[], permissions={};
 $("#today").textContent=new Date().toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
 const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function moduleRef(name){return modules.find(x=>x[0]===name)}
-function permissionKey(module){return ({studentDrafts:"students",charges:"fees",payments:"fees",discounts:"fees",feeDiscounts:"fees",feeStructures:"fees",studentTransportFees:"fees",examMarks:"exams",payrollRecords:"staff",staffAdvances:"staff",staff:"staff",staffAttendance:"attendance",inventoryItems:"inventory",purchaseOrders:"inventory",personSchedules:"schedules",notices:"communication",libraryBooks:"library",rolePermissions:"permissions",schoolSettings:"schoolDetails",schoolHolidays:"holidays",expenses:"accounts",vendors:"accounts",vendorBills:"accounts",teacherIncomeAssignments:"staff",staffLedger:"staff",schoolOtherIncome:"accounts",cashSales:"accounts",salesReturns:"accounts",cashClosings:"accounts",cashbook:"accounts",accountSettings:"accounts",bankReconciliations:"accounts",transportRoutes:"transport",vehicles:"transport",transportStaff:"transport",vehicleMaintenance:"transport",homework:"aiAcademics",classwork:"aiAcademics",assignments:"aiAcademics",holidayHomework:"aiAcademics",academicResources:"aiAcademics"})[module]||module}function can(module,action="view"){return profile?.role==="director"||permissions?.[permissionKey(module)]?.[action]===true}
+function permissionKey(module){return ({studentDrafts:"students",charges:"fees",payments:"fees",discounts:"fees",feeDiscounts:"fees",feeStructures:"fees",studentTransportFees:"fees",examMarks:"exams",payrollRecords:"staff",staffAdvances:"staff",staff:"staff",staffAttendance:"attendance",inventoryItems:"inventory",purchaseOrders:"inventory",personSchedules:"schedules",notices:"communication",libraryBooks:"library",rolePermissions:"permissions",schoolSettings:"schoolDetails",schoolHolidays:"holidays",expenses:"accounts",vendors:"accounts",vendorBills:"accounts",teacherIncomeAssignments:"staff",staffLedger:"staff",schoolOtherIncome:"accounts",schoolAssets:"assets",schoolVisitors:"schoolOperations",schoolComplaints:"schoolOperations",staffTasks:"staff",cashSales:"accounts",salesReturns:"accounts",cashClosings:"accounts",cashbook:"accounts",accountSettings:"accounts",bankReconciliations:"accounts",transportRoutes:"transport",vehicles:"transport",transportStaff:"transport",vehicleMaintenance:"transport",homework:"aiAcademics",classwork:"aiAcademics",assignments:"aiAcademics",holidayHomework:"aiAcademics",academicResources:"aiAcademics"})[module]||module}function can(module,action="view"){return profile?.role==="director"||permissions?.[permissionKey(module)]?.[action]===true}
 function path(name){return collection(db,ROOT,name,"records")}
 function visibleModules(){return modules.filter(m=>m[0]==="Overview"||(m[0]==="ID Cards"&&(can("students","view")||can("staff","view")))||(m[0]==="Transport"&&can("transport","view"))||can(m[3],"view")||profile?.role==="director")}
 const navGroups=[
@@ -84,7 +88,7 @@ const navGroups=[
  {id:"transport",label:"Transport",icon:"⌁",items:["Transport"]},
  {id:"communication",label:"Communication",icon:"✉",items:["Communication"]},
  {id:"reports",label:"Reports",icon:"▥",items:["Reports"]},
- {id:"admin",label:"Settings & Administration",icon:"⚙",items:["Approvals","Settings","School Profile"]}
+ {id:"admin",label:"Settings & Administration",icon:"⚙",items:["Approvals","School Assets","Visitor Register","Complaints & Grievances","Staff Tasks","Settings","School Profile"]}
 ];
 let expandedNavGroups=new Set();
 function setNav(){
