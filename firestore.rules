@@ -137,6 +137,7 @@ service cloud.firestore {
     }
     // Fresh application data model. Records are stored separately from legacy collections.
     function schoolRole(roleName) { return role() == roleName; }
+    function customSchoolRole() { return hasProfile() && !(role() in ['director','principal','vice_principal','teacher','student','parent']); }
     function schoolDirector() {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
     }
@@ -248,6 +249,7 @@ service cloud.firestore {
               (studentReadableCollection(module) && studentOwnsRecord()) ||
               teacherCanReadRecord(module) ||
               schoolDirector() ||
+              (customSchoolRole() && schoolPermission(module, 'view')) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view') && !directorOnlyCollection(module)) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
               (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) ||
@@ -264,6 +266,7 @@ service cloud.firestore {
             );
       allow create: if schoolPermission(module, 'add') && (
         schoolDirector() ||
+        (customSchoolRole() && schoolPermission(module, 'add')) ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
         (schoolRole('student') && module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) ||
@@ -281,6 +284,7 @@ service cloud.firestore {
       );
       allow update: if schoolPermission(module, 'edit') && (
         schoolDirector() ||
+        (customSchoolRole() && schoolPermission(module, 'edit')) ||
         (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
          ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId))) ||
         (schoolTeacher() && (
@@ -297,7 +301,7 @@ service cloud.firestore {
         ))
       );
       allow delete: if schoolPermission(module, 'delete') && (
-        schoolDirector() || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) &&
+        schoolDirector() || (customSchoolRole() && schoolPermission(module, 'delete')) || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) &&
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
       match /changeHistory/{historyId} {
