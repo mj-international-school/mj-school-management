@@ -82,6 +82,7 @@ try {
   assert.equal(parentPublished.size, 1);
 
   console.log("TEST approval policy visibility and append-only decision history");
+  const principal = env.authenticatedContext("principal-a").firestore();
   const accountant = env.authenticatedContext("accountant-a").firestore();
   await assertFails(getDoc(doc(principal, "schoolDataFresh2027/approvalPolicies/records/expense-rule")));
   await assertSucceeds(getDoc(doc(accountant, "schoolDataFresh2027/approvalPolicies/records/expense-rule")));
@@ -94,7 +95,6 @@ try {
   await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class6-a")));
 
   console.log("TEST principal staff attendance scope");
-  const principal = env.authenticatedContext("principal-a").firestore();
   await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026"), {
     staffId: "teacher-1", staffName: "Teacher One", staffCategory: "Teacher", date: "18122026", recordType: "staffAttendance"
   }));
