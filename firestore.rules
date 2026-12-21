@@ -316,7 +316,7 @@ service cloud.firestore {
         : schoolPermission(module, 'edit') && (
             schoolDirector() ||
             (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'edit')) ||
-            ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+            ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
             teacherCanWriteRecord(module, 'edit')
           );
       allow delete: if schoolPermission(module, 'delete') && (
