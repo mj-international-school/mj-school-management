@@ -669,7 +669,7 @@ async function renderStaffAttendance(){
    if(inTime&&outTime&&outTime<=inTime){alert("Check-out must be later than check-in.");return}
    updates.checkInTime=inTime||null;updates.checkOutTime=outTime||null;updates.checkInAt=inTime?new Date(row.date+"T"+inTime+":00").toISOString():null;updates.checkOutAt=outTime?new Date(row.date+"T"+outTime+":00").toISOString():null;updates.status=inTime&&outTime?"Verified":"Verified with missing time";
   }else if(action.trim().toUpperCase()!=="V"){alert("Choose V or C.");return}
-  try{await updateDoc(doc(db,ROOT,"staffAttendance","records",String(row.id||row.staffId+"-"+row.date)),{...updates,verificationHistory:[...(row.verificationHistory||[]),{statusBefore:row.status||"Pending Verification",checkInBefore:row.checkInTime||null,checkOutBefore:row.checkOutTime||null,reason:reason.trim(),action:action.trim().toUpperCase(),authorisedBy:user.uid,authorisedByName:updates.verifiedByName,at:new Date().toISOString()}]});alert("Attendance verification saved.");await renderStaffAttendance()}catch(err){alert("Could not verify attendance: "+err.message)}
+  try{await updateDoc(doc(db,ROOT,"staffAttendance","records",String(row.staffId)+"-"+String(row.date)),{...updates,verificationHistory:[...(row.verificationHistory||[]),{statusBefore:row.status||"Pending Verification",checkInBefore:row.checkInTime||null,checkOutBefore:row.checkOutTime||null,reason:reason.trim(),action:action.trim().toUpperCase(),authorisedBy:user.uid,authorisedByName:updates.verifiedByName,at:new Date().toISOString()}]});alert("Attendance verification saved.");await renderStaffAttendance()}catch(err){alert("Could not verify attendance: "+err.message)}
  });
  el("saRefresh").onclick=()=>renderStaffAttendance();
 }
