@@ -187,7 +187,7 @@ async function generateMonthlyCharges(){
 const month=prompt("Enter billing month as MMYYYY (example: 012027):");if(!month)return;
 if(!/^(0[1-9]|1[0-2])\d{4}$/.test(month)){alert("Enter month in MMYYYY format.");return}
 try{
-const [students,structures,transportFees,existingCharges,existingDiscounts]=await Promise.all([getRows("students",1000),getRows("feeStructures",1000),getRows("studentTransportFees",1000),getRows("charges",5000),getRows("discounts",5000)]);
+const [students,structures,transportFees,existingCharges,existingDiscounts]=await Promise.all([getRows("students",1000),getRows("feeStructures",1000),getRows("studentTransportFees",1000),getRows("charges",5000),getRows("feeDiscounts",5000)]);
 const plan=buildMonthlyChargePlan({students,structures,transportFees,existingCharges,existingDiscounts,month,createdAt:serverTimestamp(),createdBy:user.uid});
 if(!plan.charges.length){alert("No new monthly charges. Check fee structures and whether this month was already generated.");return}
 for(let i=0;i<plan.charges.length;i+=450){const batch=writeBatch(db);for(const item of plan.charges.slice(i,i+450))batch.set(doc(db,ROOT,"charges","records",item.id),item.data);await batch.commit();}
@@ -216,7 +216,7 @@ const host=$("#formHost");host.innerHTML='<div class="panel"><h3>Fee collection 
 }
 async function showStudentFeeLedger(){
 const admissionNo=prompt("Enter student admission number:");if(!admissionNo)return;
-try{const [students,charges,payments,discounts]=await Promise.all([getRows("students",5000),getRows("charges",10000),getRows("payments",10000),getRows("discounts",5000)]);
+try{const [students,charges,payments,discounts]=await Promise.all([getRows("students",5000),getRows("charges",10000),getRows("payments",10000),getRows("feeDiscounts",5000)]);
 const student=students.find(x=>String(x.admissionNo||"")===String(admissionNo));if(!student){alert("Student not found.");return}
 const ownCharges=charges.filter(x=>String(x.admissionNo||"")===String(admissionNo)),ownPayments=payments.filter(x=>String(x.admissionNo||"")===String(admissionNo)),ownDiscounts=discounts.filter(x=>String(x.admissionNo||"")===String(admissionNo));
 const totals=calculateFeeTotals({charges:ownCharges,payments:ownPayments,discounts:ownDiscounts});
@@ -226,7 +226,7 @@ $("#printFeeLedger").onclick=()=>printStudentRows([{...student,feeCharges:ownCha
 }catch(err){alert("Student ledger failed: "+err.message)}
 }
 async function showFeeBalances(){
-try{const [students,charges,payments,discounts]=await Promise.all([getRows("students",1000),getRows("charges",5000),getRows("payments",5000),getRows("discounts",5000)]);
+try{const [students,charges,payments,discounts]=await Promise.all([getRows("students",1000),getRows("charges",5000),getRows("payments",5000),getRows("feeDiscounts",5000)]);
 const balances=calculateFinancialBalances({students,charges,payments,discounts});
 const due=balances.reduce((s,x)=>s+x.balance,0),paid=balances.reduce((s,x)=>s+x.paid,0);
 const host=$("#formHost");host.innerHTML='<div class="panel" style="margin-bottom:14px"><h3>Fee balances</h3><p class="sub">Calculated from charges, payments and discounts</p><div class="stats">'+stat("Total paid","₹"+paid.toLocaleString("en-IN"),"Recorded payments","₹")+stat("Outstanding","₹"+due.toLocaleString("en-IN"),"After discounts","₹")+'</div><div class="table-wrap"><table><thead><tr><th>Admission no.</th><th>Student</th><th>Due</th><th>Discount</th><th>Paid</th><th>Balance</th></tr></thead><tbody>'+balances.map(x=>'<tr><td>'+escapeHtml(x.admissionNo)+'</td><td>'+escapeHtml(x.name)+'</td><td>₹'+x.due+'</td><td>₹'+x.discount+'</td><td>₹'+x.paid+'</td><td>₹'+x.balance+'</td></tr>').join("")+'</tbody></table></div></div>';
