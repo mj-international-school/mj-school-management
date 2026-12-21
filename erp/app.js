@@ -539,9 +539,9 @@ async function renderReports(){
  const graphMarkup=(rows,kind)=>{
   const metricKeys=kind==="summary"?["Income","Expense","Advances"]:kind==="student"?["Fee billed","Paid","Balance"]:kind==="staff"?["Payroll calculated","Salary paid","Advances"]:kind==="payroll"?["Amount"]:kind==="fees"?["Amount"]:kind==="expenses"?["Amount"]:kind==="attendance"?["Amount"]:[];
   const totals=metricKeys.map(key=>({label:key,value:rows.reduce((a,r)=>a+(Number(r[key])||0),0)})).filter(x=>x.value!==0);
-  const groupKey=rows.some(r=>r.Category)? "Category":rows.some(r=>r.Class)?"Class":rows.some(r=>r["Name"])?"Name":"";
+  const groupKey=["Category","Class","Type","Details","Name"].find(k=>rows.some(r=>String(r[k]||"").trim()))||"";
   const groupValue=r=>String(r[groupKey]||"Unspecified");
-  let grouped={};if(groupKey)rows.forEach(r=>{const key=groupValue(r),v=kind==="summary"?Math.max(0,Number(r.Income)||0)+Math.max(0,Number(r.Expense)||0):Math.max(0,Number(r.Amount??r["Fee billed"]??r["Payroll calculated"]??r.Paid??0));grouped[key]=(grouped[key]||0)+v});
+  let grouped={};if(groupKey)rows.forEach(r=>{const key=groupValue(r),raw=kind==="summary"?Math.max(0,Number(r.Income)||0)+Math.max(0,Number(r.Expense)||0):Math.max(0,Number(r.Amount??r["Fee billed"]??r["Payroll calculated"]??r.Paid??0)),v=raw||1;grouped[key]=(grouped[key]||0)+v});
   let blocks=Object.entries(grouped).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8),max=Math.max(1,...totals.map(x=>x.value)),maxBlock=Math.max(1,...blocks.map(x=>x[1]));
   const colors=["#244a7c","#4f77ad","#7b9bc4","#a6bad4","#d0dceb","#3e8b83","#80aaa4","#d6a75d"];
   const bars=totals.length?'<div class="graph-bars">'+totals.map(x=>'<div class="graph-bar-row"><div class="graph-bar-label">'+escapeHtml(x.label)+'</div><div class="graph-bar-track"><div class="graph-bar-fill" style="width:'+Math.max(2,x.value/max*100)+'%"></div></div><b>'+escapeHtml(fmt(x.value))+'</b></div>').join("")+'</div>':'<p class="sub">No numeric values available for this chart.</p>';
