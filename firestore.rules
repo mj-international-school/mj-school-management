@@ -247,6 +247,20 @@ service cloud.firestore {
          resource.data.get('authUid','') == request.auth.uid ||
          (request.auth.token.email is string && resource.data.get('email','') == request.auth.token.email));
     }
+    function staffLeaveLockPath(staffId, date) {
+      return /databases/$(database)/documents/schoolDataFresh2027/staffLeaveLocks/records/$(staffId + '-' + date);
+    }
+    function staffLeaveLocked(staffId, date) {
+      return staffId is string && date is string && exists(staffLeaveLockPath(staffId, date));
+    }
+    function directorAbsentOverride() {
+      return schoolDirector() &&
+        request.resource.data.status == 'Absent' &&
+        request.resource.data.attendanceOverride == true &&
+        request.resource.data.payrollDayExcluded == true &&
+        request.resource.data.overrideReason is string &&
+        request.resource.data.overrideReason.size() > 0;
+    }
     function canWriteStaffAttendance(staffId, actionName) {
       let staffPath = staffRecordPath(staffId);
       let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
@@ -290,11 +304,17 @@ service cloud.firestore {
         ? (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
            request.resource.data.date is string &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+           !staffLeaveLocked(request.resource.data.staffId, request.resource.data.date) &&
            (schoolTeacher()
              ? (request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
                 request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
                 request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt is timestamp)
              : true))
+        : module == 'staffLeaveLocks'
+          ? ((schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission('leaveRequests', 'edit'))) &&
+             request.resource.data.staffId is string && request.resource.data.date is string &&
+             recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+             request.resource.data.leaveRequestId is string && request.resource.data.status in ['Approved','Taken'])
         : schoolPermission(module, 'add') && (
             schoolDirector() ||
             (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'add')) ||
@@ -310,21 +330,28 @@ service cloud.firestore {
            request.resource.data.staffId == resource.data.staffId &&
            request.resource.data.date == resource.data.date &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
-           (schoolTeacher()
-             ? ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
-                request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
-                request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
-                request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt is timestamp &&
-                request.resource.data.get('checkOutPhoto', {}).get('path', '') is string
-               )
-             : true))
+           (staffLeaveLocked(resource.data.staffId, resource.data.date)
+             ? directorAbsentOverride()
+             : (schoolTeacher()
+               ? ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
+                  request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
+                  request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
+                  request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt is timestamp)
+               : true)))
+        : module == 'staffLeaveLocks'
+          ? ((schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission('leaveRequests', 'edit'))) &&
+             request.resource.data.staffId is string && request.resource.data.date is string &&
+             recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+             request.resource.data.leaveRequestId is string && request.resource.data.status in ['Approved','Taken'])
         : schoolPermission(module, 'edit') && (
             schoolDirector() ||
             (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'edit')) ||
             ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
             teacherCanWriteRecord(module, 'edit')
           );
-      allow delete: if module == 'validationCentre' ? schoolDirector() : module == 'auditLogs' ? false : schoolPermission(module, 'delete') && (
+      allow delete: if module == 'validationCentre' ? schoolDirector() : module == 'auditLogs' ? false :
+        module == 'staffLeaveLocks' ? (schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission('leaveRequests', 'edit'))) :
+        schoolPermission(module, 'delete') && (
         schoolDirector() || (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'delete')) || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module) &&
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
