@@ -91,7 +91,7 @@ service cloud.firestore {
       return schoolRole('parent') && permissionGranted('aiAcademics', 'view') &&
         name in ['assignments','academicSyllabus','academicResources','classwork','holidayHomework'] &&
         profile().className is string && profile().admissionNo is string &&
-        ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className]))) &&
+        ((resource.data.get('className','') is string && classInList(resource.data.get('className',''), [profile().className])) || (resource.data.get('cls','') is string && classInList(resource.data.get('cls',''), [profile().className]))) &&
         (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
     function studentOwnsRecord() {
@@ -118,13 +118,13 @@ service cloud.firestore {
     function studentCanReadHomework() {
       return student() && profile().className is string &&
         profile().admissionNo is string && resource.data.status == 'Published' &&
-        ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className])));
+        ((resource.data.get('className','') is string && classInList(resource.data.get('className',''), [profile().className])) || (resource.data.get('cls','') is string && classInList(resource.data.get('cls',''), [profile().className])));
     }
     function parentCanReadHomework() {
       return schoolRole('parent') && permissionGranted('aiAcademics', 'view') &&
         profile().className is string && profile().admissionNo is string &&
         resource.data.status == 'Published' &&
-        ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className])));
+        ((resource.data.get('className','') is string && classInList(resource.data.get('className',''), [profile().className])) || (resource.data.get('cls','') is string && classInList(resource.data.get('cls',''), [profile().className])));
     }
     function studentCanReadOwnFinance(collectionName) {
       return student() && collectionName in ['charges', 'payments'] &&
