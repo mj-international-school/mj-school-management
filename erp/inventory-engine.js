@@ -1,7 +1,7 @@
 export function stockMovementDelta(movement = {}) {
   const quantity = finite(movement.quantity);
-  if (movement.transactionType === "Purchase" || movement.transactionType === "Return") return quantity;
-  if (movement.transactionType === "Sale") return -quantity;
+  if (["Purchase", "Return", "Exchange In", "Opening Stock"].includes(movement.transactionType)) return quantity;
+  if (["Sale", "Damaged", "Lost", "Donated", "Exchange Out"].includes(movement.transactionType)) return -quantity;
   if (movement.transactionType === "Adjustment") return movement.adjustmentSign === "Add" ? quantity : -quantity;
   return 0;
 }
