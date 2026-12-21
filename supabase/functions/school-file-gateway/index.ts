@@ -188,9 +188,13 @@ Deno.serve(async (request) => {
     if (isAcademicAttachment && !isDirector) {
       const staffAcademicAccess = ["principal", "vice_principal", "teacher"].includes(role) &&
         permissionAllowed(settings, uid, role, "aiAcademics", action);
-      const studentRead = operation === "download" && ["student", "parent"].includes(role) && folder === "academic-work" && permissionAllowed(settings, uid, role, "aiAcademics", "view");
+      const studentRead = operation === "download" && ["student", "parent"].includes(role) && ["academic-work", "academicAttachments"].includes(folder) && permissionAllowed(settings, uid, role, "aiAcademics", "view");
       if (studentRead) {
-        const postCollection = parts[1], postId = parts[2];
+        const attachmentKey = folder === "academic-work" ? parts[1] + "--" + parts[2] : parts[1];
+        const separator = attachmentKey.indexOf("--");
+        const postCollection = separator > 0 ? attachmentKey.slice(0, separator) : "";
+        const postId = separator > 0 ? attachmentKey.slice(separator + 2) : "";
+        if (!["homework","classwork","assignments","holidayHomework","academicResources"].includes(postCollection) || !postId) return respond(403, { error: "Invalid academic attachment reference" });
         const post = await getFirestoreDocument(`schoolDataFresh2027/${postCollection}/records/${postId}`, accessToken);
         if (!post || post.status !== "Published") return respond(403, { error: "This learning attachment is not published" });
         const admissionNo = String(user.admissionNo || user.admissionNumber || user.studentAdmissionNo || user.studentAdmissionNumber || user.childAdmissionNo || user.linkedAdmissionNo || "");
