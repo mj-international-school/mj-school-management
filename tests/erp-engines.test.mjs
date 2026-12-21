@@ -1,0 +1,151 @@
+import assert from "node:assert/strict";
+import { calculateFeeTotals, buildMonthlyChargePlan } from "../erp/fee-engine.js";
+import { calculatePayrollRow, isPayrollLocked } from "../erp/payroll-engine.js";
+import { normalizeApprovalPolicy, policyMatches, canApprove, nextApprovalState } from "../erp/approval-engine.js";
+import { validateExamMark } from "../erp/exam-engine.js";
+import { stockMovementDelta, calculateAvailableStock } from "../erp/inventory-engine.js";
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log("PASS", name);
+}
+function close(actual, expected, message) {
+  assert.ok(Math.abs(actual - expected) < 0.011, message || `expected ${expected}, received ${actual}`);
+}
+
+test("monthly fee plan creates tuition and effective transport charges for active students only", () => {
+  const plan = buildMonthlyChargePlan({
+    students: [
+      { admissionNo: "DUMMY-001", studentName: "Dummy Student", className: "Class 5", section: "A", status: "Active" },
+      { admissionNo: "DUMMY-002", studentName: "Inactive Student", className: "Class 5", section: "A", status: "Inactive" }
+    ],
+    structures: [{ feeHead: "Tuition Fee", amount: 5000, frequency: "Monthly", className: "Class 5", status: "Active" }],
+    transportFees: [{ admissionNo: "DUMMY-001", monthlyFee: 1200, route: "Test Route", effectiveFrom: "2026-11-01", status: "Active" }],
+    month: "122026"
+  });
+  assert.equal(plan.charges.length, 2);
+  assert.equal(plan.charges.reduce((s, x) => s + x.data.amount, 0), 6200);
+  assert.ok(plan.charges.some(x => x.data.feeHead === "Transport"));
+});
+
+test("monthly fee generation is idempotent when existing charge IDs are supplied", () => {
+  const input = {
+    students: [{ admissionNo: "DUMMY-001", studentName: "Dummy", className: "Class 5", status: "Active" }],
+    structures: [{ feeHead: "Tuition Fee", amount: 5000, frequency: "Monthly", className: "Class 5" }],
+    month: "122026"
+  };
+  const first = buildMonthlyChargePlan(input);
+  const second = buildMonthlyChargePlan({ ...input, existingCharges: first.charges.map(x => ({ id: x.id })) });
+  assert.equal(second.charges.length, 0);
+});
+
+test("fee ledger calculates due, valid discount, paid amount and balance; excludes reversed payments", () => {
+  const totals = calculateFeeTotals({
+    admissionNo: "DUMMY-001",
+    charges: [
+      { admissionNo: "DUMMY-001", amount: 5000, feeHead: "Tuition Fee", period: "122026", dateISO: "2026-12-01" },
+      { admissionNo: "DUMMY-001", amount: 1200, feeHead: "Transport", period: "122026", dateISO: "2026-12-01" },
+      { admissionNo: "DUMMY-002", amount: 9000, feeHead: "Tuition Fee", period: "122026" }
+    ],
+    payments: [
+      { admissionNo: "DUMMY-001", amount: 2000, status: "Paid" },
+      { admissionNo: "DUMMY-001", amount: 800, status: "Reversed" }
+    ],
+    discounts: [{ admissionNo: "DUMMY-001", discountType: "Percentage", discountValue: 10, feeHead: "Tuition", period: "122026", status: "Approved" }]
+  });
+  assert.equal(totals.due, 6200);
+  assert.equal(totals.discount, 500);
+  assert.equal(totals.paid, 2000);
+  assert.equal(totals.balance, 3700);
+});
+
+test("payroll applies three-late rule and authorised absent day deduction", () => {
+  const person = { staffId: "DUMMY-TEACHER", staffCategory: "Teacher", salary: 30000 };
+  const attendance = [
+    { staffId: person.staffId, date: "2026-12-01", status: "Late", checkInTime: "10:00", checkOutTime: "14:15" },
+    { staffId: person.staffId, date: "2026-12-02", status: "Late", checkInTime: "10:00", checkOutTime: "14:15" },
+    { staffId: person.staffId, date: "2026-12-03", status: "Late", checkInTime: "10:00", checkOutTime: "14:15" },
+    { staffId: person.staffId, date: "2026-12-04", status: "Absent", attendanceOverride: true, payrollDayExcluded: true, overrideReason: "Dummy test override" }
+  ];
+  const row = calculatePayrollRow(person, attendance, [], "122026", [{
+    id: "DUMMY-RULE", enabled: true, scope: "all", arrivalTime: "09:30", departureTime: "14:15",
+    lateThresholdMinutes: 15, halfDayAfterMinutes: 60, lateDeductAfter: 3, lateDeductDays: 1,
+    absentDeductionDays: 1, salaryDivisor: 30
+  }]);
+  assert.equal(row.late, 3);
+  assert.equal(row.absent, 1);
+  close(row.attendanceDeduction, 2000);
+  close(row.net, 28000);
+});
+
+test("unverified attendance is held out of payroll pending verification", () => {
+  const row = calculatePayrollRow(
+    { staffId: "DUMMY-TEACHER", staffCategory: "Teacher", salary: 30000 },
+    [{ staffId: "DUMMY-TEACHER", date: "2026-12-05", status: "Pending Verification", checkInTime: "09:30" }],
+    [], "122026", []
+  );
+  assert.equal(row.pendingVerification, 1);
+  assert.equal(row.absent, 0);
+  assert.equal(row.deduction, 0);
+});
+
+test("driver category is exempt from late-coming deductions", () => {
+  const row = calculatePayrollRow(
+    { staffId: "DUMMY-DRIVER", staffCategory: "Driver", salary: 15000 },
+    [{ staffId: "DUMMY-DRIVER", date: "2026-12-01", status: "Late", lateMinutes: 40 }],
+    [], "122026", []
+  );
+  assert.equal(row.late, 0);
+  assert.equal(row.attendanceDeduction, 0);
+});
+
+test("payroll lock protects approved and paid payroll", () => {
+  assert.equal(isPayrollLocked("Approved"), true);
+  assert.equal(isPayrollLocked("Paid"), true);
+  assert.equal(isPayrollLocked("Draft"), false);
+});
+
+test("approval amount boundaries and approver-role restrictions", () => {
+  const policy = normalizeApprovalPolicy({ enabled: true, module: "expenses", transactionType: "Expense voucher", minAmount: 1000, maxAmount: 10000, approverRoles: ["director", "accountant"], steps: 2 });
+  assert.equal(policyMatches(policy, { module: "expenses", transactionType: "Expense voucher", amount: 1000 }), true);
+  assert.equal(policyMatches(policy, { module: "expenses", transactionType: "Expense voucher", amount: 10000 }), true);
+  assert.equal(policyMatches(policy, { module: "expenses", transactionType: "Expense voucher", amount: 10001 }), false);
+  assert.equal(canApprove(policy, { requestedByUid: "u1" }, { uid: "u2", role: "accountant" }), true);
+  assert.equal(canApprove(policy, { requestedByUid: "u1" }, { uid: "u2", role: "teacher" }), false);
+  assert.equal(canApprove(policy, { requestedByUid: "u2" }, { uid: "u2", role: "accountant" }), false);
+});
+
+test("multi-step approval remains pending until final stage and records immutable history", () => {
+  const policy = { enabled: true, module: "expenses", transactionType: "Expense voucher", approverRoles: ["director", "accountant"], steps: 2 };
+  const request = { status: "Pending", requestedByUid: "requester", approvalStage: 0, approvalHistory: [] };
+  const first = nextApprovalState(request, "Approved", { uid: "accountant-1", role: "accountant", name: "Dummy Accountant" }, "", policy);
+  assert.equal(first.status, "Pending");
+  assert.equal(first.approvalStage, 1);
+  const second = nextApprovalState({ ...request, ...first }, "Approved", { uid: "director-1", role: "director", name: "Dummy Director" }, "", policy);
+  assert.equal(second.status, "Approved");
+  assert.equal(second.approvalHistory.length, 2);
+  assert.throws(() => nextApprovalState({ status: "Pending" }, "Rejected", { uid: "director-1" }, "", policy), /reason is required/i);
+});
+
+test("exam marks reject unknown student, class mismatch and marks above maximum", () => {
+  const students = [{ admissionNo: "DUMMY-001", studentName: "Dummy Student", className: "Class 5" }];
+  const base = { examName: "Dummy Unit Test", className: "Class 5", admissionNo: "DUMMY-001", subject: "Maths", maxMarks: 100, marks: 85 };
+  assert.equal(validateExamMark(base, students).ok, true);
+  assert.equal(validateExamMark({ ...base, marks: 101 }, students).ok, false);
+  assert.equal(validateExamMark({ ...base, className: "Class 6" }, students).ok, false);
+  assert.equal(validateExamMark({ ...base, admissionNo: "UNKNOWN" }, students).ok, false);
+});
+
+test("inventory stock movements add purchases and subtract sales", () => {
+  assert.equal(stockMovementDelta({ transactionType: "Purchase", quantity: 10 }), 10);
+  assert.equal(stockMovementDelta({ transactionType: "Sale", quantity: 3 }), -3);
+  const stock = calculateAvailableStock(
+    { sku: "DUMMY-SKU", openingStock: 20 },
+    [{ sku: "DUMMY-SKU", transactionType: "Purchase", quantity: 10 }, { sku: "DUMMY-SKU", transactionType: "Sale", quantity: 4 }]
+  );
+  assert.equal(stock, 26);
+});
+
+console.log(`ERP dummy engine tests passed: ${passed}`);
