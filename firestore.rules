@@ -382,7 +382,7 @@ service cloud.firestore {
                   getAfter(staffLeaveRequestLockPath(recordId)).data.get('fromDate','') == request.resource.data.fromDate &&
                   getAfter(staffLeaveRequestLockPath(recordId)).data.get('toDate','') == request.resource.data.toDate &&
                   getAfter(staffLeaveRequestLockPath(recordId)).data.get('status','') == request.resource.data.status)
-               : request.resource.data.status in ['Not Taken','Rejected'])
+               : request.resource.data.status in ['Not Taken','Rejected']))
         : schoolPermission(module, 'edit') && (
             schoolDirector() ||
             (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'edit')) ||
