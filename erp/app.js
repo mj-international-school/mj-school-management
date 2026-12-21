@@ -5,7 +5,7 @@ import { firebaseConfig } from "../firebase-config.js";
 import { calculateFeeTotals, calculateFinancialBalances, buildMonthlyChargePlan, buildPeriodicChargePlan } from "./fee-engine.js";
 import { calculatePayrollRow, isPayrollLocked } from "./payroll-engine.js";
 import { mergePermissionOverrides, permissionAllowed } from "./permission-engine.js";
-import { stockMovementDelta, calculateAvailableStock } from "./inventory-engine.js";
+import { stockMovementDelta, calculateAvailableStock } from "./inventory-engine.js?v=20261221-finalisation1";
 import { validateExamMark } from "./exam-engine.js";
 
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
