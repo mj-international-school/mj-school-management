@@ -157,7 +157,8 @@ service cloud.firestore {
         collectionName in ['staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork','otherStaff'] ? 'staff' :
         collectionName in ['personSchedules','scheduleTemplates','specialDutyAssignments','schoolCalendarOverrides','staffWork'] ? 'schedules' :
         collectionName in ['schoolHolidays','studentClosures','holidays'] ? 'holidays' :
-        collectionName in ['transportRoutes','vehicles','transportStaff','vehicleMaintenance'] ? 'transport' :\n        collectionName == 'studentDrafts' ? 'students' :
+        collectionName in ['transportRoutes','vehicles','transportStaff','vehicleMaintenance'] ? 'transport' :
+        collectionName == 'studentDrafts' ? 'students' :
         collectionName == 'notices' ? 'communication' :
         collectionName == 'libraryBooks' ? 'library' :
         collectionName == 'inventoryItems' ? 'inventory' :
