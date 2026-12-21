@@ -110,3 +110,10 @@ A feature is production-ready only after the release gates above pass and the re
 - Configurable unusual-transaction indicators for high-value transactions, large cash outflows and repeated identical entries. Alerts are review prompts, not fraud determinations.
 - Transport records for routes/stops, vehicles, drivers and attendants, route-wise student assignments, transport fee receipts through the existing fee receipt ledger, and vehicle maintenance/insurance reminders.
 - GPS tracking is explicitly future/optional and is not enabled or connected. No paid GPS provider or service is activated.
+
+
+## Additional finance and inventory additions (21 Dec 2026)
+- Added a manual bank reconciliation workspace for entering statement lines and matching them to cashbook entries by account, date, direction and amount. No bank connectivity is enabled.
+- Added inventory minimum/reorder level field and low-stock alerts.
+- Added purchase order creation with supplier, item, quantity, unit cost and expected delivery date. Receiving a purchase order updates inventory and stock movement records transactionally; partial receipts are supported.
+- Purchase order access follows the existing inventory permission group. No sample records are created.
