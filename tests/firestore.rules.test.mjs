@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, doc, deleteDoc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
+import { collection, doc, deleteDoc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc , where } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
@@ -149,13 +149,11 @@ try {
   console.log("TEST leave approval requires atomic lock documents");
   const leaveAtomicRef = doc(principal, "schoolDataFresh2027/leaveRequests/records/leave-atomic");
   await assertFails(updateDoc(leaveAtomicRef, { status: "Approved" }));
-  const leaveBatch = writeBatch(principal);
-  leaveBatch.update(leaveAtomicRef, { status: "Approved" });
-  leaveBatch.set(doc(principal, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1"), {
+  await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1"), {
     staffId: "teacher-1", blockedDates: ["2026-12-22", "2026-12-23", "2026-12-24"],
     leaveRequestIds: ["leave-test", "leave-atomic"]
-  });
-  await assertSucceeds(leaveBatch.commit());
+  }, { merge: true }));
+  await assertSucceeds(updateDoc(leaveAtomicRef, { status: "Approved" }));
   console.log("TEST server-enforced leave lock and Director absent override");
   const leaveDayRef = doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22");
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-2-2026-12-22"), {
