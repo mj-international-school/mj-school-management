@@ -102,3 +102,11 @@ The following continue to require the Director's explicit approval:
 **Important implementation boundaries:** The approval inbox currently records decisions but does not automatically stop or post the underlying business transaction. Staff must not treat an approval request as a completed expense, payment, payroll release, fee adjustment or stock movement. The parent portal requires an existing active Firebase Auth account whose users/{uid} profile has role parent, a valid admissionNo, and the class/section values required for academic access. No parent accounts or links are created automatically. The offline queue is currently limited to non-sensitive approval-request drafts and does not make all ERP screens work offline.
 
 A feature is production-ready only after the release gates above pass and the required Firebase rules are deployed and verified.
+
+
+### Additional approved finance and transport scope
+
+- Cash and bank balances from opening account balances and posted cashbook movements; manual cashbook entries and double-sided internal transfers.
+- Configurable unusual-transaction indicators for high-value transactions, large cash outflows and repeated identical entries. Alerts are review prompts, not fraud determinations.
+- Transport records for routes/stops, vehicles, drivers and attendants, route-wise student assignments, transport fee receipts through the existing fee receipt ledger, and vehicle maintenance/insurance reminders.
+- GPS tracking is explicitly future/optional and is not enabled or connected. No paid GPS provider or service is activated.
