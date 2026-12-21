@@ -465,7 +465,7 @@ async function renderSalesReturns(){
   const sync=()=>{const sale=sales.find(x=>x.id===saleSelect.value);if(!sale)return;const already=returns.filter(r=>r.saleLineId===sale.id).reduce((a,r)=>a+(Number(r.quantity)||0),0);qty.max=Math.max(0,Number(sale.quantity)-already);qty.placeholder="Maximum "+qty.max};
   saleSelect.onchange=()=>{sync();const sale=sales.find(x=>x.id===saleSelect.value);if(sale)form.elements.refundMode.value=sale.admissionNo?"Store credit / exchange":"Cash"};
   form.onsubmit=async e=>{e.preventDefault();try{
-   const d=Object.fromEntries(new FormData(form)),sale=sales.find(x=>x.id===d.saleLineId);if(!sale)throw Error("Select an original sale.");
+   const d=Object.fromEntries(new FormData(form)),sale=sales.find(x=>x.id===d.saleLineId);if(!sale)throw Error("Select an original sale.");if(sale.paymentStatus==="Unpaid"&&d.refundMode!=="Store credit / exchange")throw Error("An unpaid ledger sale cannot be refunded in cash; use store credit / exchange.");
    const prior=returns.filter(r=>r.saleLineId===sale.id).reduce((a,r)=>a+(Number(r.quantity)||0),0),q=Number(d.quantity),remaining=Number(sale.quantity)-prior;
    if(!Number.isInteger(q)||q<1||q>remaining)throw Error("Return quantity exceeds remaining sold quantity ("+remaining+").");if(d.returnDate<dateOf(sale)||d.returnDate>isoToday())throw Error("Return date must be on or after the sale date and cannot be in the future.");
    if(sale.admissionNo&&!can("payments","add"))throw Error("No permission to post student ledger credit notes.");
