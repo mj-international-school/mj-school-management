@@ -266,7 +266,7 @@ service cloud.firestore {
               schoolDirector() ||
               (module == 'rolePermissions' && recordId == 'settings' && hasProfile()) ||
               (module == 'approvalPolicies' && (schoolDirector() || (hasProfile() && schoolPermission('approvalRequests', 'view')))) ||
-              (customSchoolRole() && schoolPermission(module, 'view')) ||
+              (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'view')) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view') && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
               (schoolPrincipal() && module in ['schoolCalendarOverrides','specialDutyAssignments']) ||
@@ -293,7 +293,7 @@ service cloud.firestore {
         : schoolPermission(module, 'add') && (
             schoolDirector() ||
             (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'add')) ||
-            ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+            ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
             (schoolRole('student') && module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) ||
             (schoolTeacher() && (
               (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
@@ -320,7 +320,7 @@ service cloud.firestore {
             teacherCanWriteRecord(module, 'edit')
           );
       allow delete: if schoolPermission(module, 'delete') && (
-        schoolDirector() || (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'delete')) || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) &&
+        schoolDirector() || (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'delete')) || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module) &&
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
       match /changeHistory/{historyId} {
