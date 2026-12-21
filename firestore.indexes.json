@@ -9,6 +9,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "section",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "status",
           "order": "ASCENDING"
         }
@@ -20,6 +24,10 @@
       "fields": [
         {
           "fieldPath": "className",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "section",
           "order": "ASCENDING"
         },
         {
@@ -37,6 +45,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "section",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "status",
           "order": "ASCENDING"
         }
@@ -51,6 +63,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "section",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "status",
           "order": "ASCENDING"
         }
@@ -62,6 +78,10 @@
       "fields": [
         {
           "fieldPath": "className",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "section",
           "order": "ASCENDING"
         },
         {
