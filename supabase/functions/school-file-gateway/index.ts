@@ -243,7 +243,13 @@ Deno.serve(async (request) => {
       return respond(413, { error: "Academic attachments must be 15 MB or smaller" });
     }
 
-    if (isStaffProfile) {\n      const staffId = parts[1];\n      const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);\n      if (!staff) return respond(403, { error: "Staff record not found" });\n      const allowed = isDirector || permissionAllowed(settings, uid, role, "staff", operation === "download" ? "view" : operation === "delete" ? "delete" : "add") || (operation === "upload" && permissionAllowed(settings, uid, role, "staff", "edit"));\n      if (!allowed) return respond(403, { error: "Your staff profile document permission does not allow this action" });\n    }\n\n    if (isStaffAttendance) {
+    if (isStaffProfile) {
+      const staffId = parts[1];
+      const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
+      if (!staff) return respond(403, { error: "Staff record not found" });
+      const allowed = isDirector || permissionAllowed(settings, uid, role, "staff", operation === "download" ? "view" : operation === "delete" ? "delete" : "add") || (operation === "upload" && permissionAllowed(settings, uid, role, "staff", "edit"));
+      if (!allowed) return respond(403, { error: "Your staff profile document permission does not allow this action" });
+    }\n\n    if (isStaffAttendance) {
       const parts = path.split("/");
       const staffId = parts[2];
       const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
