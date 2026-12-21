@@ -263,11 +263,10 @@ service cloud.firestore {
     }
     function leaveRequestLockContains(recordId, data) {
       let lockPath = staffLeaveLockPath(data.employeeId);
-      let lockData = getAfter(lockPath).data;
-      return existsAfter(lockPath) &&
-        recordId in lockData.get('leaveRequestIds', []) &&
-        data.fromDate in lockData.get('blockedDates', []) &&
-        data.toDate in lockData.get('blockedDates', []);
+      return exists(lockPath) &&
+        recordId in get(lockPath).data.get('leaveRequestIds', []) &&
+        data.fromDate in get(lockPath).data.get('blockedDates', []) &&
+        data.toDate in get(lockPath).data.get('blockedDates', []);
     }
     function directorAbsentOverride() {
       return schoolDirector() &&
