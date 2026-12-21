@@ -195,11 +195,11 @@ if(!silent)alert(plan.charges.length+" monthly charges created. Existing charges
 }catch(err){if(!silent)alert("Monthly charge generation failed: "+err.message);else console.error("Monthly charge generation failed:",err)}
 }
 async function generatePeriodicCharges(){
-const frequency=prompt("Charge frequency: Quarterly, Half-yearly, Annual, or One-time","Quarterly");if(!frequency)return;
-if(!["Quarterly","Half-yearly","Annual","One-time"].includes(frequency)){alert("Invalid frequency.");return}
+const frequency=prompt("Charge frequency: Quarterly, Half-yearly, Yearly, or One-time","Quarterly");if(!frequency)return;
+if(!["Quarterly","Half-yearly","Yearly","Annual","One-time"].includes(frequency)){alert("Invalid frequency.");return}
 const period=prompt(frequency==="Annual"||frequency==="One-time"?"Enter year (YYYY), e.g. 2026":"Enter billing period (MMYYYY), e.g. 042027:");if(!period)return;
 try{const [students,structures,existingCharges]=await Promise.all([getRows("students",2000),getRows("feeStructures",2000),getRows("charges",10000)]);
-const plan=buildPeriodicChargePlan({students,structures,existingCharges,frequency,period,createdAt:serverTimestamp(),createdBy:user.uid});
+const plan=buildPeriodicChargePlan({students,structures,existingCharges,frequency:frequency==="Yearly"?"Annual":frequency,period,createdAt:serverTimestamp(),createdBy:user.uid});
 if(!plan.charges.length){alert("No new charges. Check active fee structures and existing charges.");return}
 for(let i=0;i<plan.charges.length;i+=450){const batch=writeBatch(db);for(const item of plan.charges.slice(i,i+450))batch.set(doc(db,ROOT,"charges","records",item.id),item.data);await batch.commit()}
 alert(plan.charges.length+" "+frequency.toLowerCase()+" charges generated.");await loadTable("charges")
