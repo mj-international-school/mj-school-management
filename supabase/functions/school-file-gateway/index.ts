@@ -219,8 +219,9 @@ Deno.serve(async (request) => {
     }
     if (operation === "upload" && (isSchoolArtwork || isStaffAttendance || isStaffProfile)) {
       const mime = String(contentType || "");
-      if (!/^image\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string") {
-        return respond(400, { error: "School artwork and attendance photos must be PNG, JPG or WEBP images" });
+      const acceptedMime = isStaffProfile ? /^(image\/(png|jpeg|webp)|application\/pdf)$/.test(mime) : /^image\/(png|jpeg|webp)$/.test(mime);
+      if (!acceptedMime || typeof fileBase64 !== "string") {
+        return respond(400, { error: isStaffProfile ? "Staff documents must be PNG, JPG, WEBP or PDF" : "School artwork and attendance photos must be PNG, JPG or WEBP images" });
       }
       // Base64 length alone is only an approximation; enforce the exact
       // decoded byte limit before passing data to Supabase Storage.
