@@ -79,8 +79,9 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
 }
 
 export function buildPeriodicChargePlan({ students = [], structures = [], existingCharges = [], frequency, period, createdAt = "", createdBy = "" } = {}) {
-  const isAnnual = frequency === "Annual";
-  if (!["Quarterly", "Half-yearly", "Annual", "One-time"].includes(frequency)) throw new Error("Unsupported fee frequency.");
+  const normalizedFrequency = frequency === "Yearly" ? "Annual" : frequency;
+  const isAnnual = normalizedFrequency === "Annual";
+  if (!["Quarterly", "Half-yearly", "Annual", "One-time"].includes(normalizedFrequency)) throw new Error("Unsupported fee frequency.");
   if (isAnnual && !/^20[0-9]{2}$/.test(String(period ?? ""))) throw new Error("Academic year start must be YYYY.");
   if (!isAnnual && frequency !== "One-time" && !/^(0[1-9]|1[0-2])[0-9]{4}$/.test(String(period ?? ""))) throw new Error("Billing period must be MMYYYY.");
   if (frequency === "One-time" && !/^20[0-9]{2}$/.test(String(period ?? ""))) throw new Error("One-time billing year must be YYYY.");
@@ -92,7 +93,7 @@ export function buildPeriodicChargePlan({ students = [], structures = [], existi
     const admissionNo = String(student.admissionNo ?? "").trim();
     if (!admissionNo || ["Inactive","Left","Withdrawn"].includes(String(student.status ?? ""))) continue;
     for (const structure of structures) {
-      if (structure.status === "Inactive" || structure.frequency !== frequency || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
+      if (structure.status === "Inactive" || structure.frequency !== normalizedFrequency && !(normalizedFrequency === "Annual" && structure.frequency === "Yearly") || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
       if (structure.effectiveFrom && String(structure.effectiveFrom).slice(0,10) > dateISO) continue;
       if (structure.effectiveUntil && String(structure.effectiveUntil).slice(0,10) < dateISO) continue;
       const feeHead = String(structure.feeHead || (isAnnual ? "Annual Fee" : frequency + " Fee")).trim(), amount = finite(structure.amount);
@@ -101,7 +102,7 @@ export function buildPeriodicChargePlan({ students = [], structures = [], existi
       const id = admissionNo + "-" + slug + (isAnnual ? "-annual-" + period : "-" + frequency.toLowerCase() + "-" + period);
       if (ids.has(id)) continue;
       ids.add(id);
-      charges.push({ id, data: { date, dateISO, dueDate: date, dueDateISO: dateISO, period, ...(isAnnual ? { academicYear: year + "-" + (Number(year) + 1) } : { frequency }), admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead, amount, recordType: "charges", generated: true, createdAt, createdBy } });
+      charges.push({ id, data: { date, dateISO, dueDate: date, dueDateISO: dateISO, period, ...(isAnnual ? { academicYear: year + "-" + (Number(year) + 1) } : { frequency: normalizedFrequency }), admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead, amount, recordType: "charges", generated: true, createdAt, createdBy } });
     }
   }
   return { charges };
