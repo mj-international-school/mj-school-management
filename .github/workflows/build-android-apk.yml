@@ -1,0 +1,80 @@
+name: Build M.J. International School ERP Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fresh-app-rebuild
+    paths:
+      - "erp/**"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/build-android-apk.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: mj-erp-android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and verify Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ERP source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare bundled ERP web application
+        run: |
+          rm -rf www
+          mkdir -p www
+          cp -R erp/. www/
+          test -s www/index.html
+          test -s www/app.js
+          test -s www/styles.css
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK output
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MJ-International-School-ERP-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
