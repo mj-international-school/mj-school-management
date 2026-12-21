@@ -49,8 +49,9 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
   for (const student of students) {
     const admissionNo = String(student.admissionNo ?? "").trim();
     if (!admissionNo || ["Inactive","Left","Withdrawn"].includes(String(student.status ?? ""))) continue;
-    const feeStart = String(student.officeFeeFromMonth || student.feeStartMonth || student.feeStart || "").replace(/[^0-9]/g, "");
-    const feeStartMonth = feeStart.length >= 6 ? (feeStart.length === 6 ? feeStart.slice(2,6) + feeStart.slice(0,2) : feeStart.slice(0,4) + feeStart.slice(4,6)) : "";
+    const feeStartRaw = String(student.officeFeeFromMonth || student.feeStartMonth || student.feeStart || "").trim();
+    const feeStartDigits = feeStartRaw.replace(/[^0-9]/g, "");
+    const feeStartMonth = /^20\\d{2}-\\d{2}/.test(feeStartRaw) ? feeStartRaw.slice(0,4) + feeStartRaw.slice(5,7) : /^\\d{2}\\d{4}$/.test(feeStartDigits) ? feeStartDigits.slice(2,6) + feeStartDigits.slice(0,2) : /^20\\d{4}$/.test(feeStartDigits) ? feeStartDigits : "";
     if (feeStartMonth && feeStartMonth > yyyy + mm) continue;
     for (const structure of structures) {
       if (structure.status === "Inactive" || structure.frequency !== "Monthly" || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
