@@ -116,11 +116,15 @@ Deno.serve(async (req) => {
         const found=await findRecord("staff","employeeId",id.trim(),token);
         if(found.length!==1) return reply(400,{error:"Employee ID must match exactly one existing staff record"},origin);
       } else {
-        const admissionNo=String(body.admissionNo||"").trim();
-        if(!admissionNo) return reply(400,{error:"Parent account requires a linked Admission Number"},origin);
-        const found=await findRecord("students","admissionNo",admissionNo,token);
-        if(found.length!==1) return reply(400,{error:"Parent must be linked to exactly one existing student record"},origin);
-        linkedStudent={admissionNo,studentDoc:found[0].name};
+        const admissionNos=[...new Set((Array.isArray(body.admissionNos)?body.admissionNos:[body.admissionNo]).map((x:any)=>String(x||"").trim()).filter(Boolean))];
+        if(!admissionNos.length||admissionNos.length>20) return reply(400,{error:"Parent account requires 1–20 linked Admission Numbers"},origin);
+        const linkedStudents=[];
+        for(const admissionNo of admissionNos){
+          const found=await findRecord("students","admissionNo",admissionNo,token);
+          if(found.length!==1) return reply(400,{error:`Admission Number ${admissionNo} must match exactly one existing student record`},origin);
+          linkedStudents.push({admissionNo,studentDoc:found[0].name});
+        }
+        linkedStudent={admissionNo:linkedStudents[0].admissionNo,studentDoc:linkedStudents[0].studentDoc,admissionNos:linkedStudents.map(x=>x.admissionNo),studentDocs:linkedStudents.map(x=>x.studentDoc)};
       }
       const registryPath=`accountIdRegistry/records/${enc(login.registry)}`;
       const existing=await firestore(registryPath,token);
@@ -128,7 +132,7 @@ Deno.serve(async (req) => {
       const created=await identity("accounts",token,{email:login.email,password:pass,displayName,disabled:true,returnSecureToken:false});
       createdUid=String(created.localId||"");
       if(!createdUid) throw new Error("Authentication did not return a user ID");
-      const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{employeeId:id.trim()}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc})};
+      const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{employeeId:id.trim()}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc,admissionNos:linkedStudent.admissionNos,studentDocs:linkedStudent.studentDocs})};
       try {
         await commit(token,[
           {update:{name:`projects/${PROJECT_ID}/databases/(default)/documents/users/${createdUid}`,fields:ff(profile)},currentDocument:{exists:false}},
