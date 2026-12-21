@@ -45,7 +45,7 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
     const effectiveMonth = /^\d{8}$/.test(effective) ? effective.slice(4, 8) + effective.slice(2, 4) : /^\d{4}-\d{2}-\d{2}$/.test(effective) ? effective.slice(0, 4) + effective.slice(5, 7) : "000000";
     if (effectiveMonth > yyyy + mm) continue;
     const until = String(fee.effectiveUntil ?? "");
-    const untilMonth = /^\\d{4}-\\d{2}-\\d{2}$/.test(until) ? until.slice(0,4) + until.slice(5,7) : /^\\d{8}$/.test(until) ? until.slice(4,8) + until.slice(2,4) : "";
+    const untilMonth = /^\d{4}-\d{2}-\d{2}$/.test(until) ? until.slice(0,4) + until.slice(5,7) : /^\d{8}$/.test(until) ? until.slice(4,8) + until.slice(2,4) : "";
     if (untilMonth && untilMonth < yyyy + mm) continue;
     const prior = transportByStudent.get(admissionNo);
     if (!prior || effectiveMonth >= prior.effectiveMonth) transportByStudent.set(admissionNo, { ...fee, effectiveMonth });
