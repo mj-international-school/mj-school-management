@@ -33,7 +33,7 @@ export function calculateFinancialBalances({ students = [], charges = [], paymen
 }
 
 export function buildMonthlyChargePlan({ students = [], structures = [], transportFees = [], existingCharges = [], month, createdAt = "", createdBy = "" } = {}) {
-  if (!/^(0[1-9]|1[0-2])\\d{4}$/.test(String(month ?? ""))) throw new Error("Month must be MMYYYY.");
+  if (!/^(0[1-9]|1[0-2])\d{4}$/.test(String(month ?? ""))) throw new Error("Month must be MMYYYY.");
   const mm = String(month).slice(0, 2), yyyy = String(month).slice(2);
   const date = "01" + mm + yyyy, dateISO = yyyy + "-" + mm + "-01";
   const chargeIds = new Set(existingCharges.map(x => String(x.id)));
@@ -42,7 +42,7 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
     const admissionNo = String(fee.admissionNo ?? "").trim();
     if (!admissionNo || String(fee.status ?? "Active") === "Inactive" || finite(fee.monthlyFee) <= 0) continue;
     const effective = String(fee.effectiveFrom ?? "");
-    const effectiveMonth = /^\\d{8}$/.test(effective) ? effective.slice(4, 8) + effective.slice(2, 4) : /^\\d{4}-\\d{2}-\\d{2}$/.test(effective) ? effective.slice(0, 4) + effective.slice(5, 7) : "000000";
+    const effectiveMonth = /^\d{8}$/.test(effective) ? effective.slice(4, 8) + effective.slice(2, 4) : /^\d{4}-\d{2}-\d{2}$/.test(effective) ? effective.slice(0, 4) + effective.slice(5, 7) : "000000";
     if (effectiveMonth > yyyy + mm) continue;
     const prior = transportByStudent.get(admissionNo);
     if (!prior || effectiveMonth >= prior.effectiveMonth) transportByStudent.set(admissionNo, { ...fee, effectiveMonth });
@@ -53,7 +53,7 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
     if (!admissionNo || ["Inactive","Left","Withdrawn"].includes(String(student.status ?? ""))) continue;
     const feeStartRaw = String(student.officeFeeFromMonth || student.feeStartMonth || student.feeStart || "").trim();
     const feeStartDigits = feeStartRaw.replace(/[^0-9]/g, "");
-    const feeStartMonth = /^20\\d{2}-\\d{2}/.test(feeStartRaw) ? feeStartRaw.slice(0,4) + feeStartRaw.slice(5,7) : /^\\d{2}\\d{4}$/.test(feeStartDigits) ? feeStartDigits.slice(2,6) + feeStartDigits.slice(0,2) : /^20\\d{4}$/.test(feeStartDigits) ? feeStartDigits : "";
+    const feeStartMonth = /^20\d{2}-\d{2}/.test(feeStartRaw) ? feeStartRaw.slice(0,4) + feeStartRaw.slice(5,7) : /^\d{2}\d{4}$/.test(feeStartDigits) ? feeStartDigits.slice(2,6) + feeStartDigits.slice(0,2) : /^20\d{4}$/.test(feeStartDigits) ? feeStartDigits : "";
     if (feeStartMonth && feeStartMonth > yyyy + mm) continue;
     for (const structure of structures) {
       if (structure.status === "Inactive" || structure.frequency !== "Monthly" || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
