@@ -50,6 +50,34 @@ service cloud.firestore {
          ('Class ' + value) in values ||
          (value.split(' ').size() == 2 && value.split(' ')[0] == 'Class' && value.split(' ')[1] in values));
     }
+    function canReadAcademicRecord(module) {
+      let uid = request.auth.uid;
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let userData = exists(userPath) ? get(userPath).data : {};
+      let roleName = userData.get('role', '');
+      let admissionNo = userData.get('admissionNo', '');
+      let studentClass = userData.get('officeClassAllotted', userData.get('className', userData.get('studentClass', '')));
+      let studentSection = userData.get('officeSectionAllotted', userData.get('section', userData.get('studentSection', 'A')));
+      let recordClass = resource.data.get('className', resource.data.get('cls', ''));
+      let recordSection = resource.data.get('section', 'A');
+      let published = module == 'academicSyllabus' || resource.data.get('status', '') == 'Published';
+      let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = roleName == 'parent' && exists(settingsPath) ? get(settingsPath).data : {};
+      let userAction = settings.get('users', {}).get(uid, {}).get('aiAcademics', {}).get('view', null);
+      let roleAction = settings.get('roles', {}).get('parent', {}).get('aiAcademics', {}).get('view', null);
+      let parentView = userAction is bool ? userAction : (roleAction is bool ? roleAction : false);
+      let linkedStudent = admissionNo is string && admissionNo != '' && studentClass is string && studentClass != '' &&
+        studentSection is string && recordSection == studentSection && classInList(recordClass, [studentClass]) && published;
+      return roleName == 'student'
+        ? (userData.get('active', false) == true && linkedStudent)
+        : roleName == 'parent'
+          ? (userData.get('active', false) == true && parentView == true && linkedStudent)
+          : roleName == 'director'
+            ? true
+            : (roleName in ['principal','vice_principal'] && schoolPermission(module, 'view')) ||
+              (roleName == 'teacher' && teacherCanReadRecord(module)) ||
+              (customSchoolRole() && schoolPermission(module, 'view'));
+    }
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
     }
@@ -249,16 +277,7 @@ service cloud.firestore {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
       allow get, list: if
         (module in ['homework','classwork','assignments','academicSyllabus','academicResources','holidayHomework'])
-          ? (
-              studentCanReadClassRecord(module) ||
-              (module == 'homework' && studentCanReadHomework()) ||
-              parentCanReadClassRecord(module) ||
-              (module == 'homework' && parentCanReadHomework()) ||
-              (schoolTeacher() && teacherCanReadRecord(module)) ||
-              ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view')) ||
-              (customSchoolRole() && schoolPermission(module, 'view')) ||
-              schoolDirector()
-            )
+          ? canReadAcademicRecord(module)
           : (
               (studentReadableCollection(module) && studentOwnsRecord()) ||
               teacherCanReadRecord(module) ||
