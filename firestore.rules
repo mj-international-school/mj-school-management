@@ -158,6 +158,12 @@ service cloud.firestore {
         collectionName == 'substituteDuties' ? 'schedules' :
         collectionName == 'parentMeetings' ? 'schoolOperations' :
         collectionName == 'studentHealth' ? 'studentHealth' :
+        collectionName == 'examDuties' ? 'exams' :
+        collectionName == 'staffTraining' ? 'staff' :
+        collectionName == 'schoolInspections' ? 'schoolOperations' :
+        collectionName == 'schoolDocuments' ? 'schoolDocuments' :
+        collectionName == 'libraryTransactions' ? 'library' :
+        collectionName == 'backupCentre' ? 'backupCentre' :
         collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance','teacherAttendanceRequests'] ? 'attendance' :
         collectionName in ['staffAttendance'] ? 'attendance' :
         collectionName in ['staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork','otherStaff'] ? 'staff' :
