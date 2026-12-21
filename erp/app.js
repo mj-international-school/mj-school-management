@@ -978,7 +978,7 @@ async function renderLeaveWorkspace(){
  const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
  const setLeaveStatus=async(r,status,extra={})=>{
   const start=String(r.fromDate||"").slice(0,10),end=String(r.toDate||"").slice(0,10);
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(start)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(end)||end<start)throw Error("Leave date range is invalid.");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<start)throw Error("Leave date range is invalid.");
   const days=Math.floor((Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000)+1;
   if(days>450)throw Error("A single leave request cannot exceed 450 calendar days.");
   const batch=writeBatch(db),requestRef=doc(db,ROOT,"leaveRequests","records",r.id);
@@ -986,7 +986,9 @@ async function renderLeaveWorkspace(){
   for(let offset=0;offset<days;offset++){
    const d=new Date(Date.parse(start+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10);
    const lockRef=doc(db,ROOT,"staffLeaveLocks","records",String(r.employeeId)+"-"+d);
+   const other=requests.find(x=>x.id!==r.id&&String(x.employeeId||"")===String(r.employeeId||"")&&["Approved","Taken"].includes(String(x.status||""))&&String(x.fromDate||"")<=d&&String(x.toDate||"")>=d);
    if(status==="Approved"||status==="Taken")batch.set(lockRef,{staffId:String(r.employeeId),date:d,leaveRequestId:r.id,status,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
+   else if(other)batch.set(lockRef,{staffId:String(r.employeeId),date:d,leaveRequestId:other.id,status:other.status,updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
    else batch.delete(lockRef);
   }
   await batch.commit();
