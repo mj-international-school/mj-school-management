@@ -1,0 +1,90 @@
+# M.J. International School ERP — Product Roadmap
+
+**Application scope:** Existing `/erp/` application only  
+**Working branch:** `fresh-app-rebuild`  
+**Roadmap status:** Approved direction; features below are planned until individually implemented and tested.
+
+## Confirmed product decisions
+
+1. **Parent portal: both Android app and web portal.**
+   - Build a responsive parent web portal first on the existing ERP architecture.
+   - Plan an Android parent app that uses the same authenticated backend and permission-safe APIs.
+   - Parent access is limited to the linked child or children and explicitly released school information.
+
+2. **Offline capability: yes.**
+   - Support selected essential workflows when connectivity is unavailable.
+   - Initial candidates: attendance capture, draft admission/application work, and selected operational forms.
+   - Clearly show offline/online status, pending sync count, last successful sync, and per-record sync result.
+   - Queue writes locally and synchronize when connectivity returns.
+   - Use stable operation IDs, duplicate-write protection, timestamps/version checks, and conflict review. Never silently overwrite a newer server record.
+   - Do not cache sensitive Aadhaar, PAN, bank, or private document contents in an unprotected offline store. Offline access to sensitive records must be disabled unless a separately reviewed secure design is approved.
+   - Explain that offline changes are pending until server sync succeeds; do not present them as centrally saved beforehand.
+
+3. **Approval system: configurable.**
+   - Director can configure approval workflows independently by module and transaction type.
+   - Configuration should support approver role/user, amount or risk thresholds, one-step or multi-step approval, optional/rejected/returned states, and effective dates where appropriate.
+   - Record requester, approver, timestamps, decision, reason, and before/after values in an audit trail.
+   - Approved/posted transactions should not be silently edited; use controlled reversal or correction entries.
+   - Existing role permissions remain authoritative. Approval workflow does not grant a user permission they otherwise lack.
+
+## Delivery roadmap
+
+### Phase 0 — Foundation and safeguards
+- Preserve existing ERP modules, records, Firebase project, and the `schoolDataFresh2027` data namespace.
+- Keep development within `/erp/`; do not alter the public school website or legacy data.
+- Maintain the existing free-tier constraint; no paid service, billing upgrade, or paid integration without explicit approval.
+- Add regression checks for login, permissions, navigation, fee, payroll, inventory, accounts, student/staff records, and A4 printing.
+- Document data ownership, access boundaries, backup and restore procedures.
+
+### Phase 1 — Configurable approvals
+- Add Director-controlled approval configuration.
+- Start with expense/payment vouchers, purchase requests/orders, payroll release, fee adjustments/refunds, and stock adjustments.
+- Add approval inbox, pending counters, comments/reasons, delegation policy, and immutable decision history.
+- Test unauthorized approval, self-approval rules, threshold boundaries, duplicate submissions, and edits after approval.
+
+### Phase 2 — Parent web portal
+- Secure parent sign-in and child-to-parent linkage.
+- Parent dashboard, attendance, fee ledger/receipts/dues, homework, timetable, notices, examination results and released report cards.
+- Parent leave requests and communication history.
+- Ensure one parent can view only their linked children; test sibling access and revoked links.
+
+### Phase 3 — Offline-first essential workflows
+- Start with a limited, explicitly approved set of workflows.
+- Add local pending queue, sync status, retry, duplicate protection and conflict resolution.
+- Test airplane mode, app/browser restart, expired login, multiple devices, interrupted sync and simultaneous edits.
+- Expand offline scope only after security and data-integrity tests pass.
+
+### Phase 4 — Android parent app
+- Build an Android client after the parent web portal and shared authentication/API contract are stable.
+- Reuse backend permissions and data rules; do not create a separate parent data source.
+- Add push notifications only where a compliant, free-tier-compatible option is available and approved.
+- Keep web portal functionality available if the Android app is not installed.
+
+### Phase 5 — School intelligence and operational improvements
+- Director control centre and configurable dashboards.
+- Financial reconciliation, bank matching, budget monitoring and audit reports.
+- Academic analytics, weak-student identification and teacher/class performance views.
+- Enquiry CRM, visitor register, asset maintenance and purchase workflow.
+- Transport and communication improvements.
+
+## Release gates
+
+A feature is not considered complete merely because its menu or screen exists. Each release must pass:
+- Role and data-isolation tests.
+- Mobile and desktop layout checks.
+- Online, offline and sync tests where applicable.
+- Duplicate, retry and conflict tests.
+- Print/export checks for applicable reports.
+- Regression checks against existing fee, payroll, inventory and accounts calculations.
+- Verification that no legacy records or public website content were changed.
+
+## Explicit approval boundaries
+
+The following continue to require the Director's explicit approval:
+- Any paid service, paid API, or Firebase billing upgrade.
+- Changes to the public/open school website.
+- Deletion or migration of legacy records.
+- Changes to the admission form or its established fields.
+- Any offline storage of sensitive identity, bank, or private document data beyond the safeguards above.
+
+**Current implementation note:** This document records the approved roadmap and does not claim that the parent portal, offline sync engine, configurable approval engine, or Android app have already been built.
