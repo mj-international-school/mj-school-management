@@ -20,6 +20,9 @@ jobs:
         run: |
           node --check --input-type=module < fresh-app/app.js
           node --check --input-type=module < erp/app.js
+          node --check --input-type=module < erp/parent/parent.js
+          node --check --input-type=module < erp/offline-store.js
+          node --check --input-type=module < erp/approval-engine.js
           for file in erp/*-engine.js; do node --check --input-type=module < "$file"; done
           node --check firebase-config.js
       - name: Confirm rule files are present
@@ -44,6 +47,10 @@ jobs:
               "multi-item sales and return workspaces exist": 'async function renderSalesReturns' in Path("erp/app.js").read_text(encoding="utf-8") and 'New multi-item invoice' in Path("erp/app.js").read_text(encoding="utf-8"),
               "daily cash closing workspace exists": 'async function renderCashClosing' in Path("erp/app.js").read_text(encoding="utf-8"),
               "accounts permissions cover sales returns and cash closings": "'salesReturns','cashClosings'" in firestore,
+              "parent portal entry exists": Path("erp/parent/index.html").is_file(),
+              "offline shell and service worker exist": Path("erp/offline.html").is_file() and Path("erp/sw.js").is_file(),
+              "approval workflow engine exists": Path("erp/approval-engine.js").is_file() and "approvalRequests" in Path("erp/app.js").read_text(encoding="utf-8"),
+              "parent linked-record rule exists": "function parentOwnsRecord" in firestore,
           }
           missing = [name for name, ok in checks.items() if not ok]
           if missing:
