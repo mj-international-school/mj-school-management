@@ -81,6 +81,10 @@ async function commit(token: string, writes: any[]) {
   if(!res.ok) throw new Error("Secure school account record could not be saved");
   return await res.json();
 }
+async function deleteDocument(path: string, token: string) {
+  const res=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
+  if(!res.ok && res.status!==404) throw new Error("Rollback could not remove a partial account record");
+}
 Deno.serve(async (req) => {
   const origin=req.headers.get("Origin")||"";
   if(origin&&!ORIGINS.has(origin)) return new Response("Origin not allowed",{status:403});
@@ -132,6 +136,10 @@ Deno.serve(async (req) => {
         ]);
         await identity("accounts:update",token,{localId:createdUid,disableUser:false,returnSecureToken:false});
       } catch(e) {
+        // Remove both Firestore records as well as the disabled Auth user if activation fails.
+        // The commit is atomic, so both documents exist or neither does.
+        try { await deleteDocument(`users/${enc(createdUid)}`,token); } catch {}
+        try { await deleteDocument(registryPath,token); } catch {}
         try { await identity("accounts:delete",token,{localId:createdUid}); } catch {}
         throw e;
       }
