@@ -255,6 +255,20 @@ service cloud.firestore {
       return staffId is string && date is string && exists(lockPath) &&
         date in get(lockPath).data.get('blockedDates', []);
     }
+    function canManageLeave() {
+      let value = permissionValue('leaveRequests', 'edit');
+      return schoolDirector() ||
+        ((schoolPrincipal() || schoolVicePrincipal()) && value != false) ||
+        (customSchoolRole() && value == true);
+    }
+    function leaveRequestLockContains(recordId, data) {
+      let lockPath = staffLeaveLockPath(data.employeeId);
+      let lockData = getAfter(lockPath).data;
+      return existsAfter(lockPath) &&
+        recordId in lockData.get('leaveRequestIds', []) &&
+        data.fromDate in lockData.get('blockedDates', []) &&
+        data.toDate in lockData.get('blockedDates', []);
+    }
     function directorAbsentOverride() {
       return schoolDirector() &&
         request.resource.data.status == 'Absent' &&
@@ -313,7 +327,7 @@ service cloud.firestore {
                 request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt is timestamp)
              : true))
         : module == 'staffLeaveLocks'
-          ? ((schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission('leaveRequests', 'edit'))) &&
+          ? (canManageLeave() &&
              request.resource.data.staffId is string &&
              recordId == request.resource.data.staffId &&
              request.resource.data.blockedDates is list &&
@@ -343,20 +357,16 @@ service cloud.firestore {
                   request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt is timestamp)
                : true)))
         : module == 'staffLeaveLocks'
-          ? ((schoolDirector() || ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission('leaveRequests', 'edit'))) &&
+          ? (canManageLeave() &&
              request.resource.data.staffId is string &&
              recordId == request.resource.data.staffId &&
              request.resource.data.blockedDates is list &&
              request.resource.data.leaveRequestIds is list &&
              request.resource.data.blockedDates.size() <= 10000)
         : module == 'leaveRequests'
-          ? (schoolPermission('leaveRequests', 'edit') &&
-             (schoolDirector() || schoolPrincipal() || schoolVicePrincipal() || customSchoolRole()) &&
+          ? (canManageLeave() &&
              (request.resource.data.status in ['Approved','Taken']
-               ? (existsAfter(staffLeaveLockPath(request.resource.data.employeeId)) &&
-                  recordId in getAfter(staffLeaveLockPath(request.resource.data.employeeId)).data.get('leaveRequestIds', []) &&
-                  request.resource.data.fromDate in getAfter(staffLeaveLockPath(request.resource.data.employeeId)).data.get('blockedDates', []) &&
-                  request.resource.data.toDate in getAfter(staffLeaveLockPath(request.resource.data.employeeId)).data.get('blockedDates', []))
+               ? leaveRequestLockContains(recordId, request.resource.data)
                : request.resource.data.status in ['Not Taken','Rejected']))
         : schoolPermission(module, 'edit') && (
             schoolDirector() ||
