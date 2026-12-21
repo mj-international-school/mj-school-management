@@ -189,4 +189,18 @@ test("approved and taken leave block both self and proxy attendance dates", () =
   assert.equal(isStaffOnLeave("DUMMY-OTHER", "2026-12-11", leaves), true);
 });
 
+
+test("Director absent override with reason excludes that day from payable salary exactly once", () => {
+  const person = { staffId: "DUMMY-OVERRIDE", staffCategory: "Teacher", salary: 30000 };
+  const attendance = [
+    { staffId: person.staffId, date: "2026-12-08", status: "Absent", attendanceOverride: true, payrollDayExcluded: true, overrideReason: "Dummy Director override: attendance was incorrectly marked." }
+  ];
+  const row = calculatePayrollRow(person, attendance, [], "122026", [
+    { id: "DUMMY-RULE", enabled: true, scope: "all", salaryDivisor: 30, absentDeductionDays: 1 }
+  ]);
+  assert.equal(row.absent, 1);
+  close(row.attendanceDeduction, 1000);
+  close(row.net, 29000);
+});
+
 console.log(`ERP dummy engine tests passed: ${passed}`);
