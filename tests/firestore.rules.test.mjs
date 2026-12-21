@@ -54,11 +54,11 @@ try {
       checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-1/2026-12-22/in/test.jpg" },
       updatedAt: new Date(), updatedBy: "teacher-a"
     });
-    await setDoc(doc(db, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1-2026-12-22"), {
-      staffId: "teacher-1", date: "2026-12-22", leaveRequestId: "leave-test", status: "Approved"
+    await setDoc(doc(db, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1"), {
+      staffId: "teacher-1", blockedDates: ["2026-12-22"], leaveRequestIds: ["leave-test"]
     });
-    await setDoc(doc(db, "schoolDataFresh2027/staffLeaveLocks/records/teacher-2-2026-12-22"), {
-      staffId: "teacher-2", date: "2026-12-22", leaveRequestId: "leave-test-2", status: "Taken"
+    await setDoc(doc(db, "schoolDataFresh2027/staffLeaveLocks/records/teacher-2"), {
+      staffId: "teacher-2", blockedDates: ["2026-12-22"], leaveRequestIds: ["leave-test-2"]
     });
     await setDoc(doc(db, "schoolDataFresh2027/leaveRequests/records/leave-atomic"), {
       employeeId: "teacher-1", fromDate: "2026-12-23", toDate: "2026-12-24", status: "Pending"
@@ -151,15 +151,9 @@ try {
   await assertFails(updateDoc(leaveAtomicRef, { status: "Approved" }));
   const leaveBatch = writeBatch(principal);
   leaveBatch.update(leaveAtomicRef, { status: "Approved" });
-  leaveBatch.set(doc(principal, "schoolDataFresh2027/staffLeaveLockRequests/records/leave-atomic"), {
-    leaveRequestId: "leave-atomic", staffId: "teacher-1", fromDate: "2026-12-23",
-    toDate: "2026-12-24", status: "Approved"
-  });
-  leaveBatch.set(doc(principal, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1-2026-12-23"), {
-    staffId: "teacher-1", date: "2026-12-23", leaveRequestId: "leave-atomic", status: "Approved"
-  });
-  leaveBatch.set(doc(principal, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1-2026-12-24"), {
-    staffId: "teacher-1", date: "2026-12-24", leaveRequestId: "leave-atomic", status: "Approved"
+  leaveBatch.set(doc(principal, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1"), {
+    staffId: "teacher-1", blockedDates: ["2026-12-22", "2026-12-23", "2026-12-24"],
+    leaveRequestIds: ["leave-test", "leave-atomic"]
   });
   await assertSucceeds(leaveBatch.commit());
   console.log("TEST server-enforced leave lock and Director absent override");
