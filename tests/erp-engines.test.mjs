@@ -148,4 +148,28 @@ test("inventory stock movements add purchases and subtract sales", () => {
   assert.equal(stock, 26);
 });
 
+
+test("taken leave overrides conflicting attendance and prevents double payroll deduction", () => {
+  const person = { staffId: "DUMMY-LEAVE", staffCategory: "Teacher", salary: 30000 };
+  const attendance = [
+    { staffId: person.staffId, date: "2026-12-10", status: "Absent" },
+    { staffId: person.staffId, date: "2026-12-11", status: "Absent" }
+  ];
+  const leaves = [
+    { employeeId: person.staffId, fromDate: "2026-12-10", toDate: "2026-12-10", leaveType: "Casual", status: "Taken" },
+    { employeeId: person.staffId, fromDate: "2026-12-11", toDate: "2026-12-11", leaveType: "Unpaid", status: "Taken" }
+  ];
+  const policies = [{ id: "DUMMY-LEAVE-POLICY", scope: "employee", employeeId: person.staffId, dateFrom: "2026-04-01", dateTo: "2027-03-31", casualAllowance: 1 }];
+  const row = calculatePayrollRow(person, attendance, [], "122026", [
+    { id: "DUMMY-RULE", enabled: true, scope: "all", salaryDivisor: 30, absentDeductionDays: 1 }
+  ], leaves, policies);
+  assert.equal(row.absent, 0);
+  assert.equal(row.leaveDaysTaken, 2);
+  assert.equal(row.paidLeaveDays, 1);
+  assert.equal(row.unpaidLeaveDays, 1);
+  close(row.leaveDeduction, 1000);
+  close(row.attendanceDeduction, 0);
+  close(row.net, 29000);
+});
+
 console.log(`ERP dummy engine tests passed: ${passed}`);
