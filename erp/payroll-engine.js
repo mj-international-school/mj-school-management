@@ -35,7 +35,7 @@ export function calculatePayrollRow(person, attendanceRows = [], advances = [], 
   const leaveImpact = calculateLeavePayrollImpact(person, leaveRows, leavePolicies, month);
   const leaveDeduction = money(daily * leaveImpact.unpaidLeaveDays);
   const deduction=money(attendanceDeduction+leaveDeduction+advanceRecovery);
-  return {person,late,half,absent,pendingVerification,lateDeduction:lateDeductionDays,attendanceDeduction,leaveDaysTaken:leaveImpact.leaveDaysTaken,paidLeaveDays:leaveImpact.paidLeaveDays,unpaidLeaveDays:leaveImpact.unpaidLeaveDays,leaveDeduction,advanceRecovery:money(advanceRecovery),deduction,net:money(Math.max(0,salary-deduction)),ruleId:rule.id||"",salaryDivisor:divisor};
+  return {person,late,half,absent,pendingVerification,lateDeduction:lateDeductionDays,attendanceDeduction,leaveDaysTaken:leaveImpact.leaveDaysTaken,paidLeaveDays:leaveImpact.paidLeaveDays,unpaidLeaveDays:leaveImpact.unpaidLeaveDays,unconfiguredLeaveDays:leaveImpact.unconfiguredLeaveDays,leaveDeduction,advanceRecovery:money(advanceRecovery),deduction,net:money(Math.max(0,salary-deduction)),ruleId:rule.id||"",salaryDivisor:divisor};
 }
 export function isPayrollLocked(status) { return status === "Approved" || status === "Paid"; }
 function finite(value) { const n=Number(value); return Number.isFinite(n)?n:0; }
@@ -58,7 +58,7 @@ export function calculateLeavePayrollImpact(person, leaveRows = [], leavePolicie
   const earliestPolicyDate = policies.reduce((min,p)=>p.dateFrom&&p.dateFrom<min?p.dateFrom:min,"9999-12-31");
   const taken = leaveRows.filter(r => String(r.employeeId||"") === staffId && String(r.status||"").toLowerCase() === "taken" && r.fromDate && r.toDate && r.toDate >= earliestPolicyDate && r.fromDate <= monthEnd)
     .sort((a,b) => String(a.fromDate).localeCompare(String(b.fromDate)));
-  let leaveDaysTaken=0,paidLeaveDays=0,unpaidLeaveDays=0;
+  let leaveDaysTaken=0,paidLeaveDays=0,unpaidLeaveDays=0,unconfiguredLeaveDays=0;
   const usedByPolicy = new Map();
   const processedLeaveDates = new Set();
   for (const row of taken) {
@@ -73,7 +73,7 @@ export function calculateLeavePayrollImpact(person, leaveRows = [], leavePolicie
       if(type==="Unpaid"){if(isPayrollMonth){leaveDaysTaken++;unpaidLeaveDays++;}continue;}
       const key=typeKeys[type];
       const policy=key?policies.filter(p=>p.dateFrom&&p.dateTo&&date>=p.dateFrom&&date<=p.dateTo).at(-1):null;
-      if(!policy){if(isPayrollMonth){leaveDaysTaken++;unpaidLeaveDays++;}continue;}
+      if(!policy){if(isPayrollMonth){leaveDaysTaken++;unconfiguredLeaveDays++;}continue;}
       const policyId=String(policy.id||leavePolicies.indexOf(policy)),bucket=policyId+":"+type;
       const used=usedByPolicy.get(bucket)||0,allowance=Math.max(0,finite(policy[key]));
       const paid=used<allowance;
@@ -81,5 +81,5 @@ export function calculateLeavePayrollImpact(person, leaveRows = [], leavePolicie
       if(isPayrollMonth){leaveDaysTaken++;if(paid)paidLeaveDays++;else unpaidLeaveDays++;}
     }
   }
-  return {leaveDaysTaken,paidLeaveDays,unpaidLeaveDays};
+  return {leaveDaysTaken,paidLeaveDays,unpaidLeaveDays,unconfiguredLeaveDays};
 }
