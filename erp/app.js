@@ -101,7 +101,7 @@ function path(name){return collection(db,ROOT,name,"records")}
 async function writeAuditLog(action,collectionName,recordId){try{if(!user)return;await firestoreAddDoc(path("auditLogs"),{action,collection:collectionName,recordId:String(recordId||""),actorUid:user.uid,actorName:profile?.name||profile?.displayName||user.email||"",actorRole:profile?.role||"",occurredAt:serverTimestamp(),occurredAtLocal:new Date().toISOString(),recordType:"auditLogs"})}catch(err){console.warn("Audit log write failed:",err)}}
 async function renderValidationCentre(){
  if(profile?.role!=="director"){content.innerHTML='<div class="notice">ERP Validation Centre is restricted to the Director.</div>';return}
- const permissionModules=[...new Map(modules.filter(m=>m[0]!=="Overview"&&!["ERP Validation Centre","Audit Trail"].includes(m[0])).map(m=>[permissionKey(m[3]),{name:m[0],key:permissionKey(m[3])}])).values()];
+ const permissionModules=modules.filter(m=>m[0]!=="Overview"&&!["ERP Validation Centre","Audit Trail","Director Intelligence Dashboard","Student Achievement & Portfolio"].includes(m[0])).map(m=>({name:m[0],key:permissionKey(m[3])}));
  const duplicateModules=[...new Map(modules.filter(m=>m[0]!=="Overview"&&!["ERP Validation Centre","Audit Trail","Director Intelligence Dashboard","Student Achievement & Portfolio","Settings","School Profile","Reports","Data Backup & Recovery"].includes(m[0])&&m[3]&&m[3]!=="dashboard").map(m=>[m[3],{name:m[0],collection:m[3]}])).values()];
  const actions=["view","add","edit","delete"];
  const makePermission=()=>permissionModules.flatMap(m=>actions.map(a=>({id:"P-"+m.key+"-"+a,module:m.name,key:m.key,action:a,status:"Not Tested",notes:"",evidence:""})));
