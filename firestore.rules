@@ -82,8 +82,10 @@ service cloud.firestore {
       );
     }
     function studentCanReadClassRecord(name) {
-      return student() && name in ['assignments','academicSyllabus','academicResources'] &&
-        profile().className is string && ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className]))) &&
+      let parentAllowed = schoolRole('parent') && permissionGranted('aiAcademics', 'view');
+      return (student() || parentAllowed) && name in ['assignments','academicSyllabus','academicResources','classwork','holidayHomework'] &&
+        profile().className is string && profile().admissionNo is string &&
+        ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className]))) &&
         (name == 'academicSyllabus' || resource.data.status == 'Published');
     }
     function studentOwnsRecord() {
@@ -108,7 +110,9 @@ service cloud.firestore {
         recordId == 'SUB-' + request.resource.data.assignmentId + '-' + request.auth.uid;
     }
     function studentCanReadHomework() {
-      return student() && profile().className is string &&
+      let parentAllowed = schoolRole('parent') && permissionGranted('aiAcademics', 'view');
+      return (student() || parentAllowed) && profile().className is string &&
+        profile().admissionNo is string && resource.data.status == 'Published' &&
         ((resource.data.className is string && classInList(resource.data.className, [profile().className])) || (resource.data.cls is string && classInList(resource.data.cls, [profile().className])));
     }
     function studentCanReadOwnFinance(collectionName) {
