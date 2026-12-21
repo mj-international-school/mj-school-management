@@ -57,6 +57,9 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1-2026-12-22"), {
       staffId: "teacher-1", date: "2026-12-22", leaveRequestId: "leave-test", status: "Approved"
     });
+    await setDoc(doc(db, "schoolDataFresh2027/staffLeaveLocks/records/teacher-2-2026-12-22"), {
+      staffId: "teacher-2", date: "2026-12-22", leaveRequestId: "leave-test-2", status: "Taken"
+    });
   });
 
   console.log("TEST student own fee access");
@@ -142,8 +145,8 @@ try {
 
   console.log("TEST server-enforced leave lock and Director absent override");
   const leaveDayRef = doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22");
-  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22-new"), {
-    id: "teacher-1-2026-12-22-new", staffId: "teacher-1", staffName: "Teacher One",
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-2-2026-12-22"), {
+    id: "teacher-2-2026-12-22", staffId: "teacher-1", staffName: "Teacher One",
     date: "2026-12-22", entryType: "Proxy", status: "Pending Verification", proxyName: "Proxy",
     proxyReason: "Test", updatedAt: serverTimestamp(), updatedBy: "principal-a"
   }));
@@ -159,11 +162,11 @@ try {
     overriddenAt: "2026-12-22T16:00:00.000Z", overriddenBy: "director-a",
     updatedAt: serverTimestamp(), updatedBy: "director-a"
   }));
-  await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22-new"), {
-    id: "teacher-1-2026-12-22-new", staffId: "teacher-1", staffName: "Teacher One",
+  await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-2-2026-12-22"), {
+    id: "teacher-2-2026-12-22", staffId: "teacher-1", staffName: "Teacher One",
     date: "2026-12-22", entryType: "Self", status: "Attendance Incomplete",
     checkInAt: "2026-12-22T09:45:00.000Z", checkInTime: "09:45",
-    checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-1/2026-12-22/in/blocked.jpg" },
+    checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-2/2026-12-22/in/blocked.jpg" },
     updatedAt: serverTimestamp(), updatedBy: "teacher-a"
   }));
   console.log("TEST Director access");
