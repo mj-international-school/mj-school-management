@@ -254,6 +254,7 @@ service cloud.firestore {
               (studentReadableCollection(module) && studentOwnsRecord()) ||
               teacherCanReadRecord(module) ||
               schoolDirector() ||
+              (module == 'rolePermissions' && recordId == 'settings' && hasProfile()) ||
               (customSchoolRole() && schoolPermission(module, 'view')) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view') && !directorOnlyCollection(module)) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
