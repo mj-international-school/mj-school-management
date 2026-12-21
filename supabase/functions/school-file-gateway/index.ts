@@ -102,6 +102,7 @@ async function findStudentByAdmissionNo(admissionNo: string, accessToken: string
 
 function permissionModule(folder: string) {
   if (folder === "academicAttachments" || folder === "academic-work") return "aiAcademics";
+  if (folder === "staff") return "staff";
   if (folder === "schoolSettings") return "schoolDetails";
   return null;
 }
@@ -172,8 +173,9 @@ Deno.serve(async (request) => {
     const parts = path.split("/");
     const isAcademicAttachment = (folder === "academicAttachments" && parts.length === 3) || (folder === "academic-work" && parts.length === 4 && ["homework","classwork","assignments","holidayHomework","academicResources"].includes(parts[1]));
     const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && parts.length === 6;
+    const isStaffProfile = folder === "staff" && parts.length === 3;
     const isSchoolArtwork = folder === "schoolSettings" && !path.startsWith("schoolSettings/staffAttendance/");
-    if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork) return respond(400, { error: "File path does not match an approved school storage path" });
+    if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork && !isStaffProfile) return respond(400, { error: "File path does not match an approved school storage path" });
 
     const accessToken = await googleAccessToken();
     const user = await getFirestoreDocument(`users/${uid}`, accessToken);
@@ -215,7 +217,7 @@ Deno.serve(async (request) => {
     if (isSchoolArtwork && operation !== "download" && !isDirector) {
       return respond(403, { error: "Only the Director can change school identity artwork" });
     }
-    if (operation === "upload" && (isSchoolArtwork || isStaffAttendance)) {
+    if (operation === "upload" && (isSchoolArtwork || isStaffAttendance || isStaffProfile)) {
       const mime = String(contentType || "");
       if (!/^image\/(png|jpeg|webp)$/.test(mime) || typeof fileBase64 !== "string") {
         return respond(400, { error: "School artwork and attendance photos must be PNG, JPG or WEBP images" });
@@ -240,7 +242,7 @@ Deno.serve(async (request) => {
       return respond(413, { error: "Academic attachments must be 15 MB or smaller" });
     }
 
-    if (isStaffAttendance) {
+    if (isStaffProfile) {\n      const staffId = parts[1];\n      const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);\n      if (!staff) return respond(403, { error: "Staff record not found" });\n      const allowed = isDirector || permissionAllowed(settings, uid, role, "staff", operation === "download" ? "view" : operation === "delete" ? "delete" : "add") || (operation === "upload" && permissionAllowed(settings, uid, role, "staff", "edit"));\n      if (!allowed) return respond(403, { error: "Your staff profile document permission does not allow this action" });\n    }\n\n    if (isStaffAttendance) {
       const parts = path.split("/");
       const staffId = parts[2];
       const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
