@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - reconcile/supabase-storage-fresh-erp
+      - fresh-app-rebuild
   pull_request:
     branches:
       - fresh-app-rebuild
