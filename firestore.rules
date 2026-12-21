@@ -248,22 +248,17 @@ service cloud.firestore {
          (request.auth.token.email is string && resource.data.get('email','') == request.auth.token.email));
     }
     function canWriteStaffAttendance(staffId, actionName) {
-      let userData = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      let roleName = userData.get('role', '');
       let staffPath = staffRecordPath(staffId);
       let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
       let staffData = exists(staffPath) ? get(staffPath).data : {};
-      let allowed = roleName == 'director' ? true :
-        (roleName in ['principal','vice_principal','teacher']
-          ? !permissionDenied('staffAttendance', actionName)
-          : permissionGranted('staffAttendance', actionName));
-      return userData.get('active', false) == true && allowed && staffId is string &&
-        (roleName == 'director' ||
-         (roleName in ['principal','vice_principal'] &&
-          ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath))) ||
-         (roleName == 'teacher' && teacherOwnsStaff(staffId)) ||
-         (!(roleName in ['director','principal','vice_principal','teacher','student','parent']) &&
-          ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath))));
+      let permitted = !permissionDenied('staffAttendance', actionName);
+      let manager = (schoolPrincipal() || schoolVicePrincipal()) &&
+        ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath));
+      let selfTeacher = schoolTeacher() && teacherOwnsStaff(staffId);
+      let supportStaff = customSchoolRole() && permissionGranted('staffAttendance', actionName) &&
+        ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath));
+      return signedIn() && hasProfile() && staffId is string && permitted &&
+        (schoolDirector() || manager || selfTeacher || supportStaff);
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
