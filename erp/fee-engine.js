@@ -26,7 +26,7 @@ export function calculateFeeTotals({ charges = [], payments = [], discounts = []
     discount += raw;
   }
   discount = money(Math.min(due, discount));
-  return { due, discount, paid, balance: money(Math.max(0, due - discount - paid)) };
+  return { due, discount, paid, balance: money(Math.max(0, due - discount - paid)), creditBalance: money(Math.max(0, paid + discount - due)) };
 }
 
 export function calculateFinancialBalances({ students = [], charges = [], payments = [], discounts = [] } = {}) {
