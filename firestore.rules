@@ -251,6 +251,7 @@ service cloud.firestore {
               (module == 'homework' && parentCanReadHomework()) ||
               (schoolTeacher() && teacherCanReadRecord(module)) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view')) ||
+              (customSchoolRole() && schoolPermission(module, 'view')) ||
               schoolDirector()
             )
           : (
