@@ -223,13 +223,16 @@ service cloud.firestore {
          (request.auth.token.email is string && resource.data.get('email','') == request.auth.token.email));
     }
     function managerCanMarkStaff(staffId) {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let userData = exists(userPath) ? get(userPath).data : {};
+      let roleName = userData.get('role', '');
       let teacherStaffPath = staffRecordPath(staffId);
       let supportStaffPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
-      return schoolDirector() ||
-        ((schoolPrincipal() || schoolVicePrincipal()) && staffId is string &&
-         ((exists(teacherStaffPath) &&
-           !(get(teacherStaffPath).data.get('staffCategory','') in ['Principal', 'Vice Principal'])) ||
-          exists(supportStaffPath)));
+      let teacherStaff = exists(teacherStaffPath) ? get(teacherStaffPath).data : {};
+      return userData.get('active', false) == true &&
+        (roleName == 'director' ||
+         (roleName in ['principal','vice_principal'] && staffId is string &&
+          ((exists(teacherStaffPath) && !(teacherStaff.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportStaffPath))));
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
@@ -256,42 +259,51 @@ service cloud.firestore {
                 (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
               (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
             );
-      allow create: if schoolPermission(module, 'add') && (
-        schoolDirector() ||
-        (customSchoolRole() && schoolPermission(module, 'add')) ||
-        (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
-         ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
-        (schoolRole('student') && module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) ||
-        (schoolTeacher() && (
-          (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
-          (module == 'staffAttendance' && request.resource.data.recordType == 'staffAttendance' &&
-            request.resource.data.staffUid == request.auth.uid && teacherOwnsStaff(request.resource.data.staffId) &&
-            request.resource.data.markedBy == request.auth.uid && request.resource.data.id == request.resource.data.staffId &&
-            request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
-            request.resource.data.status in ['Present','Late'] && request.resource.data.arrival is string &&
-            request.resource.data.arrivalPhotoUrl is string && request.resource.data.arrivalPhotoPath is string &&
-            request.resource.data.arrivalCapturedAt == request.time && request.resource.data.updatedAt == request.time)
-          || teacherCanWriteRecord(module, 'add')
-        ))
-      );
-      allow update: if schoolPermission(module, 'edit') && (
-        schoolDirector() ||
-        (customSchoolRole() && schoolPermission(module, 'edit')) ||
-        (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) && module != 'staffAttendance') ||
-         ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId))) ||
-        (schoolTeacher() && (
-          (module == 'staffAttendance' && resource.data.recordType == 'staffAttendance' &&
-            resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
-            request.resource.data.staffId == resource.data.staffId &&
-            request.resource.data.recordType == 'staffAttendance' &&
-            request.resource.data.date == resource.data.date && request.resource.data.departure is string &&
-            request.resource.data.departurePhotoUrl is string && request.resource.data.departureCapturedAt == request.time &&
-            request.resource.data.updatedAt == request.time && teacherOwnsStaff(resource.data.staffId) &&
-            recordId == resource.data.staffId + '-' + resource.data.date &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['departure','departurePhotoUrl','departurePhotoPath','departureCapturedAt','earlyMinutes','updatedAt'])) ||
-          teacherCanWriteRecord(module, 'edit')
-        ))
-      );
+      allow create: if module == 'staffAttendance'
+        ? (
+            (schoolPermission(module, 'add') && managerCanMarkStaff(request.resource.data.staffId) &&
+             request.resource.data.staffId is string && request.resource.data.date is string &&
+             recordId == request.resource.data.staffId + '-' + request.resource.data.date) ||
+            (schoolPermission(module, 'add') && schoolTeacher() &&
+             request.resource.data.staffUid == request.auth.uid &&
+             request.resource.data.staffId is string && teacherOwnsStaff(request.resource.data.staffId) &&
+             request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+             request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
+             request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
+             request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt == request.time)
+          )
+        : schoolPermission(module, 'add') && (
+            schoolDirector() ||
+            (customSchoolRole() && schoolPermission(module, 'add')) ||
+            (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+             ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
+            (schoolRole('student') && module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) ||
+            (schoolTeacher() && (
+              (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
+              teacherCanWriteRecord(module, 'add')
+            ))
+          );
+      allow update: if module == 'staffAttendance'
+        ? (
+            schoolPermission(module, 'edit') &&
+            (schoolDirector() ||
+             (schoolPrincipal() || schoolVicePrincipal()) && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId) &&
+               request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date &&
+               recordId == request.resource.data.staffId + '-' + request.resource.data.date ||
+             schoolTeacher() && resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
+               request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date &&
+               request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
+               request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
+               request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt == request.time &&
+               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy'])
+            )
+          )
+        : schoolPermission(module, 'edit') && (
+            schoolDirector() ||
+            (customSchoolRole() && schoolPermission(module, 'edit')) ||
+            ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
+            teacherCanWriteRecord(module, 'edit')
+          );
       allow delete: if schoolPermission(module, 'delete') && (
         schoolDirector() || (customSchoolRole() && schoolPermission(module, 'delete')) || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module) &&
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
