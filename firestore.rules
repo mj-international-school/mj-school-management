@@ -155,6 +155,9 @@ service cloud.firestore {
         collectionName == 'schoolAssets' ? 'assets' :
         collectionName in ['schoolVisitors','schoolComplaints'] ? 'schoolOperations' :
         collectionName == 'staffTasks' ? 'staff' :
+        collectionName == 'substituteDuties' ? 'schedules' :
+        collectionName == 'parentMeetings' ? 'schoolOperations' :
+        collectionName == 'studentHealth' ? 'studentHealth' :
         collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance','teacherAttendanceRequests'] ? 'attendance' :
         collectionName in ['staffAttendance'] ? 'attendance' :
         collectionName in ['staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork','otherStaff'] ? 'staff' :
