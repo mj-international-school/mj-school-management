@@ -235,6 +235,9 @@ service cloud.firestore {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
       allow get, list: if
         (studentReadableCollection(module) && studentOwnsRecord()) ||
+        studentCanReadClassRecord(module) ||
+        parentCanReadClassRecord(module) ||
+        (module == 'homework' && (studentCanReadHomework() || parentCanReadHomework())) ||
         teacherCanReadRecord(module) ||
         ((schoolPermission(module, 'view') || (module == 'schoolSettings' && hasProfile()) ||
           (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
@@ -262,9 +265,6 @@ service cloud.firestore {
            (schoolRole('student') && module in ['examMarks','examReportDetails'] &&
              resource.data.admissionNo == profile().get('admissionNo','') &&
              (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
-           studentCanReadClassRecord(module) ||
-           parentCanReadClassRecord(module) ||
-           (module == 'homework' && (studentCanReadHomework() || parentCanReadHomework())) ||
            (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid))
         );
       allow create: if schoolPermission(module, 'add') && (
