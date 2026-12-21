@@ -254,7 +254,7 @@ service cloud.firestore {
       let permitted = !permissionDenied('staffAttendance', actionName);
       let manager = (schoolPrincipal() || schoolVicePrincipal()) &&
         ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath));
-      let selfTeacher = schoolTeacher() && teacherOwnsStaff(staffId);
+      let selfTeacher = schoolTeacher() && (staffId == request.auth.uid || staffData.get('userId','') == request.auth.uid || staffData.get('uid','') == request.auth.uid || staffData.get('authUid','') == request.auth.uid || (request.auth.token.email is string && staffData.get('email','') == request.auth.token.email));
       let supportStaff = customSchoolRole() && permissionGranted('staffAttendance', actionName) &&
         ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath));
       return signedIn() && hasProfile() && staffId is string && permitted &&
