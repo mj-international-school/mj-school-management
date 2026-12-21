@@ -56,6 +56,7 @@ try {
   const studentPublished = await getDocs(query(
     collection(student, "schoolDataFresh2027/homework/records"),
     where("className", "in", ["5", "Class 5"]),
+    where("section", "==", "A"),
     where("status", "==", "Published"),
     limit(1000)
   ));
@@ -63,6 +64,7 @@ try {
   const parentPublished = await getDocs(query(
     collection(parent, "schoolDataFresh2027/homework/records"),
     where("className", "in", ["5", "Class 5"]),
+    where("section", "==", "A"),
     where("status", "==", "Published"),
     limit(1000)
   ));
