@@ -9,6 +9,7 @@ export function calculateFeeTotals({ charges = [], payments = [], discounts = []
     const eligible = scopedCharges
       .filter(c => !item.period || String(c.period ?? "") === String(item.period))
       .filter(c => !item.feeHead || String(c.feeHead ?? "").toLowerCase() === String(item.feeHead).toLowerCase())
+      .filter(c => { const date = String(c.dateISO || c.date || "").slice(0,10); const from = String(item.effectiveFrom || "").slice(0,10); const until = String(item.effectiveUntil || "").slice(0,10); return (!from || !date || date >= from) && (!until || !date || date <= until); })
       .reduce((sum, c) => sum + Math.max(0, finite(c.amount)), 0);
     if (eligible <= 0) continue;
     const kind = String(item.discountType ?? "").toLowerCase();
@@ -55,6 +56,9 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
     if (feeStartMonth && feeStartMonth > yyyy + mm) continue;
     for (const structure of structures) {
       if (structure.status === "Inactive" || structure.frequency !== "Monthly" || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
+      const chargeDate = yyyy + "-" + mm + "-01";
+      if (structure.effectiveFrom && String(structure.effectiveFrom).slice(0,10) > chargeDate) continue;
+      if (structure.effectiveUntil && String(structure.effectiveUntil).slice(0,10) < chargeDate) continue;
       const feeHead = String(structure.feeHead || "Tuition Fee").trim(), amount = finite(structure.amount);
       if (!feeHead || amount <= 0) continue;
       const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -85,6 +89,8 @@ export function buildPeriodicChargePlan({ students = [], structures = [], existi
     if (!admissionNo || ["Inactive","Left","Withdrawn"].includes(String(student.status ?? ""))) continue;
     for (const structure of structures) {
       if (structure.status === "Inactive" || structure.frequency !== frequency || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
+      if (structure.effectiveFrom && String(structure.effectiveFrom).slice(0,10) > dateISO) continue;
+      if (structure.effectiveUntil && String(structure.effectiveUntil).slice(0,10) < dateISO) continue;
       const feeHead = String(structure.feeHead || (isAnnual ? "Annual Fee" : frequency + " Fee")).trim(), amount = finite(structure.amount);
       if (!feeHead || amount <= 0) continue;
       const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
