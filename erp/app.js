@@ -227,7 +227,7 @@ $("#printFeeLedger").onclick=()=>printStudentRows([{...student,feeCharges:ownCha
 }
 function feeReminderLinks(student){
 if(Number(student.balance)<=0||!student.phone)return "—";
-let phone=String(student.phone).replace(/\\D/g,"");if(phone.length===10)phone="91"+phone;
+let phone=String(student.phone).replace(/\D/g,"");if(phone.length===10)phone="91"+phone;
 if(phone.length!==12||!phone.startsWith("91"))return "Invalid phone";
 const message=encodeURIComponent("Dear Parent, the outstanding school fee balance for "+(student.name||"your child")+" (Admission No. "+student.admissionNo+") is ₹"+Number(student.balance).toLocaleString("en-IN")+". Kindly clear the dues. Thank you, M.J. International School.");
 return '<a target="_blank" rel="noopener" href="https://wa.me/'+phone+'?text='+message+'">WhatsApp</a> · <a href="sms:'+phone+'?body='+message+'">SMS</a>';
