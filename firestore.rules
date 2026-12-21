@@ -234,7 +234,7 @@ service cloud.firestore {
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
       allow get, list: if
-        (studentReadableCollection(module) && studentOwnsRecord()) ||
+        (studentReadableCollection(module) && module != 'homework' && studentOwnsRecord()) ||
         studentCanReadClassRecord(module) ||
         parentCanReadClassRecord(module) ||
         (module == 'homework' && (studentCanReadHomework() || parentCanReadHomework())) ||
