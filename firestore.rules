@@ -151,13 +151,13 @@ service cloud.firestore {
         collectionName in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' :
         collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs','feeStructures','feeDiscounts','studentTransportFees'] ? 'fees' :
         collectionName in ['stockMovements'] ? 'inventory' :
-        collectionName in ['expenses','vendors','vendorTransactions','accountSettings','schoolOtherIncome','cashSales','salesReturns','cashClosings'] ? 'accounts' :
+        collectionName in ['expenses','vendors','vendorTransactions','accountSettings','schoolOtherIncome','cashSales','salesReturns','cashClosings','cashbook'] ? 'accounts' :
         collectionName in ['teacherAttendance','adminAttendance','otherStaffAttendance','teacherAttendanceRequests'] ? 'attendance' :
         collectionName in ['staffAttendance'] ? 'attendance' :
         collectionName in ['staffAdvances','staffPayments','payrollRecords','staffPolicyRules','staffPolicyAudit','staffWork','otherStaff'] ? 'staff' :
         collectionName in ['personSchedules','scheduleTemplates','specialDutyAssignments','schoolCalendarOverrides','staffWork'] ? 'schedules' :
         collectionName in ['schoolHolidays','studentClosures','holidays'] ? 'holidays' :
-        collectionName == 'studentDrafts' ? 'students' :
+        collectionName in ['transportRoutes','vehicles','transportStaff','vehicleMaintenance'] ? 'transport' :\n        collectionName == 'studentDrafts' ? 'students' :
         collectionName == 'notices' ? 'communication' :
         collectionName == 'libraryBooks' ? 'library' :
         collectionName == 'inventoryItems' ? 'inventory' :
