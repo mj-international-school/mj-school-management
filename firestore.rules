@@ -223,17 +223,26 @@ service cloud.firestore {
          resource.data.get('authUid','') == request.auth.uid ||
          (request.auth.token.email is string && resource.data.get('email','') == request.auth.token.email));
     }
-    function managerCanMarkStaff(staffId) {
-      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      let userData = exists(userPath) ? get(userPath).data : {};
+    function canWriteStaffAttendance(staffId, actionName) {
+      let userData = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       let roleName = userData.get('role', '');
-      let teacherStaffPath = staffRecordPath(staffId);
-      let supportStaffPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
-      let teacherStaff = exists(teacherStaffPath) ? get(teacherStaffPath).data : {};
-      return userData.get('active', false) == true &&
+      let staffPath = staffRecordPath(staffId);
+      let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
+      let staffData = exists(staffPath) ? get(staffPath).data : {};
+      let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = exists(settingsPath) ? get(settingsPath).data : {};
+      let allowed = roleName == 'director' ? true :
+        settings.get('users', {}).get(request.auth.uid, {}).get('attendance', {}).get(actionName,
+          settings.get('roles', {}).get(roleName, {}).get('attendance', {}).get(actionName,
+            roleName in ['principal','vice_principal','teacher']));
+      return userData.get('active', false) == true && allowed == true && staffId is string &&
         (roleName == 'director' ||
-         (roleName in ['principal','vice_principal'] && staffId is string &&
-          ((exists(teacherStaffPath) && !(teacherStaff.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportStaffPath))));
+         ((roleName in ['principal','vice_principal'] || roleName in ['office_manager','accountant']) &&
+          ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath))) ||
+         (roleName == 'teacher' &&
+          (staffId == request.auth.uid || staffData.get('userId','') == request.auth.uid ||
+           staffData.get('uid','') == request.auth.uid || staffData.get('authUid','') == request.auth.uid ||
+           (request.auth.token.email is string && staffData.get('email','') == request.auth.token.email))));
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
@@ -261,23 +270,18 @@ service cloud.firestore {
               (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
             );
       allow create: if module == 'staffAttendance'
-        ? (
-            (schoolPermission(module, 'add') && managerCanMarkStaff(request.resource.data.staffId) &&
-             request.resource.data.staffId is string && request.resource.data.date is string &&
-             recordId == request.resource.data.staffId + '-' + request.resource.data.date) ||
-            (schoolPermission(module, 'add') && schoolTeacher() &&
-             request.resource.data.staffUid == request.auth.uid &&
-             request.resource.data.staffId is string && teacherOwnsStaff(request.resource.data.staffId) &&
-             request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
-             request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
-             request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
-             request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt == request.time)
-          )
+        ? (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
+           request.resource.data.date is string &&
+           recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+           (schoolTeacher()
+             ? (request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
+                request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
+                request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt == request.time)
+             : true))
         : schoolPermission(module, 'add') && (
             schoolDirector() ||
             (customSchoolRole() && schoolPermission(module, 'add')) ||
-            (((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
-             ((schoolPrincipal() || schoolVicePrincipal()) && module == 'staffAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && recordId == request.resource.data.staffId + '-' + request.resource.data.date && managerCanMarkStaff(request.resource.data.staffId))) ||
+            ((schoolPrincipal() || schoolVicePrincipal()) && !directorOnlyCollection(module)) ||
             (schoolRole('student') && module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) ||
             (schoolTeacher() && (
               (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
@@ -285,20 +289,18 @@ service cloud.firestore {
             ))
           );
       allow update: if module == 'staffAttendance'
-        ? (
-            schoolPermission(module, 'edit') &&
-            (schoolDirector() ||
-             (schoolPrincipal() || schoolVicePrincipal()) && managerCanMarkStaff(resource.data.staffId) && managerCanMarkStaff(request.resource.data.staffId) &&
-               request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date &&
-               recordId == request.resource.data.staffId + '-' + request.resource.data.date ||
-             schoolTeacher() && resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
-               request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date &&
-               request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
-               request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
-               request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt == request.time &&
-               request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy'])
-            )
-          )
+        ? (canWriteStaffAttendance(resource.data.staffId, 'edit') &&
+           request.resource.data.staffId == resource.data.staffId &&
+           request.resource.data.date == resource.data.date &&
+           recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+           (schoolTeacher()
+             ? (resource.data.staffUid == request.auth.uid && request.resource.data.staffUid == request.auth.uid &&
+                request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
+                request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
+                request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt == request.time &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy'])
+               )
+             : true))
         : schoolPermission(module, 'edit') && (
             schoolDirector() ||
             (customSchoolRole() && schoolPermission(module, 'edit')) ||
