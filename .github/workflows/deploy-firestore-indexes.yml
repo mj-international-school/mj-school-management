@@ -1,0 +1,41 @@
+name: Deploy fresh ERP Firestore indexes
+
+on:
+  push:
+    branches:
+      - fresh-app-rebuild
+    paths:
+      - "firestore.indexes.json"
+      - "firebase.json"
+      - ".github/workflows/deploy-firestore-indexes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-indexes:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Authenticate with Firebase
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+      - name: Deploy Firestore indexes only
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT != '' }}
+        run: |
+          npm install --global firebase-tools
+          firebase deploy --only firestore:indexes --project mj-international-sch --non-interactive
+      - name: Explain skipped deployment
+        if: ${{ env.FIREBASE_SERVICE_ACCOUNT == '' }}
+        run: echo "Index deployment skipped because FIREBASE_SERVICE_ACCOUNT repository secret is not configured."
