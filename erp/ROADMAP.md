@@ -117,3 +117,11 @@ A feature is production-ready only after the release gates above pass and the re
 - Added inventory minimum/reorder level field and low-stock alerts.
 - Added purchase order creation with supplier, item, quantity, unit cost and expected delivery date. Receiving a purchase order updates inventory and stock movement records transactionally; partial receipts are supported.
 - Purchase order access follows the existing inventory permission group. No sample records are created.
+
+
+## School operations additions (21 Dec 2026)
+- Added a school asset register for furniture, IT, electrical, laboratory, sports, library, vehicles and fixtures. Records support asset tags, purchase cost/date, supplier, location, custodian, condition, warranty, maintenance due and lifecycle status. Use status changes (including Lost/Disposed) rather than deleting historical assets.
+- Added a visitor register with entry/check-out details, host, purpose, visitor type and pass number.
+- Added a complaints and grievances register with category, priority, assignment, due date, status, resolution and Director review notes.
+- Added a staff task register for assignments, deadlines, priorities, progress and completion.
+- These modules create no sample records. Access is Director-controlled through new Assets and School Operations permission groups; staff tasks use the existing Staff permission group.
