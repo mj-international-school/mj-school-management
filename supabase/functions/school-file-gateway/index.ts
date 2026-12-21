@@ -75,6 +75,31 @@ async function getFirestoreDocument(path: string, accessToken: string) {
   return firestoreFields(await response.json());
 }
 
+async function findStudentByAdmissionNo(admissionNo: string, accessToken: string) {
+  const parent = `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/schoolDataFresh2027/students`;
+  const response = await fetch(`https://firestore.googleapis.com/v1/${parent}:runQuery`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "records" }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: "admissionNo" },
+            op: "EQUAL",
+            value: { stringValue: admissionNo },
+          },
+        },
+        limit: 1,
+      },
+    }),
+  });
+  if (!response.ok) throw new Error("Could not resolve the linked student record");
+  const results = await response.json();
+  const document = Array.isArray(results) ? results.find((item: any) => item.document)?.document : null;
+  return document ? firestoreFields(document) : null;
+}
+
 function permissionModule(folder: string) {
   if (folder === "academicAttachments" || folder === "academic-work") return "aiAcademics";
   if (folder === "schoolSettings") return "schoolDetails";
@@ -170,8 +195,10 @@ Deno.serve(async (request) => {
         if (!post || post.status !== "Published") return respond(403, { error: "This learning attachment is not published" });
         const admissionNo = String(user.admissionNo || user.admissionNumber || user.studentAdmissionNo || user.studentAdmissionNumber || user.childAdmissionNo || user.linkedAdmissionNo || "");
         if (!admissionNo) return respond(403, { error: "No linked student admission number is configured for this account" });
-        const student = await getFirestoreDocument(`schoolDataFresh2027/students/records/${admissionNo}`, accessToken);
-        if (!student) return respond(403, { error: "Linked student record was not found" });
+        const linkedRecordId = String(user.studentRecordId || user.studentId || "");
+        const student = (linkedRecordId ? await getFirestoreDocument(`schoolDataFresh2027/students/records/${linkedRecordId}`, accessToken) : null) ||
+          await findStudentByAdmissionNo(admissionNo, accessToken);
+        if (!student || String(student.admissionNo || "") !== admissionNo) return respond(403, { error: "Linked student record was not found" });
         const studentClass = String(student.officeClassAllotted || student.className || student.allocatedClass || "");
         const studentSection = String(student.officeSectionAllotted || student.section || student.allocatedSection || "A");
         const sameClass = studentClass.toLowerCase().replace(/^class\s*/, "") === String(post.className || "").toLowerCase().replace(/^class\s*/, "");
