@@ -79,3 +79,13 @@
  .module-head>.form-actions #vcSave{grid-column:1/-1}
  .module-head>.form-actions #healthRefresh{grid-column:1/-1}
 }
+
+/* Prevent the mobile navigation flex container from compressing group rows */
+#nav>.nav-home,#nav>.nav-group{flex:0 0 auto;min-height:0}
+#nav .nav-group-toggle{min-height:42px;flex:0 0 auto;line-height:1.25;white-space:normal}
+#nav .nav-submenu{flex:0 0 auto;min-height:0}
+@media(max-width:650px){
+ #nav{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+ #nav>.nav-home,#nav>.nav-group{flex-shrink:0}
+ #nav .nav-group-toggle{min-height:46px}
+}
