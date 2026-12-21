@@ -136,6 +136,12 @@ try {
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
   await assertSucceeds(setDoc(doc(director, "schoolDataFresh2027/salesReturns/records/return-a"), { amount: 100, status: "Recorded" }));
   await assertSucceeds(setDoc(doc(director, "schoolDataFresh2027/cashClosings/records/2026-12-21"), { date: "2026-12-21", status: "Closed" }));
+  console.log("TEST Director-only ERP Validation Centre access");
+  const validationRef = doc(director, "schoolDataFresh2027/validationCentre/records/current");
+  await assertSucceeds(setDoc(validationRef, { summary: { pct: 0 }, permissionChecks: [], duplicateChecks: [], updatedBy: "director-a" }));
+  await assertSucceeds(getDoc(validationRef));
+  await assertFails(getDoc(doc(principal, "schoolDataFresh2027/validationCentre/records/current")));
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/validationCentre/records/unauthorised"), { summary: { pct: 100 } }));
   console.log("TEST append-only Director audit trail and actor validation");
   const auditEntry = doc(principal, "schoolDataFresh2027/auditLogs/records/audit-principal");
   await assertSucceeds(setDoc(auditEntry, {
