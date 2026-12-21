@@ -14,7 +14,7 @@ service cloud.firestore {
     function hasProfile() { return role() != ''; }
     // The existing Director Firebase Auth account is trusted for initial bootstrap.
     function directorOnlyCollection(name) {
-      return name in ['rolePermissions','payrollRecords','staffPayments','staffPolicyRules','staffPolicyAudit'];
+      return name in ['rolePermissions','payrollRecords','staffPayments','staffPolicyRules','staffPolicyAudit','approvalPolicies'];
     }
     function director() {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' ||
@@ -67,7 +67,7 @@ service cloud.firestore {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
     }
     function studentReadableCollection(name) {
-      return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts'];
+      return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts', 'examMarks'];
     }
     function teacherCanReadRecord(name) {
       let uid = signedIn() ? request.auth.uid : 'anonymous';
@@ -108,6 +108,17 @@ service cloud.firestore {
         admissionNo is string &&
         ((resource.data.admissionNo is string && resource.data.admissionNo == admissionNo) ||
          (resource.data.adm is string && resource.data.adm == admissionNo));
+    }
+    function parentOwnsRecord(moduleName) {
+      let uid = signedIn() ? request.auth.uid : 'anonymous';
+      let userPath = /databases/$(database)/documents/users/$(uid);
+      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      let admissionNo = userData.get('admissionNo', '');
+      return userData.get('active', false) == true && userData.get('role', '') == 'parent' &&
+        admissionNo is string && admissionNo != '' &&
+        ((resource.data.admissionNo is string && resource.data.admissionNo == admissionNo) ||
+         (resource.data.adm is string && resource.data.adm == admissionNo)) &&
+        (moduleName != 'examMarks' || resource.data.get('resultStatus', '') == 'Published');
     }
     function studentCanSubmitAssignment(recordId) {
       let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
@@ -250,7 +261,7 @@ service cloud.firestore {
         (module in ['homework','classwork','assignments','academicSyllabus','academicResources','holidayHomework'])
           ? canReadAcademicRecord(module, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))
           : (
-              (studentReadableCollection(module) && studentOwnsRecord()) ||
+              (studentReadableCollection(module) && (studentOwnsRecord() || parentOwnsRecord(module))) ||
               teacherCanReadRecord(module) ||
               schoolDirector() ||
               (module == 'rolePermissions' && recordId == 'settings' && hasProfile()) ||
