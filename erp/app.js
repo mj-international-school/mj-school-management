@@ -978,7 +978,7 @@ async function renderLeaveWorkspace(){
  const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
  const setLeaveStatus=async(r,status,extra={})=>{
   const start=String(r.fromDate||"").slice(0,10),end=String(r.toDate||"").slice(0,10);
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(start)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(end)||end<start)throw Error("Leave date range is invalid.");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<start)throw Error("Leave date range is invalid.");
   const staffId=String(r.employeeId||"");if(!staffId)throw Error("Employee ID is missing from this leave request.");
   const effective=requests.filter(x=>String(x.employeeId||"")===staffId&&x.id!==r.id&&["Approved","Taken"].includes(String(x.status||"")));
   if(status==="Approved"||status==="Taken")effective.push({...r,status});
