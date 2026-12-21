@@ -146,7 +146,7 @@ try {
   console.log("TEST server-enforced leave lock and Director absent override");
   const leaveDayRef = doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22");
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-2-2026-12-22"), {
-    id: "teacher-2-2026-12-22", staffId: "teacher-1", staffName: "Teacher One",
+    id: "teacher-2-2026-12-22", staffId: "teacher-2", staffName: "Teacher Two",
     date: "2026-12-22", entryType: "Proxy", status: "Pending Verification", proxyName: "Proxy",
     proxyReason: "Test", updatedAt: serverTimestamp(), updatedBy: "principal-a"
   }));
@@ -162,12 +162,12 @@ try {
     overriddenAt: "2026-12-22T16:00:00.000Z", overriddenBy: "director-a",
     updatedAt: serverTimestamp(), updatedBy: "director-a"
   }));
-  await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-2-2026-12-22"), {
-    id: "teacher-2-2026-12-22", staffId: "teacher-1", staffName: "Teacher One",
+  await assertFails(setDoc(doc(otherTeacher, "schoolDataFresh2027/staffAttendance/records/teacher-2-2026-12-22"), {
+    id: "teacher-2-2026-12-22", staffId: "teacher-2", staffName: "Teacher Two", staffUid: "teacher-b",
     date: "2026-12-22", entryType: "Self", status: "Attendance Incomplete",
     checkInAt: "2026-12-22T09:45:00.000Z", checkInTime: "09:45",
     checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-2/2026-12-22/in/blocked.jpg" },
-    updatedAt: serverTimestamp(), updatedBy: "teacher-a"
+    updatedAt: serverTimestamp(), updatedBy: "teacher-b"
   }));
   console.log("TEST Director access");
   console.log("TEST teacher attendance photo ownership");
