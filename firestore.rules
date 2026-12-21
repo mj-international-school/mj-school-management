@@ -241,7 +241,7 @@ service cloud.firestore {
           (staffId == request.auth.uid || staffData.get('userId','') == request.auth.uid ||
            staffData.get('uid','') == request.auth.uid || staffData.get('authUid','') == request.auth.uid ||
            (request.auth.token.email is string && staffData.get('email','') == request.auth.token.email))) ||
-         (roleName not in ['director','principal','vice_principal','teacher','student','parent'] &&
+         (!(roleName in ['director','principal','vice_principal','teacher','student','parent']) &&
           ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath))));
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
