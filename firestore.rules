@@ -237,7 +237,7 @@ service cloud.firestore {
             roleName in ['principal','vice_principal','teacher']));
       return userData.get('active', false) == true && allowed == true && staffId is string &&
         (roleName == 'director' ||
-         ((roleName in ['principal','vice_principal'] || roleName in ['office_manager','accountant']) &&
+         ((roleName not in ['director','teacher','student','parent']) &&
           ((exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath))) ||
          (roleName == 'teacher' &&
           (staffId == request.auth.uid || staffData.get('userId','') == request.auth.uid ||
