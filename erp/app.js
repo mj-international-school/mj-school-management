@@ -991,10 +991,15 @@ async function renderLeaveWorkspace(){
    for(let offset=0;offset<count;offset++)blocked.add(new Date(Date.parse(first+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10));
    if(blocked.size>10000)throw Error("The employee's active leave calendar exceeds 10,000 dates. Split or review the leave periods.");
   }
-  const batch=writeBatch(db),requestRef=doc(db,ROOT,"leaveRequests","records",r.id);
-  batch.update(requestRef,{status,...extra});
-  batch.set(doc(db,ROOT,"staffLeaveLocks","records",staffId),{staffId,blockedDates:[...blocked].sort(),leaveRequestIds:[...new Set(requestIds)],updatedAt:serverTimestamp(),updatedBy:user.uid},{merge:true});
-  await batch.commit();
+  const lockRef=doc(db,ROOT,"staffLeaveLocks","records",staffId),requestRef=doc(db,ROOT,"leaveRequests","records",r.id);
+  const lockData={staffId,blockedDates:[...blocked].sort(),leaveRequestIds:[...new Set(requestIds)],updatedAt:serverTimestamp(),updatedBy:user.uid};
+  if(status==="Approved"||status==="Taken"){
+   await setDoc(lockRef,lockData,{merge:true});
+   await updateDoc(requestRef,{status,...extra});
+  }else{
+   await updateDoc(requestRef,{status,...extra});
+   try{await setDoc(lockRef,lockData,{merge:true})}catch(err){throw Error("Leave status was saved, but the lock calendar could not refresh. Attendance remains blocked until the Director/manager refreshes this leave record. "+err.message)}
+  }
  };
  const esc=escapeHtml;
  const dateDays=(a,b)=>{if(!a||!b||b<a)return 0;return Math.floor((Date.parse(b+"T00:00:00")-Date.parse(a+"T00:00:00"))/86400000)+1};
