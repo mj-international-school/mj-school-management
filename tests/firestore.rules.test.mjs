@@ -100,14 +100,14 @@ try {
   await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class6-a")));
 
   console.log("TEST principal staff attendance scope");
-  await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026"), {
-    staffId: "teacher-1", staffName: "Teacher One", staffCategory: "Teacher", date: "18122026", recordType: "staffAttendance"
+  await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-17122026"), {
+    staffId: "teacher-1", staffName: "Teacher One", staffCategory: "Teacher", date: "17122026", recordType: "staffAttendance"
   }));
-  await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/driver-1-18122026"), {
-    staffId: "driver-1", staffName: "Driver One", staffCategory: "Driver", date: "18122026", recordType: "staffAttendance"
+  await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/driver-1-17122026"), {
+    staffId: "driver-1", staffName: "Driver One", staffCategory: "Driver", date: "17122026", recordType: "staffAttendance"
   }));
-  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/principal-1-18122026"), {
-    staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "18122026", recordType: "staffAttendance"
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/principal-1-17122026"), {
+    staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "17122026", recordType: "staffAttendance"
   }));
   console.log("TEST teacher photo check-in and check-out");
   const attendanceRef = doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026");
