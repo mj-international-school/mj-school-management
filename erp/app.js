@@ -370,7 +370,7 @@ async function renderStaffContribution(){
  });
 }
 
-async async function renderReports(){
+async function renderReports(){
  if(!can("reports","view")){content.innerHTML='<div class="notice">No permission to view reports.</div>';return}
  const today=isoToday(),month=today.slice(0,7),year=today.slice(0,4);
  const [students,charges,payments,staff,payroll,advances,expenses,staffAttendance,attendance]=await Promise.all([
