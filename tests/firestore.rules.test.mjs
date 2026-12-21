@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, doc, deleteDoc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
+import { collection, doc, deleteDoc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, runTransaction } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
@@ -62,6 +62,9 @@ try {
     });
     await setDoc(doc(db, "schoolDataFresh2027/leaveRequests/records/leave-atomic"), {
       employeeId: "teacher-1", fromDate: "2026-12-23", toDate: "2026-12-24", status: "Pending"
+    });
+    await setDoc(doc(db, "schoolDataFresh2027/students/records/restore-existing"), {
+      studentName: "Existing live record", restoreMarker: "must-not-be-overwritten"
     });
   });
 
@@ -189,6 +192,25 @@ try {
   await assertFails(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-2/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
 
   const director = env.authenticatedContext("director-a").firestore();
+  console.log("TEST additive backup restore never overwrites existing records");
+  const existingBackupRef = doc(director, "schoolDataFresh2027/students/records/restore-existing");
+  const existingRestore = await runTransaction(director, async transaction => {
+    const current = await transaction.get(existingBackupRef);
+    if (current.exists()) return false;
+    transaction.set(existingBackupRef, { studentName: "Backup version", restoredFromBackup: true });
+    return true;
+  });
+  assert.equal(existingRestore, false);
+  assert.equal((await getDoc(existingBackupRef)).data().restoreMarker, "must-not-be-overwritten");
+  const missingBackupRef = doc(director, "schoolDataFresh2027/students/records/restore-missing");
+  const missingRestore = await assertSucceeds(runTransaction(director, async transaction => {
+    const current = await transaction.get(missingBackupRef);
+    if (current.exists()) return false;
+    transaction.set(missingBackupRef, { studentName: "Restored missing record", restoredFromBackup: true });
+    return true;
+  }));
+  assert.equal(missingRestore, true);
+  await assertSucceeds(getDoc(missingBackupRef));
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/charges/records/fee-b")));
   await assertSucceeds(setDoc(doc(director, "schoolDataFresh2027/salesReturns/records/return-a"), { amount: 100, status: "Recorded" }));
   await assertSucceeds(setDoc(doc(director, "schoolDataFresh2027/cashClosings/records/2026-12-21"), { date: "2026-12-21", status: "Closed" }));
