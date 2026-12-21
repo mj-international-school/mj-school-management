@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp, writeBatch, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig } from "../firebase-config.js";
-import { calculateFeeTotals, calculateFinancialBalances, buildMonthlyChargePlan, buildPeriodicChargePlan } from "./fee-engine.js";
+import { calculateFeeTotals, calculateFinancialBalances, buildMonthlyChargePlan, buildPeriodicChargePlan } from "./fee-engine.js?v=20261221-finalisation1";
 import { calculatePayrollRow, isPayrollLocked } from "./payroll-engine.js";
 import { mergePermissionOverrides, permissionAllowed } from "./permission-engine.js";
 import { stockMovementDelta, calculateAvailableStock } from "./inventory-engine.js?v=20261221-finalisation1";
