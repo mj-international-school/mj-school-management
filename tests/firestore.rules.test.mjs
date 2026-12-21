@@ -118,6 +118,12 @@ try {
     checkOutPhoto: { path: "schoolSettings/staffAttendance/teacher-1/18122026/out/124.jpg" },
     status: "Pending Verification", updatedAt: serverTimestamp(), updatedBy: "teacher-a"
   }));
+  const otherTeacher = env.authenticatedContext("teacher-b").firestore();
+  await assertFails(updateDoc(doc(otherTeacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026"), {
+    checkOutAt: "2026-12-18T14:15:00.000Z", checkOutTime: "14:15",
+    checkOutPhoto: { path: "schoolSettings/staffAttendance/teacher-1/18122026/out/forbidden.jpg" },
+    status: "Pending Verification", updatedAt: serverTimestamp(), updatedBy: "teacher-b", staffUid: "teacher-b"
+  }));
 
   console.log("TEST Director access");
   console.log("TEST teacher attendance photo ownership");
