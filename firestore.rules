@@ -73,6 +73,51 @@ service cloud.firestore {
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
     }
+    // Role-independent access decision. Roles only add record-scope safeguards;
+    // every module/action is controlled by the Director's role matrix or user override.
+    function roleScopeCanRead(name, recordId) {
+      let currentRole = role();
+      return currentRole == 'director' ||
+        (currentRole == 'student' ?
+          ((studentReadableCollection(name) && studentOwnsRecord()) ||
+           (name == 'schoolSettings' || name in ['schoolHolidays','holidays','studentClosures']) ||
+           (name in ['examMarks','examReportDetails'] &&
+            resource.data.admissionNo == profile().get('admissionNo','') &&
+            (name != 'examMarks' || resource.data.resultStatus == 'Published')) ||
+           (name == 'assignmentSubmissions' && resource.data.studentUid == request.auth.uid)) :
+        currentRole == 'parent' ?
+          (studentReadableCollection(name) && parentOwnsRecord(name)) :
+        currentRole == 'teacher' ?
+          (teacherCanReadRecord(name) ||
+           (name == 'personSchedules' &&
+            ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
+             (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
+           (name == 'staff' && teacherOwnStaffRecord(recordId))) :
+        currentRole in ['staff','other_staff'] && name == 'staff' ?
+          (resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))) ||
+           resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))) :
+        true);
+    }
+    function roleScopeCanCreate(name, recordId) {
+      let currentRole = role();
+      return currentRole == 'director' ||
+        (currentRole == 'student' ?
+          (name == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) :
+        currentRole == 'teacher' ?
+          ((name == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
+           teacherCanWriteRecord(name, 'add')) :
+        true);
+    }
+    function roleScopeCanUpdate(name) {
+      let currentRole = role();
+      return currentRole == 'director' ||
+        (currentRole == 'teacher' ? teacherCanWriteRecord(name, 'edit') : true);
+    }
+    function roleScopeCanDelete(name) {
+      let currentRole = role();
+      return currentRole == 'director' ||
+        (currentRole == 'teacher' && name == 'academicAttachments');
+    }
     function studentParentCanRead(name) {
       let currentRole = role();
       let permitted = schoolPermission(name, 'view');
@@ -328,28 +373,13 @@ service cloud.firestore {
         (currentRole == 'director' || manager || selfStaff || supportStaff);
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
-      // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
+      // The same Director-configured permission matrix governs every account type.
       allow get, list: if module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
-        module == 'approvalPolicies' ? (schoolDirector() || permissionValue('approvalRequests', 'view') == true) :
+        module == 'approvalPolicies' ? (schoolDirector() || schoolPermission('approvalRequests', 'view')) :
         schoolDirector() ||
-        // Student and parent records take a narrow path: permission plus ownership.
-        // Do not evaluate teacher/staff/admin branches for these accounts.
-        ((schoolRole('student') || schoolRole('parent')) ?
-          studentParentCanRead(module) :
-          // Staff roles are evaluated only after the student/parent path is excluded.
-          ((schoolPrincipal() || schoolVicePrincipal() || customSchoolRole()) ?
-            (!directorOnlyCollection(module) && schoolPermission(module, 'view')) :
-            (schoolTeacher() ?
-              (teacherCanReadRecord(module) ||
-               (schoolPermission(module, 'view') && module == 'personSchedules' &&
-                ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
-                 (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
-               (module == 'staff' && teacherOwnStaffRecord(recordId))) :
-              (schoolRole('staff') && module == 'staff' &&
-               schoolPermission(module, 'view') &&
-               (resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))) ||
-                resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))))))));
+        (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
+         roleScopeCanRead(module, recordId));
       allow create: if module == 'validationCentre' ? schoolDirector() : module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.actorRole == role() && request.resource.data.actorName is string && request.resource.data.occurredAtLocal is string && request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') : module == 'staffAttendance'
         ? (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
            request.resource.data.date is string &&
@@ -358,62 +388,61 @@ service cloud.firestore {
            (schoolTeacher()
              ? (request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
                 request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
-                request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt is timestamp)
-             : true))
-        : module == 'staffLeaveLocks'
-          ? (canManageLeave() && schoolPermission('leaveRequests', 'edit') && schoolPermission('leaveRequests', 'edit') && schoolPermission('leaveRequests', 'add') &&
-             request.resource.data.staffId is string &&
-             recordId == request.resource.data.staffId &&
-             request.resource.data.blockedDates is list &&
-             request.resource.data.leaveRequestIds is list &&
-             request.resource.data.blockedDates.size() <= 10000)
-        : schoolPermission(module, 'add') && (
-            schoolDirector() ||
-            (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'add')) ||
-            ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
-            (schoolRole('student') && module == 'assignmentSubmissions' && studentCanSubmitAssignment(recordId)) ||
-            (schoolTeacher() && (
-              (module == 'leaveRequests' && request.resource.data.submittedBy == request.auth.uid) ||
-              teacherCanWriteRecord(module, 'add')
-            ))
-          );
-      allow update: if module == 'validationCentre' ? schoolDirector() : module == 'auditLogs' ? false : module == 'staffAttendance'
-        ? (canWriteStaffAttendance(resource.data.staffId, 'edit') &&
+                request.resource.data.status == 'Attendance Incom      allow create: if module == 'validationCentre' ? schoolDirector() :
+        module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.actorRole == role() && request.resource.data.actorName is string && request.resource.data.occurredAtLocal is string && request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') :
+        module == 'staffAttendance' ?
+          (schoolPermission('attendance', 'add') && canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
+           request.resource.data.date is string &&
+           recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+           !staffLeaveLocked(request.resource.data.staffId, request.resource.data.date) &&
+           (schoolRole('teacher') ?
+             (request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
+              request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
+              request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt is timestamp) : true)) :
+        module == 'staffLeaveLocks' ?
+          (schoolPermission('leaveRequests', 'add') && schoolPermission('leaveRequests', 'edit') &&
+           canManageLeave() && request.resource.data.staffId is string &&
+           recordId == request.resource.data.staffId &&
+           request.resource.data.blockedDates is list &&
+           request.resource.data.leaveRequestIds is list &&
+           request.resource.data.blockedDates.size() <= 10000) :
+        schoolPermission(module, 'add') && !directorOnlyCollection(module) &&
+          (module != 'approvalPolicies' || schoolDirector()) &&
+          roleScopeCanCreate(module, recordId);
+      allow update: if module == 'validationCentre' ? schoolDirector() :
+        module == 'auditLogs' ? false :
+        module == 'staffAttendance' ?
+          (schoolPermission('attendance', 'edit') && canWriteStaffAttendance(resource.data.staffId, 'edit') &&
            request.resource.data.staffId == resource.data.staffId &&
            request.resource.data.date == resource.data.date &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
-           (staffLeaveLocked(resource.data.staffId, resource.data.date)
-             ? directorAbsentOverride()
-             : (schoolTeacher()
-               ? ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
-                  request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
-                  request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
-                  request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt is timestamp)
-               : true)))
-        : module == 'staffLeaveLocks'
-          ? (canManageLeave() &&
-             request.resource.data.staffId is string &&
-             recordId == request.resource.data.staffId &&
-             request.resource.data.blockedDates is list &&
-             request.resource.data.leaveRequestIds is list &&
-             request.resource.data.blockedDates.size() <= 10000)
-        : module == 'leaveRequests'
-          ? (canManageLeave() &&
-             (request.resource.data.status in ['Approved','Taken']
-               ? leaveRequestLockContains(recordId, request.resource.data)
-               : request.resource.data.status in ['Not Taken','Rejected']))
-        : schoolPermission(module, 'edit') && (
-            schoolDirector() ||
-            (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'edit')) ||
-            ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
-            teacherCanWriteRecord(module, 'edit')
-          );
-      allow delete: if module == 'validationCentre' ? schoolDirector() : module == 'auditLogs' ? false :
-        module == 'staffLeaveLocks' ? schoolDirector() :
-        schoolPermission(module, 'delete') && (
-        schoolDirector() || (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'delete')) || (schoolTeacher() && module == 'academicAttachments') || ((schoolPrincipal() || schoolVicePrincipal()) && module != 'approvalPolicies' && !directorOnlyCollection(module) &&
-          (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
-      );
+           (staffLeaveLocked(resource.data.staffId, resource.data.date) ?
+             directorAbsentOverride() :
+             (schoolRole('teacher') ?
+               ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
+                request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
+                request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
+                request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt is timestamp) : true))) :
+        module == 'staffLeaveLocks' ?
+          (schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
+           request.resource.data.staffId is string &&
+           recordId == request.resource.data.staffId &&
+           request.resource.data.blockedDates is list &&
+           request.resource.data.leaveRequestIds is list &&
+           request.resource.data.blockedDates.size() <= 10000) :
+        module == 'leaveRequests' ?
+          (schoolPermission(module, 'edit') && canManageLeave() &&
+           (request.resource.data.status in ['Approved','Taken'] ?
+             leaveRequestLockContains(recordId, request.resource.data) :
+             request.resource.data.status in ['Not Taken','Rejected'])) :
+        schoolPermission(module, 'edit') && !directorOnlyCollection(module) &&
+          (module != 'approvalPolicies' || schoolDirector()) &&
+          roleScopeCanUpdate(module);
+      allow delete: if module == 'validationCentre' ? schoolDirector() :
+        module in ['auditLogs','staffLeaveLocks'] ? schoolDirector() :
+        schoolPermission(module, 'delete') && !directorOnlyCollection(module) &&
+          (module != 'approvalPolicies' || schoolDirector()) &&
+          roleScopeCanDelete(module);
       match /changeHistory/{historyId} {
         allow read, create: if schoolDirector() || schoolPermission('changeHistory', 'view') || schoolPermission('changeHistory', 'add');
         allow update, delete: if false;
