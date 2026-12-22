@@ -175,7 +175,7 @@ service cloud.firestore {
       let userData = profile();
       let admissionNo = userData.get('admissionNo', '');
       return signedIn() && userData.get('active', false) == true &&
-        role() == 'student' && admissionNo is string && admissionNo != '' &&
+        admissionNo is string && admissionNo != '' &&
         ((resource.data.get('admissionNo','') is string && resource.data.get('admissionNo','') == admissionNo) ||
          (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo));
     }
@@ -282,7 +282,7 @@ service cloud.firestore {
       let roleAction = settings.get('roles', {}).get(currentRole, {}).get(key, {}).get(actionName, null);
       let explicitAction = userAction is bool ? userAction : roleAction;
       let isDirector = signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || currentRole == 'director');
-      return isDirector || (hasProfile() && explicitAction is bool && explicitAction == true);
+      return isDirector || (currentRole != '' && explicitAction is bool && explicitAction == true);
     }
     function staffRecordPath(staffId) {
       return /databases/$(database)/documents/schoolDataFresh2027/staff/records/$(staffId);
