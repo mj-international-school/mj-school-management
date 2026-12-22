@@ -7,8 +7,8 @@ const css = readFileSync("erp/styles.css", "utf8");
 const app = readFileSync("erp/app.js", "utf8");
 const rules = readFileSync("firestore.rules", "utf8");
 const checks = [
-  ["Principal, Vice Principal and Teacher receive Firestore-aligned default module permissions", (() => { const p=defaultRolePermissions("principal"), v=defaultRolePermissions("vice_principal"), t=defaultRolePermissions("teacher"); return permissionAllowed(p,"fees","view") && permissionAllowed(p,"staff","edit") && permissionAllowed(v,"attendance","add") && permissionAllowed(v,"schedules","edit") && permissionAllowed(t,"attendance","view") && permissionAllowed(t,"attendance","edit") && !permissionAllowed(t,"fees","view") && !permissionAllowed(v,"fees","view"); })()],
-  ["Explicit role and user denials override default role permissions", (() => { const base=defaultRolePermissions("vice_principal"), role=mergePermissionOverrides(base,{attendance:{add:false}}), user=mergePermissionOverrides(role,{attendance:{view:false}}); return !permissionAllowed(role,"attendance","add") && !permissionAllowed(user,"attendance","view") && permissionAllowed(user,"attendance","edit"); })()],
+  ["All built-in roles start with no automatic module permissions", (() => { return ["principal","vice_principal","teacher","other_staff","student","parent","accountant"].every(role => Object.keys(defaultRolePermissions(role)).length === 0); })()],
+  ["Director-granted role permissions and per-user overrides are explicit", (() => { const role=mergePermissionOverrides(defaultRolePermissions("vice_principal"),{attendance:{view:true,add:true,edit:false}}), user=mergePermissionOverrides(role,{attendance:{view:false,edit:true}}); return permissionAllowed(role,"attendance","view") && permissionAllowed(role,"attendance","add") && !permissionAllowed(role,"attendance","edit") && !permissionAllowed(user,"attendance","view") && permissionAllowed(user,"attendance","edit"); })()],
 
   ["mobile viewport is configured", /name="viewport"[^>]*width=device-width/.test(html)],
   ["ERP loads its module application", /src="app\.js/.test(html)],
@@ -37,7 +37,7 @@ const checks = [
   ["Staff selector is hidden during self attendance", app.includes('id="saStaffWrap" hidden') && app.includes('el("saStaffWrap").hidden=!y')],
   ["Only Director, Principal and Vice Principal can use proxy attendance", app.includes("const canProxy=isDirector||isLeadership") && app.includes("!allowed||!canProxy")],
   ["Principal and Vice Principal cannot proxy-mark leadership attendance", app.includes("p.staffCategory,p.role,p.designation,p.position,p.staffType") && rules.includes("function managerCanMarkStaff")],
-  ["Firestore permits authenticated Principal and Vice Principal self attendance", rules.includes("let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData)")],
+  ["Firestore permits authenticated Principal and Vice Principal self attendance", rules.includes("let selfStaff = schoolPermission('attendance', actionName) && currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData)")],
   ["Firestore blocks attendance on active leave dates", rules.includes("function staffLeaveLocked") && rules.includes("!staffLeaveLocked")],
   ["Director override requires absent status and reason", rules.includes("function directorAbsentOverride") && rules.includes("overrideReason is string")],
 ];
