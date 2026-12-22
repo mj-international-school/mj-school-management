@@ -299,7 +299,7 @@ service cloud.firestore {
               (studentReadableCollection(module) && (studentOwnsRecord() || parentOwnsRecord(module))) ||
               teacherCanReadRecord(module) ||
               schoolDirector() ||
-              (module == 'rolePermissions' && recordId == 'settings' && hasProfile()) ||
+              (module == 'rolePermissions' && recordId == 'settings' && signedIn()) ||
               (module == 'approvalPolicies' && (schoolDirector() || (hasProfile() && schoolPermission('approvalRequests', 'view')))) ||
               (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'view')) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view') && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
