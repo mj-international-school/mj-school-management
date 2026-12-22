@@ -1771,7 +1771,7 @@ const host=$("#formHost");host.innerHTML='<div class="panel" style="margin-botto
 
 function advancedSearchPanel(rows){
  const fields=[...new Set(rows.flatMap(r=>Object.keys(r||{})))].filter(k=>k!=="id").sort();
- const dateFields=fields.filter(k=>/(date|time|createdat|updatedat|timestamp|month|period)/i.test(k));
+ const dateFields=fields.filter(k=>/(date|time|createdat|updatedat|timestamp)/i.test(k));
  const fieldOptions='<option value="__all">All fields</option>'+fields.map(k=>'<option value="'+escapeHtml(k)+'">'+escapeHtml(k.replace(/([A-Z])/g,' $1'))+'</option>').join("");
  const dateOptions='<option value="">Any date field</option>'+dateFields.map(k=>'<option value="'+escapeHtml(k)+'">'+escapeHtml(k.replace(/([A-Z])/g,' $1'))+'</option>').join("");
  return '<div class="panel advanced-search" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Advanced Search & Filters</h3><button class="action" type="button" id="toggleAdvancedSearch">Hide filters</button></div><div id="advancedSearchBody" style="margin-top:12px"><div class="form-grid"><label>Search in field<select id="searchField">'+fieldOptions+'</select></label><label>Search value<input id="recordSearch" placeholder="Type any part of a name, ID, phone or keyword"></label><label>Date field<select id="searchDateField">'+dateOptions+'</select></label><label>Date range<select id="searchDatePreset"><option value="">Custom range / no preset</option><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="thisMonth">This month</option><option value="lastMonth">Previous month</option></select></label><label>From date<input id="searchDateFrom" type="date"></label><label>To date<input id="searchDateTo" type="date"></label></div><div class="form-actions" style="margin-top:10px"><button class="primary" type="button" id="applyAdvancedSearch">Search</button><button class="action" type="button" id="resetAdvancedSearch">Clear all</button><span class="sub" id="searchResultCount" aria-live="polite"></span></div></div></div>';
@@ -1790,6 +1790,7 @@ function flexibleTextMatch(haystack,needle){
  return n.split(/\s+/).every(term=>h.split(/[^a-z0-9]+/).some(word=>word.startsWith(term)||(term.length>=4&&word.length>=4&&editDistanceAtMostOne(word,term))));
 }
 function editDistanceAtMostOne(a,b){
+ if(a.length===b.length){const mismatches=[];for(let k=0;k<a.length;k++)if(a[k]!==b[k])mismatches.push(k);if(mismatches.length===2&&mismatches[1]===mismatches[0]+1&&a[mismatches[0]]===b[mismatches[1]]&&a[mismatches[1]]===b[mismatches[0]])return true;}
  if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,errors=0;
  while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++errors>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++;}}
  return errors+(i<a.length||j<b.length?1:0)<=1;
