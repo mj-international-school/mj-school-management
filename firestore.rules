@@ -286,12 +286,10 @@ service cloud.firestore {
       let currentRole = role();
       let staffPath = staffRecordPath(staffId);
       let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
-      let staffExists = exists(staffPath);
-      let supportExists = exists(supportPath);
-      let staffData = staffExists ? get(staffPath).data : {};
+      let staffData = exists(staffPath) ? get(staffPath).data : {};
       let override = permissionValue('staffAttendance', actionName);
       let permitted = !(override is bool && override == false);
-      let eligibleStaff = (staffExists && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || supportExists;
+      let eligibleStaff = (exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath);
       let manager = currentRole in ['principal','vice_principal'] && eligibleStaff;
       let selfTeacher = currentRole == 'teacher' &&
         (staffId == request.auth.uid || staffData.get('userId','') == request.auth.uid ||
