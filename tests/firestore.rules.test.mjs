@@ -98,12 +98,7 @@ try {
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/classwork/records/classwork-class5")));
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/holidayHomework/records/holiday-class5")));
   const parent = env.authenticatedContext("parent-a").firestore();
-  console.log("DIAGNOSTIC parent rule conditions");
-  for (const id of ["profile","active","permission","admission","combined","resolvedRole","effectivePermission","ownership","effectiveParentRule"]) {
-    try { await assertSucceeds(getDoc(doc(parent, "__parentRuleDiagnostic/" + id))); console.log("PARENT_DIAG_PASS " + id); }
-    catch (e) { console.log("PARENT_DIAG_FAIL " + id + " " + e.message); throw e; }
-  }
-  console.log("PARENT_DIAGNOSTIC_BEGIN");
+  console.log("TEST parent linked-child access and isolation");
   console.log("TEST parent profile and Director permission matrix are readable");
   await assertSucceeds(getDoc(doc(parent, "users/parent-a")));
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/rolePermissions/records/settings")));
