@@ -39,7 +39,7 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), {
       roles: {
         student: { fees: { view: true }, aiAcademics: { view: true } },
-        parent: { fees: { view: true }, aiAcademics: { view: true } },
+        parent: { fees: { view: true }, attendance: { view: true }, exams: { view: true }, aiAcademics: { view: true } },
         accountant: { approvalRequests: { view: true, add: true, edit: true }, accounts: { view: true } },
         vice_principal: { attendance: { view: true, add: true, edit: true }, students: { view: true }, aiAcademics: { view: true } },
         teacher: { attendance: { view: true, add: true }, aiAcademics: { view: true } },
