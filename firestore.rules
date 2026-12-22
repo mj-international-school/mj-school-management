@@ -305,7 +305,7 @@ service cloud.firestore {
               teacherCanReadRecord(module) ||
               schoolDirector() ||
               (module == 'rolePermissions' && recordId == 'settings' && signedIn()) ||
-              (module == 'approvalPolicies' && (schoolDirector() || (hasProfile() && schoolPermission('approvalRequests', 'view')))) ||
+              (module == 'approvalPolicies' && (schoolDirector() || permissionValue('approvalRequests', 'view') == true)) ||
               (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'view')) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view') && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && module == 'personSchedules') ||
@@ -390,8 +390,8 @@ service cloud.firestore {
         allow update, delete: if false;
       }
       match /approvalHistory/{historyId} {
-        allow get, list: if schoolDirector() || schoolPermission('approvalRequests', 'view');
-        allow create: if schoolDirector() || schoolPermission('approvalRequests', 'edit');
+        allow get, list: if schoolDirector() || permissionValue('approvalRequests', 'view') == true;
+        allow create: if schoolDirector() || permissionValue('approvalRequests', 'edit') == true;
         allow update, delete: if false;
       }
     }
