@@ -1085,7 +1085,7 @@ function schoolWorkingDays(start,end,holidays,workingDays=[1,2,3,4,5,6]){
 }
 async function renderAttendanceWorkspace(){
  if(!can("attendance","view")){content.innerHTML='<div class="notice">You do not have permission to view student attendance.</div>';return}
- const [students,attendance,holidays,settings]=await Promise.all([getRows("students",5000),getRows("attendance",30000),getRows("schoolHolidays",3000),getRows("schoolSettings",30)]);
+ const [students,attendance,holidays]=await Promise.all([getRows("students",5000),getRows("attendance",30000),getRows("schoolHolidays",3000)]);
  const active=students.filter(s=>!["Inactive","Left","Withdrawn"].includes(String(s.status||"")));
  const cls=s=>String(s.officeClassAllotted||s.className||s.allocatedClass||"").trim(), sec=s=>String(s.officeSectionAllotted||s.section||s.allocatedSection||"").trim();
  const classes=[...new Set(active.map(cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
