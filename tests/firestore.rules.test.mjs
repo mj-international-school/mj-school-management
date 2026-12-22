@@ -97,6 +97,9 @@ try {
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/classwork/records/classwork-class5")));
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/holidayHomework/records/holiday-class5")));
   const parent = env.authenticatedContext("parent-a").firestore();
+  console.log("TEST parent profile and Director permission matrix are readable");
+  await assertSucceeds(getDoc(doc(parent, "users/parent-a")));
+  await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/rolePermissions/records/settings")));
   console.log("TEST parent can read only linked child fee, attendance and published results");
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-a")));
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-b")));
