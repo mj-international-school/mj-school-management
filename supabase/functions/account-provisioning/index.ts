@@ -118,7 +118,8 @@ Deno.serve(async (req) => {
       } else if(kind==="staff") {
         const byEmployeeId=await findRecord("staff","employeeId",id.trim(),token);
         const byStaffId=await findRecord("staff","staffId",id.trim(),token);
-        const found=[...new Map([...byEmployeeId,...byStaffId].map(x=>[x.name,x])).values()];
+        const byLegacyId=await findRecord("staff","id",id.trim(),token);
+        const found=[...new Map([...byEmployeeId,...byStaffId,...byLegacyId].map(x=>[x.name,x])).values()];
         if(found.length!==1) return reply(400,{error:"Employee ID must match exactly one existing staff profile. Check the Employee ID in Human Resources first."},origin);
         linkedStudent=found[0];
       } else {
