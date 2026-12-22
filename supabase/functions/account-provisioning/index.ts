@@ -83,7 +83,10 @@ async function commit(token: string, writes: any[]) {
 }
 async function deleteDocument(path: string, token: string) {
   const res=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/${path}`,{method:"DELETE",headers:{Authorization:`Bearer ${token}`}});
-  if(!res.ok && res.status!==404) throw new Error("Rollback could not remove a partial account record");
+  if(!res.ok && res.status!==404) {
+    const detail=(await res.text()).slice(0,500);
+    throw new Error(`Firestore delete failed (${res.status}) for ${path}: ${detail}`);
+  }
 }
 Deno.serve(async (req) => {
   const origin=req.headers.get("Origin")||"";
