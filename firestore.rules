@@ -315,28 +315,33 @@ service cloud.firestore {
       allow get, list: if module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
         module == 'approvalPolicies' ? (schoolDirector() || permissionValue('approvalRequests', 'view') == true) :
-        (schoolPrincipal() || schoolVicePrincipal()) ?
-          (module != 'approvalPolicies' && !directorOnlyCollection(module) && schoolPermission(module, 'view')) :
-        ((module in ['homework','classwork','assignments','academicSyllabus','academicResources','holidayHomework'])
-          ? canReadAcademicRecord(module, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))
-          : (
-              (schoolPermission(module, 'view') && studentReadableCollection(module) && (studentOwnsRecord() || parentOwnsRecord(module))) ||
-              teacherCanReadRecord(module) ||
-              schoolDirector() ||
-              (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'view')) ||
-              (schoolTeacher() && module == 'personSchedules' &&
+        schoolDirector() ||
+        // Student and parent records take a narrow path: permission plus ownership.
+        // Do not evaluate teacher/staff/admin branches for these accounts.
+        ((schoolRole('student') || schoolRole('parent')) ?
+          ((schoolPermission(module, 'view') && studentReadableCollection(module) &&
+            (studentOwnsRecord() || parentOwnsRecord(module))) ||
+           (schoolPermission(module, 'view') && schoolRole('student') &&
+            (module == 'schoolSettings' || module in ['schoolHolidays','holidays','studentClosures'])) ||
+           (schoolPermission(module, 'view') && schoolRole('student') &&
+            module in ['examMarks','examReportDetails'] &&
+            resource.data.admissionNo == profile().get('admissionNo','') &&
+            (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
+           (schoolPermission(module, 'view') && module == 'assignmentSubmissions' &&
+            schoolRole('student') && resource.data.studentUid == request.auth.uid)) :
+          // Staff roles are evaluated only after the student/parent path is excluded.
+          ((schoolPrincipal() || schoolVicePrincipal() || customSchoolRole()) ?
+            (!directorOnlyCollection(module) && schoolPermission(module, 'view')) :
+            (schoolTeacher() ?
+              (teacherCanReadRecord(module) ||
+               (schoolPermission(module, 'view') && module == 'personSchedules' &&
                 ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
                  (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
-              (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
-              (schoolRole('staff') && module == 'staff' && resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))) ||
-              (schoolRole('staff') && module == 'staff' && resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))) ||
-              (schoolPermission(module, 'view') && schoolRole('student') && module == 'schoolSettings') ||
-              (schoolPermission(module, 'view') && schoolRole('student') && module in ['schoolHolidays','holidays','studentClosures']) ||
-              (schoolPermission(module, 'view') && schoolRole('student') && module in ['examMarks','examReportDetails'] &&
-                resource.data.admissionNo == profile().get('admissionNo','') &&
-                (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
-              (schoolPermission(module, 'view') && module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
-            ));
+               (module == 'staff' && teacherOwnStaffRecord(recordId))) :
+              (schoolRole('staff') && module == 'staff' &&
+               schoolPermission(module, 'view') &&
+               (resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))) ||
+                resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))))))));
       allow create: if module == 'validationCentre' ? schoolDirector() : module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.actorRole == role() && request.resource.data.actorName is string && request.resource.data.occurredAtLocal is string && request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') : module == 'staffAttendance'
         ? (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
            request.resource.data.date is string &&
