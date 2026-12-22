@@ -397,16 +397,17 @@ service cloud.firestore {
         allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
         allow update, delete: if false;
       }
-      match /approvalHistory/{historyId} {
-        // Approval history is append-only. Keep its decision access on the
-        // parent approvalRequests permission without re-evaluating the full
-        // school role tree multiple times in the nested history matcher.
-        allow get, list: if schoolDirector() ||
-          (signedIn() && permissionGranted('approvalRequests', 'view'));
-        allow create: if schoolDirector() ||
-          (signedIn() && permissionGranted('approvalRequests', 'edit'));
-        allow update, delete: if false;
-      }
+    }
+
+    // Approval decision history is append-only. Keep this exact-path rule
+    // outside the generic records matcher to avoid evaluating the full role
+    // matrix twice for nested history writes.
+    match /schoolDataFresh2027/approvalRequests/records/{requestId}/approvalHistory/{historyId} {
+      allow get, list: if schoolDirector() ||
+        (signedIn() && permissionGranted('approvalRequests', 'view'));
+      allow create: if schoolDirector() ||
+        (signedIn() && permissionGranted('approvalRequests', 'edit'));
+      allow update, delete: if false;
     }
 
     // Explicit bootstrap read grant for the signed-in ERP permission matrix.
