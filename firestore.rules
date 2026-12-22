@@ -172,24 +172,20 @@ service cloud.firestore {
       );
     }
     function studentOwnsRecord() {
-      let uid = signedIn() ? request.auth.uid : 'anonymous';
-      let userPath = /databases/$(database)/documents/users/$(uid);
-      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      let userData = profile();
       let admissionNo = userData.get('admissionNo', '');
-      return userData.get('active', false) == true && userData.get('role', '') == 'student' &&
-        admissionNo is string &&
-        ((resource.data.admissionNo is string && resource.data.admissionNo == admissionNo) ||
-         (resource.data.adm is string && resource.data.adm == admissionNo));
+      return signedIn() && userData.get('active', false) == true &&
+        role() == 'student' && admissionNo is string && admissionNo != '' &&
+        ((resource.data.get('admissionNo','') is string && resource.data.get('admissionNo','') == admissionNo) ||
+         (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo));
     }
     function parentOwnsRecord(moduleName) {
-      let uid = signedIn() ? request.auth.uid : 'anonymous';
-      let userPath = /databases/$(database)/documents/users/$(uid);
-      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      let userData = profile();
       let admissionNo = userData.get('admissionNo', '');
-      return userData.get('active', false) == true && userData.get('role', '') == 'parent' &&
-        admissionNo is string && admissionNo != '' &&
-        ((resource.data.admissionNo is string && resource.data.admissionNo == admissionNo) ||
-         (resource.data.adm is string && resource.data.adm == admissionNo)) &&
+      return signedIn() && userData.get('active', false) == true &&
+        role() == 'parent' && admissionNo is string && admissionNo != '' &&
+        ((resource.data.get('admissionNo','') is string && resource.data.get('admissionNo','') == admissionNo) ||
+         (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo)) &&
         (moduleName != 'examMarks' || resource.data.get('resultStatus', '') == 'Published');
     }
     function studentCanSubmitAssignment(recordId) {
