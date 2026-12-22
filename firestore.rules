@@ -183,24 +183,11 @@ service cloud.firestore {
         (moduleName != 'examMarks' || resource.data.get('resultStatus', '') == 'Published');
     }
     function parentCanReadLinkedRecord(moduleName) {
-      let userData = profile();
-      let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
-      let settings = exists(permissionPath) ? get(permissionPath).data : {};
       let permissionKey = moduleName in ['charges','payments'] ? 'fees' :
         (moduleName == 'examMarks' ? 'exams' : 'attendance');
-      let userAction = settings.get('users', {}).get(request.auth.uid, {}).get(permissionKey, {}).get('view', null);
-      let roleAction = settings.get('roles', {}).get('parent', {}).get(permissionKey, {}).get('view', null);
-      let permitted = userAction is bool ? userAction : roleAction;
-      let admissionNo = userData.get('admissionNo', '');
-      let admissionNos = userData.get('admissionNos', []);
-      let recordAdmission = resource.data.get('admissionNo', resource.data.get('adm', ''));
-      return signedIn() && userData.get('role', '') == 'parent' &&
-        userData.get('active', false) == true &&
-        moduleName in ['charges','payments','attendance','examMarks'] &&
-        permitted is bool && permitted == true &&
-        ((admissionNo is string && admissionNo != '' && recordAdmission == admissionNo) ||
-         (admissionNos is list && recordAdmission is string && recordAdmission in admissionNos)) &&
-        (moduleName != 'examMarks' || resource.data.get('resultStatus', '') == 'Published');
+      return moduleName in ['charges','payments','attendance','examMarks'] &&
+        schoolPermission(permissionKey, 'view') &&
+        parentOwnsRecord(moduleName);
     }
     function studentCanSubmitAssignment(recordId) {
       let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
