@@ -77,14 +77,14 @@ service cloud.firestore {
       return currentRole == 'director' ||
         ((academicCollection(name) || name in ['classwork','holidayHomework']) &&
           canReadAcademicRecord(name, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))) ||
-        (currentRole == 'parent' && studentReadableCollection(name) && studentOwnsRecord() && (name != 'examMarks' || resource.data.get('resultStatus','') == 'Published')) ||
-        (currentRole == 'student' ?
-          ((studentReadableCollection(name) && studentOwnsRecord()) ||
-           (name == 'schoolSettings' || name in ['schoolHolidays','holidays','studentClosures']) ||
-           (name in ['examMarks','examReportDetails'] &&
+        (currentRole in ['student','parent'] ?
+          ((studentReadableCollection(name) && studentOwnsRecord() &&
+            (name != 'examMarks' || resource.data.get('resultStatus','') == 'Published')) ||
+           (currentRole == 'student' && (name == 'schoolSettings' || name in ['schoolHolidays','holidays','studentClosures'])) ||
+           (currentRole == 'student' && name in ['examMarks','examReportDetails'] &&
             resource.data.admissionNo == profile().get('admissionNo','') &&
             (name != 'examMarks' || resource.data.resultStatus == 'Published')) ||
-           (name == 'assignmentSubmissions' && resource.data.studentUid == request.auth.uid)) :
+           (currentRole == 'student' && name == 'assignmentSubmissions' && resource.data.studentUid == request.auth.uid)) :
         currentRole == 'teacher' ?
           (teacherCanReadRecord(name) ||
            (name == 'personSchedules' &&
