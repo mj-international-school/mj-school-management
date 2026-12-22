@@ -113,8 +113,11 @@ Deno.serve(async (req) => {
         if(found.length!==1) return reply(400,{error:"Admission Number must match exactly one existing student record"},origin);
         linkedStudent=found[0];
       } else if(kind==="staff") {
-        const found=await findRecord("staff","staffId",id.trim(),token);
-        if(found.length!==1) return reply(400,{error:"Staff ID must match exactly one existing staff record"},origin);
+        const byEmployeeId=await findRecord("staff","employeeId",id.trim(),token);
+        const byStaffId=await findRecord("staff","staffId",id.trim(),token);
+        const found=[...new Map([...byEmployeeId,...byStaffId].map(x=>[x.name,x])).values()];
+        if(found.length!==1) return reply(400,{error:"Employee ID must match exactly one existing staff profile. Check the Employee ID in Human Resources first."},origin);
+        linkedStudent=found[0];
       } else {
         const admissionNos=[...new Set((Array.isArray(body.admissionNos)?body.admissionNos:[body.admissionNo]).map((x:any)=>String(x||"").trim()).filter(Boolean))];
         if(!admissionNos.length||admissionNos.length>20) return reply(400,{error:"Parent account requires 1–20 linked Admission Numbers"},origin);
@@ -132,7 +135,7 @@ Deno.serve(async (req) => {
       const created=await identity("accounts",token,{email:login.email,password:pass,displayName,disabled:true,returnSecureToken:false});
       createdUid=String(created.localId||"");
       if(!createdUid) throw new Error("Authentication did not return a user ID");
-      const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{staffId:id.trim(),employeeId:id.trim()}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc,admissionNos:linkedStudent.admissionNos,studentDocs:linkedStudent.studentDocs})};
+      const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{staffId:id.trim(),employeeId:id.trim(),staffCategory:String(body.staffCategory||"Other Staff"),designation:String(body.staffCategory||"Other Staff")}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc,admissionNos:linkedStudent.admissionNos,studentDocs:linkedStudent.studentDocs})};
       try {
         await commit(token,[
           {update:{name:`projects/${PROJECT_ID}/databases/(default)/documents/users/${createdUid}`,fields:ff(profile)},currentDocument:{exists:false}},
