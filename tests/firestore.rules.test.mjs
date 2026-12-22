@@ -97,6 +97,7 @@ try {
   await assertSucceeds(getDoc(doc(parent, "users/parent-a")));
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/rolePermissions/records/settings")));
   console.log("TEST focused parent authorization after simplified rules");
+  console.log("TEST parent linked-record permission and ownership checks");
   console.log("TEST parent can read only linked child fee, attendance and published results");
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-a")));
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-b")));
