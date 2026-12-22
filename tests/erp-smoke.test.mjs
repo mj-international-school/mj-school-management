@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { defaultRolePermissions, mergePermissionOverrides, permissionAllowed } from "../erp/permission-engine.js";
 
 const html = readFileSync("erp/index.html", "utf8");
 const css = readFileSync("erp/styles.css", "utf8");
 const app = readFileSync("erp/app.js", "utf8");
 const rules = readFileSync("firestore.rules", "utf8");
 const checks = [
+  ["Principal, Vice Principal and Teacher receive Firestore-aligned default module permissions", (() => { const p=defaultRolePermissions("principal"), v=defaultRolePermissions("vice_principal"), t=defaultRolePermissions("teacher"); return permissionAllowed(p,"fees","view") && permissionAllowed(p,"staff","edit") && permissionAllowed(v,"attendance","add") && permissionAllowed(v,"schedules","edit") && permissionAllowed(t,"attendance","view") && permissionAllowed(t,"attendance","edit") && !permissionAllowed(t,"fees","view") && !permissionAllowed(v,"fees","view"); })()],
+  ["Explicit role and user denials override default role permissions", (() => { const base=defaultRolePermissions("vice_principal"), role=mergePermissionOverrides(base,{attendance:{add:false}}), user=mergePermissionOverrides(role,{attendance:{view:false}}); return !permissionAllowed(role,"attendance","add") && !permissionAllowed(user,"attendance","view") && permissionAllowed(user,"attendance","edit"); })()],
+
   ["mobile viewport is configured", /name="viewport"[^>]*width=device-width/.test(html)],
   ["ERP loads its module application", /src="app\.js/.test(html)],
   ["mobile and tablet breakpoints exist", /@media\s*\(max-width:\s*950px\)/.test(css) && /@media\s*\(max-width:\s*650px\)/.test(css)],
