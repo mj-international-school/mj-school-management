@@ -50,25 +50,22 @@ service cloud.firestore {
          (value.split(' ').size() == 2 && value.split(' ')[0] == 'Class' && value.split(' ')[1] in values));
     }
     function canReadAcademicRecord(module, recordClass, recordSection, recordStatus) {
-      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      let userData = exists(userPath) ? get(userPath).data : {};
-      let roleName = userData.get('role', '');
+      // The enclosing records rule has already checked schoolPermission(module, 'view').
+      // Keep this helper limited to record scope to avoid repeated permission lookups.
+      let userData = profile();
+      let roleName = role();
       let studentClass = userData.get('officeClassAllotted', userData.get('className', userData.get('studentClass', '')));
       let studentSection = userData.get('officeSectionAllotted', userData.get('section', userData.get('studentSection', 'A')));
-      let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
-      let settings = roleName == 'parent' && exists(settingsPath) ? get(settingsPath).data : {};
-      let parentView = settings.get('users', {}).get(request.auth.uid, {}).get('aiAcademics', {}).get('view', settings.get('roles', {}).get('parent', {}).get('aiAcademics', {}).get('view', false));
-      let linkedStudent = userData.get('active', false) == true && userData.get('admissionNo', '') is string &&
-        userData.get('admissionNo', '') != '' && studentClass is string && studentClass != '' &&
-        studentSection is string && recordSection == studentSection && classInList(recordClass, [studentClass]) &&
+      let linkedStudent = userData.get('active', false) == true &&
+        userData.get('admissionNo', '') is string && userData.get('admissionNo', '') != '' &&
+        studentClass is string && studentClass != '' &&
+        studentSection is string && recordSection == studentSection &&
+        classInList(recordClass, [studentClass]) &&
         (module == 'academicSyllabus' || recordStatus == 'Published');
       return roleName == 'director' ||
-        (schoolPermission(module, 'view') && (
-          (roleName == 'student' && linkedStudent) ||
-          (roleName == 'parent' && linkedStudent) ||
-          (roleName == 'teacher' && teacherCanReadRecord(module)) ||
-          (roleName in ['principal','vice_principal'] || customSchoolRole())
-        ));
+        (roleName in ['student','parent'] && linkedStudent) ||
+        (roleName == 'teacher' && teacherCanReadRecord(module)) ||
+        roleName in ['principal','vice_principal'] || customSchoolRole();
     }
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
