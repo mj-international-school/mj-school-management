@@ -183,6 +183,13 @@ service cloud.firestore {
          (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo)) &&
         (moduleName != 'examMarks' || resource.data.get('resultStatus', '') == 'Published');
     }
+    function parentCanReadLinkedRecord(moduleName) {
+      return role() == 'parent' &&
+        moduleName in ['charges','payments','attendance','examMarks'] &&
+        permissionValue(moduleName == 'charges' || moduleName == 'payments' ? 'fees' :
+          (moduleName == 'examMarks' ? 'exams' : 'attendance'), 'view') == true &&
+        parentOwnsRecord(moduleName);
+    }
     function studentCanSubmitAssignment(recordId) {
       let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
       return student() && request.resource.data.assignmentId is string &&
@@ -372,6 +379,7 @@ service cloud.firestore {
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
         module == 'approvalPolicies' ? (schoolDirector() || schoolPermission('approvalRequests', 'view')) :
         schoolDirector() ||
+        parentCanReadLinkedRecord(module) ||
         (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
          roleScopeCanRead(module, recordId));
 
