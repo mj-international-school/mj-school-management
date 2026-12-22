@@ -79,18 +79,19 @@ service cloud.firestore {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts', 'examMarks'];
     }
     function teacherCanReadRecord(name) {
-      let uid = signedIn() ? request.auth.uid : 'anonymous';
+      let uid = request.auth.uid;
       let userPath = /databases/$(database)/documents/users/$(uid);
-      let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
+      let userData = exists(userPath) ? get(userPath).data : {};
+      let currentRole = role();
       let assigned = userData.get('assignedClasses', []);
       let key = name in ['homework','teachingDiary','remedialPlans','assignments','academicResources','academicAttachments','academicTests','questionBank','assignmentSubmissions'] ? 'aiAcademics' :
         (name in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' : name);
       let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
       let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get('view', null);
-      let roleAction = settings.get('roles', {}).get('teacher', {}).get(key, {}).get('view', null);
-      return userData.get('active', false) == true && userData.get('role', '') == 'teacher' &&
-        userAction != false && roleAction != false &&
+      let roleAction = settings.get('roles', {}).get(currentRole, {}).get(key, {}).get('view', null);
+      let allowed = userAction is bool ? userAction != false : !(roleAction is bool && roleAction == false);
+      return currentRole == 'teacher' && userData.get('active', false) == true && allowed &&
         (name == 'academicAttachments' ||
          (name in ['students','attendance','homework','teachingDiary','remedialPlans','examPlans','examMarks','examSchemes'] &&
           ((resource.data.className is string && resource.data.className in assigned) ||
