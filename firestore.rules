@@ -77,24 +77,23 @@ service cloud.firestore {
       return currentRole == 'director' ||
         ((academicCollection(name) || name in ['classwork','holidayHomework']) &&
           canReadAcademicRecord(name, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))) ||
-        (currentRole in ['student','parent'] ?
-          ((studentReadableCollection(name) && studentOwnsRecord() &&
-            (name != 'examMarks' || resource.data.get('resultStatus','') == 'Published')) ||
-           (currentRole == 'student' && (name == 'schoolSettings' || name in ['schoolHolidays','holidays','studentClosures'])) ||
-           (currentRole == 'student' && name in ['examMarks','examReportDetails'] &&
-            resource.data.admissionNo == profile().get('admissionNo','') &&
-            (name != 'examMarks' || resource.data.resultStatus == 'Published')) ||
-           (currentRole == 'student' && name == 'assignmentSubmissions' && resource.data.studentUid == request.auth.uid)) :
-        currentRole == 'teacher' ?
+        (currentRole in ['student','parent'] && studentReadableCollection(name) &&
+          studentOwnsRecord() && (name != 'examMarks' || resource.data.get('resultStatus','') == 'Published')) ||
+        (currentRole == 'student' && (name == 'schoolSettings' || name in ['schoolHolidays','holidays','studentClosures'])) ||
+        (currentRole == 'student' && name in ['examMarks','examReportDetails'] &&
+          resource.data.get('admissionNo','') == profile().get('admissionNo','') &&
+          (name != 'examMarks' || resource.data.get('resultStatus','') == 'Published')) ||
+        (currentRole == 'student' && name == 'assignmentSubmissions' &&
+          resource.data.get('studentUid','') == request.auth.uid) ||
+        (currentRole == 'teacher' &&
           (teacherCanReadRecord(name) ||
            (name == 'personSchedules' &&
-            ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
-             (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
-           (name == 'staff' && teacherOwnStaffRecord(recordId))) :
-        currentRole in ['staff','other_staff'] && name == 'staff' ?
+            ((resource.data.get('personId','') is string && teacherOwnsStaff(resource.data.get('personId',''))) ||
+             (resource.data.get('personId','') == '' && resource.data.get('category','') in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
+           (name == 'staff' && teacherOwnStaffRecord(recordId))) ||
+        (currentRole in ['staff','other_staff'] && name == 'staff' &&
           (resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))) ||
-           resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))) :
-        currentRole != 'parent');
+           resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))));
     }
     function roleScopeCanCreate(name, recordId) {
       let currentRole = role();
