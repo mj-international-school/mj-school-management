@@ -173,14 +173,14 @@ try {
   await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/principal-1-2026-12-17"), {
     staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "2026-12-17", entryType: "Self", recordType: "staffAttendance"
   }));
-  const vicePrincipal = env.authenticatedContext("vice-principal-a").firestore();
-  await assertSucceeds(setDoc(doc(vicePrincipal, "schoolDataFresh2027/staffAttendance/records/vp-002-2026-12-17"), {
+  const vicePrincipalSelfDb = env.authenticatedContext("vice-principal-a").firestore();
+  await assertSucceeds(setDoc(doc(vicePrincipalSelfDb, "schoolDataFresh2027/staffAttendance/records/vp-002-2026-12-17"), {
     staffId: "vp-002", staffName: "Vice Principal", staffCategory: "Vice Principal", date: "2026-12-17", entryType: "Self", recordType: "staffAttendance"
   }));
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/vp-002-2026-12-17"), {
     staffId: "vp-002", staffName: "Vice Principal", staffCategory: "Vice Principal", date: "2026-12-17", entryType: "Proxy", recordType: "staffAttendance"
   }));
-  await assertFails(setDoc(doc(vicePrincipal, "schoolDataFresh2027/staffAttendance/records/principal-1-2026-12-17"), {
+  await assertFails(setDoc(doc(vicePrincipalSelfDb, "schoolDataFresh2027/staffAttendance/records/principal-1-2026-12-17"), {
     staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "2026-12-17", entryType: "Proxy", recordType: "staffAttendance"
   }));
   console.log("TEST teacher photo check-in and check-out");
