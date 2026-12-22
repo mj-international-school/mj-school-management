@@ -311,7 +311,7 @@ function setNav(){
   e.stopPropagation();
   if(!isDirector()){alert("Only the Director can change ERP tab status.");return;}
   const name=dot.dataset.statusModule,currentStatus=getTabStatus(name);
-  const choice=prompt("Set status for "+name+":\\n1 = Blue · Normal / in progress\\n2 = Red · Completed and verified\\n3 = Yellow · Pending / error\\n\\nCurrent: "+currentStatus.label+"\\nEnter 1, 2 or 3:");
+  const choice=prompt("Set status for "+name+":\n1 = Blue · Normal / in progress\n2 = Red · Completed and verified\n3 = Yellow · Pending / error\n\nCurrent: "+currentStatus.label+"\nEnter 1, 2 or 3:");
   if(choice===null)return;
   const statuses={"1":"normal","2":"completed","3":"attention"};
   if(!statuses[choice]){alert("No change made. Enter 1, 2 or 3.");return;}
