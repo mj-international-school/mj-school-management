@@ -39,6 +39,18 @@ jobs:
         run: |
           npm install --global firebase-tools
           firebase emulators:exec --only firestore,storage --project demo-mj-school "echo Firestore and Storage rules validated"
+      - name: Deploy Firestore rules to live Firebase project
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "FIREBASE_SERVICE_ACCOUNT repository secret is missing."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          firebase deploy --only firestore:rules --project mj-international-sch --non-interactive
+          rm -f "$RUNNER_TEMP/firebase-service-account.json"
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload management app
