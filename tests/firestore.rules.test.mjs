@@ -31,6 +31,7 @@ try {
     await setDoc(doc(db, "users/principal-a"), { role: "principal", active: true });
     await setDoc(doc(db, "users/vice-principal-a"), { role: "staff", staffCategory: "Vice Principal", active: true });
     await setDoc(doc(db, "users/vice-principal-b"), { role: "staff", category: "Vice Principal", active: true });
+    await setDoc(doc(db, "users/vice-principal-display"), { role: "vice principal", active: true });
     await setDoc(doc(db, "users/teacher-category-a"), { role: "staff", designation: "Teacher", active: true, assignedClasses: ["Class 5"] });
     await setDoc(doc(db, "users/other-staff-a"), { role: "staff", staffType: "Other Staff", active: true });
     await setDoc(doc(db, "users/accountant-a"), { role: "accountant", active: true });
@@ -141,6 +142,9 @@ try {
   const customStaff = env.authenticatedContext("custom-a").firestore();
   console.log("TEST VP permission matrix read");
   await assertSucceeds(getDoc(doc(vicePrincipal, "schoolDataFresh2027/rolePermissions/records/settings")));
+  console.log("TEST VP display-name role alias and admissions records");
+  const vicePrincipalDisplay = env.authenticatedContext("vice-principal-display").firestore();
+  await assertSucceeds(getDoc(doc(vicePrincipalDisplay, "schoolDataFresh2027/studentDrafts/records/admission-a")));
   console.log("TEST VP attendance permission");
   await assertSucceeds(getDoc(doc(vicePrincipal, "schoolDataFresh2027/attendance/records/class5-a")));
   console.log("TEST VP category alias attendance permission");
