@@ -99,7 +99,7 @@ try {
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/holidayHomework/records/holiday-class5")));
   const parent = env.authenticatedContext("parent-a").firestore();
   console.log("DIAGNOSTIC parent rule conditions");
-  for (const id of ["profile","active","permission","admission","combined"]) {
+  for (const id of ["profile","active","permission","admission","combined","resolvedRole","effectivePermission","ownership","effectiveParentRule"]) {
     try { await assertSucceeds(getDoc(doc(parent, "__parentRuleDiagnostic/" + id))); console.log("PARENT_DIAG_PASS " + id); }
     catch (e) { console.log("PARENT_DIAG_FAIL " + id + " " + e.message); throw e; }
   }
