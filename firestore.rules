@@ -36,7 +36,7 @@ service cloud.firestore {
     function schoolAdmin() { return director() || principal(); }
 
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || director() || principal());
+      allow read: if signedIn() && (request.auth.uid == uid || director() || schoolPermission('users', 'view'));
       // Only the Director can create, activate, deactivate, or change roles.
       allow create, update, delete: if director();
     }
