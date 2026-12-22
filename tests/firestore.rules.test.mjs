@@ -40,6 +40,7 @@ try {
       roles: {
         student: { fees: { view: true }, aiAcademics: { view: true } },
         parent: { fees: { view: true }, aiAcademics: { view: true } },
+        users: { "parent-a": { fees: { view: true } } },
         accountant: { approvalRequests: { view: true, add: true, edit: true }, accounts: { view: true } },
         vice_principal: { attendance: { view: true, add: true, edit: true }, students: { view: true }, aiAcademics: { view: true } },
         teacher: { attendance: { view: true, add: true }, aiAcademics: { view: true } },
