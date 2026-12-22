@@ -24,8 +24,8 @@ try {
     const db = context.firestore();
     await setDoc(doc(db, "users/student-a"), { role: "student", active: true, admissionNo: "A-001", className: "Class 5" });
     await setDoc(doc(db, "users/student-b"), { role: "student", active: true, admissionNo: "B-002", className: "Class 5" });
-    await setDoc(doc(db, "users/parent-a"), { role: "parent", active: true, admissionNo: "A-001", className: "Class 5" });
-    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { student: { fees: { view: true } }, parent: { fees: { view: true }, aiAcademics: { view: true } }, accountant: { approvalRequests: { view: true, add: true, edit: true } } } });
+    await setDoc(doc(db, "users/parent-a"), { role: "parent", active: true, admissionNo: "A-001", className: "Class 5", section: "A" });
+    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { student: { fees: { view: true } }, parent: { fees: { view: true }, attendance: { view: true }, exams: { view: true }, aiAcademics: { view: true } }, accountant: { approvalRequests: { view: true, add: true, edit: true } } } });
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
     await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
     await setDoc(doc(db, "users/principal-a"), { role: "principal", staffId: "principal-1", active: true });
@@ -52,6 +52,8 @@ try {
     await setDoc(doc(db, "users/director-a"), { role: "director", active: true });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
+    await setDoc(doc(db, "schoolDataFresh2027/payments/records/payment-a"), { admissionNo: "A-001", amount: 500 });
+    await setDoc(doc(db, "schoolDataFresh2027/payments/records/payment-b"), { admissionNo: "B-002", amount: 600 });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class5-a"), { className: "Class 5", admissionNo: "A-001", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/attendance/records/class6-a"), { className: "Class 6", admissionNo: "C-003", status: "Present" });
     await setDoc(doc(db, "schoolDataFresh2027/examMarks/records/result-a"), { admissionNo: "A-001", resultStatus: "Published", totalObtained: 480 });
@@ -103,6 +105,10 @@ try {
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-a")));
   console.log("PARENT CHECK unrelated charge denied");
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-b")));
+  console.log("PARENT CHECK own payment");
+  await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/payments/records/payment-a")));
+  console.log("PARENT CHECK unrelated payment denied");
+  await assertFails(getDoc(doc(parent, "schoolDataFresh2027/payments/records/payment-b")));
   console.log("PARENT CHECK own attendance");
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/attendance/records/class5-a")));
   console.log("PARENT CHECK unrelated attendance denied");
