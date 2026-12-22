@@ -186,15 +186,18 @@ service cloud.firestore {
     function parentCanReadLinkedRecord(moduleName) {
       let userData = profile();
       let admissionNo = userData.get('admissionNo', '');
-      let key = moduleName in ['charges','payments'] ? 'fees' :
-        (moduleName == 'examMarks' ? 'exams' : 'attendance');
       let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
-      let roleModules = settings.get('roles', {}).get('parent', {});
-      let roleAction = roleModules.get(key, {}).get('view', false);
-      return userData.get('role','') == 'parent' && userData.get('active', false) == true &&
+      let parentPermissions = settings.get('roles', {}).get('parent', {});
+      let feePermission = parentPermissions.get('fees', {}).get('view', false);
+      let attendancePermission = parentPermissions.get('attendance', {}).get('view', false);
+      let examPermission = parentPermissions.get('exams', {}).get('view', false);
+      let modulePermission = moduleName in ['charges','payments'] ? feePermission :
+        (moduleName == 'examMarks' ? examPermission : attendancePermission);
+      return userData.get('role','') == 'parent' &&
+        userData.get('active', false) == true &&
         moduleName in ['charges','payments','attendance','examMarks'] &&
-        roleAction == true &&
+        modulePermission == true &&
         admissionNo is string && admissionNo != '' &&
         ((resource.data.get('admissionNo','') is string && resource.data.get('admissionNo','') == admissionNo) ||
          (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo)) &&
