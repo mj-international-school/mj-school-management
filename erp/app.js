@@ -281,6 +281,19 @@ const groupedModuleNames=new Set(navGroups.flatMap(g=>g.items));
 const ungroupedModuleNames=modules.filter(m=>m[0]!=="Overview"&&!groupedModuleNames.has(m[0])).map(m=>m[0]);
 if(ungroupedModuleNames.length)navGroups.push({id:"all-modules",label:"All Other Modules",icon:"☷",items:ungroupedModuleNames});
 let expandedNavGroups=new Set();
+const TAB_STATUS_KEY="mjis.erp.tabStatus.v1";
+function getTabStatus(name){
+ try{const all=JSON.parse(localStorage.getItem(TAB_STATUS_KEY)||"{}");const value=all[name]?.status;
+  if(value==="completed")return {status:value,label:"Completed · verified"};
+  if(value==="attention")return {status:value,label:"Pending / error"};
+ }catch{}
+ return {status:"normal",label:"Normal / in progress"};
+}
+function saveTabStatus(name,status){
+ let all={};try{all=JSON.parse(localStorage.getItem(TAB_STATUS_KEY)||"{}")}catch{}
+ all[name]={status,updatedAt:new Date().toISOString(),updatedBy:profile?.displayName||profile?.name||"Director"};
+ localStorage.setItem(TAB_STATUS_KEY,JSON.stringify(all));
+}
 function setNav(){
  if(isDirector()&&expandedNavGroups.size===0)navGroups.forEach(g=>expandedNavGroups.add(g.id));
  const allowed=visibleModules(),allowedNames=new Set(allowed.map(m=>m[0]));
@@ -290,10 +303,21 @@ function setNav(){
   const items=g.items.map(name=>moduleRef(name)).filter(m=>m&&allowedNames.has(m[0]));
   if(!items.length)return "";
   const open=expandedNavGroups.has(g.id)||items.some(m=>m[0]===current);
-  return '<section class="nav-group '+(open?"expanded":"")+'" data-nav-group="'+g.id+'"><button class="nav-group-toggle" type="button" data-toggle-group="'+g.id+'" aria-expanded="'+open+'"><span class="ico">'+g.icon+'</span><span class="nav-group-label">'+g.label+'</span><span class="nav-chevron" aria-hidden="true">⌄</span></button><div class="nav-submenu" '+(open?'':'hidden')+'>'+items.map(m=>'<button class="nav-item '+(m[0]===current?"active":"")+'" data-name="'+m[0]+'" title="'+m[0]+'"><span class="nav-subdot"></span><span>'+m[0]+'</span></button>').join("")+'</div></section>';
+  return '<section class="nav-group '+(open?"expanded":"")+'" data-nav-group="'+g.id+'"><button class="nav-group-toggle" type="button" data-toggle-group="'+g.id+'" aria-expanded="'+open+'"><span class="ico">'+g.icon+'</span><span class="nav-group-label">'+g.label+'</span><span class="nav-chevron" aria-hidden="true">⌄</span></button><div class="nav-submenu" '+(open?'':'hidden')+'>'+items.map(m=>'<button class="nav-item '+(m[0]===current?"active":"")+'" data-name="'+m[0]+'" title="'+m[0]+'"><span class="nav-subdot"></span><span class="nav-item-label">'+m[0]+'</span><span class="nav-status nav-status-'+getTabStatus(m[0]).status+'" data-status-module="'+m[0]+'" title="'+getTabStatus(m[0]).label+'" aria-label="'+getTabStatus(m[0]).label+'"></span></button>').join("")+'</div></section>';
  }).join("");
  nav.innerHTML=overviewHtml+groupsHtml;
  nav.querySelectorAll("[data-name]").forEach(b=>b.onclick=()=>go(b.dataset.name));
+ nav.querySelectorAll("[data-status-module]").forEach(dot=>dot.onclick=e=>{
+  e.stopPropagation();
+  if(!isDirector()){alert("Only the Director can change ERP tab status.");return;}
+  const name=dot.dataset.statusModule,currentStatus=getTabStatus(name);
+  const choice=prompt("Set status for "+name+":\\n1 = Blue · Normal / in progress\\n2 = Red · Completed and verified\\n3 = Yellow · Pending / error\\n\\nCurrent: "+currentStatus.label+"\\nEnter 1, 2 or 3:");
+  if(choice===null)return;
+  const statuses={"1":"normal","2":"completed","3":"attention"};
+  if(!statuses[choice]){alert("No change made. Enter 1, 2 or 3.");return;}
+  saveTabStatus(name,statuses[choice]);
+  setNav();
+ });
  nav.querySelectorAll("[data-toggle-group]").forEach(b=>b.onclick=()=>{
   const id=b.dataset.toggleGroup;
   if(expandedNavGroups.has(id))expandedNavGroups.delete(id);else expandedNavGroups.add(id);
