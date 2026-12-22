@@ -132,7 +132,7 @@ Deno.serve(async (req) => {
       const registryPath=`accountIdRegistry/records/${enc(login.registry)}`;
       const existing=await firestore(registryPath,token);
       if(existing) return reply(409,{error:"This ID is already assigned to an account"},origin);
-      const created=await identity("accounts",token,{email:login.email,password:pass,displayName,disabled:true,returnSecureToken:false});
+      const created=await identity("accounts",token,{email:login.email,password:pass,displayName,disabled:false,returnSecureToken:false});
       createdUid=String(created.localId||"");
       if(!createdUid) throw new Error("Authentication did not return a user ID");
       const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{staffId:id.trim(),employeeId:id.trim(),staffCategory:String(body.staffCategory||"Other Staff"),designation:String(body.staffCategory||"Other Staff")}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc,admissionNos:linkedStudent.admissionNos,studentDocs:linkedStudent.studentDocs})};
