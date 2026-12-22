@@ -12,11 +12,11 @@ async function dashboard(u){
  if(!p.exists()||p.data().active!==true||p.data().role!=="parent")throw new Error("This account is not an active parent account. Ask the school office to verify it.");
  const profile=p.data(),admissions=[...new Set((Array.isArray(profile.admissionNos)?profile.admissionNos:[profile.admissionNo]).map(x=>String(x||"").trim()).filter(Boolean))];
  if(!admissions.length)throw new Error("No students are linked to this parent account. Ask the school office to verify the account linkage.");
- const children=await Promise.all(admissions.map(async adm=>{
-  const matches=await rows("students",[["admissionNo",adm]]);
-  const student=matches[0]||{};
-  return {admissionNo:adm,name:student.studentName||student.name||adm,className:student.officeClassAllotted||student.className||student.studentClass||"",section:student.officeSectionAllotted||student.section||student.studentSection||"A"};
- }));
+ const childProfiles=Array.isArray(profile.children)?profile.children:[];
+ const children=admissions.map(adm=>{
+  const child=childProfiles.find(x=>String(x.admissionNo||"").trim()===adm)||{};
+  return {admissionNo:adm,name:child.studentName||child.name||profile.studentName||profile.childName||adm,className:child.className||child.officeClassAllotted||profile.className||"",section:child.section||child.officeSectionAllotted||profile.section||"A"};
+ });
  host.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center"><div><span class="eyebrow">PARENT PORTAL</span><h1>Welcome, '+esc(profile.displayName||profile.name||"Parent")+'</h1><p class="sub">'+children.map(c=>esc(c.name)+" ("+esc(c.admissionNo)+")").join(" · ")+'</p></div><button id="parentLogout" class="action">Sign out</button></header><div id="parentData" class="grid"><div class="panel">Loading school information…</div></div>';
  document.querySelector("#parentLogout").onclick=()=>signOut(auth);
  const specs=[
