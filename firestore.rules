@@ -190,13 +190,11 @@ service cloud.firestore {
         (moduleName == 'examMarks' ? 'exams' : 'attendance');
       let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
-      let userModules = settings.get('users', {}).get(request.auth.uid, {});
       let roleModules = settings.get('roles', {}).get('parent', {});
-      let userAction = userModules.get(key, {}).get('view', null);
-      let roleAction = roleModules.get(key, {}).get('view', null);
+      let roleAction = roleModules.get(key, {}).get('view', false);
       return userData.get('role','') == 'parent' && userData.get('active', false) == true &&
         moduleName in ['charges','payments','attendance','examMarks'] &&
-        (userAction is bool ? userAction == true : roleAction == true) &&
+        roleAction == true &&
         admissionNo is string && admissionNo != '' &&
         ((resource.data.get('admissionNo','') is string && resource.data.get('admissionNo','') == admissionNo) ||
          (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo)) &&
