@@ -1085,7 +1085,11 @@ function schoolWorkingDays(start,end,holidays,workingDays=[1,2,3,4,5,6]){
 }
 async function renderAttendanceWorkspace(){
  if(!can("attendance","view")){content.innerHTML='<div class="notice">You do not have permission to view student attendance.</div>';return}
- const [students,attendance,holidays]=await Promise.all([getRows("students",5000),getRows("attendance",30000),getRows("schoolHolidays",3000)]);
+ const attendanceReads=await Promise.allSettled([getRows("students",5000),getRows("attendance",30000),getRows("schoolHolidays",3000)]);
+ const attendanceReadNames=["Students","Student attendance records","School holidays"];
+ const attendanceReadErrors=attendanceReads.map((result,index)=>result.status==="rejected"?attendanceReadNames[index]+": "+(result.reason?.message||String(result.reason)):null).filter(Boolean);
+ if(attendanceReadErrors.length){content.innerHTML='<section class="panel"><h3>Student attendance could not load</h3><p class="notice">The VP account reached the attendance page, but one or more required data reads failed:</p><ul>'+attendanceReadErrors.map(message=>'<li>'+escapeHtml(message)+'</li>').join("")+'</ul><p class="sub">Share this exact error with the Director or support. No attendance records have been changed.</p></section>';return}
+ const [students,attendance,holidays]=attendanceReads.map(result=>result.value);
  const active=students.filter(s=>!["Inactive","Left","Withdrawn"].includes(String(s.status||"")));
  const cls=s=>String(s.officeClassAllotted||s.className||s.allocatedClass||"").trim(), sec=s=>String(s.officeSectionAllotted||s.section||s.allocatedSection||"").trim();
  const classes=[...new Set(active.map(cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
