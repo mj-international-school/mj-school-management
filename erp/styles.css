@@ -89,3 +89,15 @@
  #nav>.nav-home,#nav>.nav-group{flex-shrink:0}
  #nav .nav-group-toggle{min-height:46px}
 }
+
+/* ERP tab status colours: blue=normal, red=completed+verified, yellow=pending/error */
+#nav .nav-item{position:relative;gap:9px}
+#nav .nav-item-label{flex:1;min-width:0}
+#nav .nav-status{display:inline-block;width:10px;height:10px;flex:0 0 10px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.16);cursor:pointer}
+#nav .nav-status-completed{background:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.16)}
+#nav .nav-status-attention{background:#eab308;border-color:#fef3c7;box-shadow:0 0 0 2px rgba(234,179,8,.18)}
+#nav .nav-status:focus{outline:2px solid #fff;outline-offset:3px}
+.nav-status-legend{display:flex;flex-wrap:wrap;gap:7px 10px;margin-top:10px;color:#b8c5dc;font-size:9px}
+.nav-status-legend span{display:inline-flex;align-items:center;gap:5px}
+.nav-status-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.nav-status-legend .normal{background:#2563eb}.nav-status-legend .completed{background:#dc2626}.nav-status-legend .attention{background:#eab308}
