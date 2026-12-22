@@ -1780,13 +1780,13 @@ function searchDateValue(value){
  if(!value)return "";
  if(value.toDate&&typeof value.toDate==="function")return value.toDate().toISOString().slice(0,10);
  if(typeof value==="object"&&Number.isFinite(value.seconds))return new Date(value.seconds*1000).toISOString().slice(0,10);
- const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);
+ const d=new Date(value);return Number.isNaN(d.getTime())?"":localDate(d);
 }
 function flexibleTextMatch(haystack,needle){
- const h=String(haystack??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
- const n=String(needle??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().trim();
+ const h=String(haystack??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const n=String(needle??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
  if(!n)return true;if(h.includes(n))return true;
- return n.split(/\\s+/).every(term=>h.split(/[^a-z0-9]+/).some(word=>word.startsWith(term)||(term.length>=4&&word.length>=4&&editDistanceAtMostOne(word,term))));
+ return n.split(/\s+/).every(term=>h.split(/[^a-z0-9]+/).some(word=>word.startsWith(term)||(term.length>=4&&word.length>=4&&editDistanceAtMostOne(word,term))));
 }
 function editDistanceAtMostOne(a,b){
  if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,errors=0;
@@ -1799,11 +1799,11 @@ function wireAdvancedSearch(rows){
  const filter=()=>{
   const q=input.value.trim(),field=$s("searchField").value,dateField=$s("searchDateField").value;
   let from=$s("searchDateFrom").value,to=$s("searchDateTo").value;
-  const preset=$s("searchDatePreset").value,now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  if(preset==="today"){from=to=today.toISOString().slice(0,10)}
-  if(preset==="yesterday"){const d=new Date(today);d.setDate(d.getDate()-1);from=to=d.toISOString().slice(0,10)}
-  if(preset==="thisMonth"){from=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);to=today.toISOString().slice(0,10)}
-  if(preset==="lastMonth"){from=new Date(now.getFullYear(),now.getMonth()-1,1).toISOString().slice(0,10);to=new Date(now.getFullYear(),now.getMonth(),0).toISOString().slice(0,10)}
+  const preset=$s("searchDatePreset").value,now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),localDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  if(preset==="today"){from=to=localDate(today)}
+  if(preset==="yesterday"){const d=new Date(today);d.setDate(d.getDate()-1);from=to=localDate(d)}
+  if(preset==="thisMonth"){from=localDate(new Date(now.getFullYear(),now.getMonth(),1));to=localDate(today)}
+  if(preset==="lastMonth"){from=localDate(new Date(now.getFullYear(),now.getMonth()-1,1));to=localDate(new Date(now.getFullYear(),now.getMonth(),0))}
   const filtered=rows.filter(row=>{
    if(q){const value=field==="__all"?Object.entries(row).filter(([k,v])=>k!=="id"&&v!==null&&typeof v!=="object").map(([,v])=>v).join(" "):row[field];if(!flexibleTextMatch(value,q))return false}
    if(dateField&&(from||to)){const d=searchDateValue(row[dateField]);if(!d||(from&&d<from)||(to&&d>to))return false}
