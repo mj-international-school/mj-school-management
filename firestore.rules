@@ -379,9 +379,9 @@ service cloud.firestore {
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
         module == 'approvalPolicies' ? (schoolDirector() || schoolPermission('approvalRequests', 'view')) :
         schoolDirector() ||
-        parentCanReadLinkedRecord(module) ||
         (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
-         roleScopeCanRead(module, recordId));
+         roleScopeCanRead(module, recordId)) ||
+        parentCanReadLinkedRecord(module);
 
       allow create: if module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ?
