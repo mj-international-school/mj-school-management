@@ -184,12 +184,16 @@ service cloud.firestore {
         (moduleName != 'examMarks' || resource.data.get('resultStatus', '') == 'Published');
     }
     function parentCanReadLinkedRecord(moduleName) {
-      let admissionNo = profile().get('admissionNo', '');
-      let permissionModule = moduleName in ['charges','payments'] ? 'fees' :
+      let userData = profile();
+      let admissionNo = userData.get('admissionNo', '');
+      let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = exists(permissionPath) ? get(permissionPath).data : {};
+      let parentPermissions = settings.get('roles', {}).get('parent', {});
+      let permissionKey = moduleName in ['charges','payments'] ? 'fees' :
         (moduleName == 'examMarks' ? 'exams' : 'attendance');
-      return role() == 'parent' &&
-        moduleName in ['charges','payments','attendance','examMarks'] &&
-        schoolPermission(permissionModule, 'view') &&
+      let permission = parentPermissions.get(permissionKey, {}).get('view', false);
+      return userData.get('role','') == 'parent' && userData.get('active', false) == true &&
+        moduleName in ['charges','payments','attendance','examMarks'] && permission == true &&
         admissionNo is string && admissionNo != '' &&
         ((resource.data.get('admissionNo','') is string && resource.data.get('admissionNo','') == admissionNo) ||
          (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo)) &&
@@ -384,9 +388,9 @@ service cloud.firestore {
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
         module == 'approvalPolicies' ? (schoolDirector() || schoolPermission('approvalRequests', 'view')) :
         schoolDirector() ||
-        (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
-         roleScopeCanRead(module, recordId)) ||
-        parentCanReadLinkedRecord(module);
+        (role() == 'parent' ? parentCanReadLinkedRecord(module) :
+          (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
+           roleScopeCanRead(module, recordId)));
 
       allow create: if module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ?
