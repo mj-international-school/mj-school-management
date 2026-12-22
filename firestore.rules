@@ -306,6 +306,31 @@ service cloud.firestore {
         request.resource.data.overrideReason is string &&
         request.resource.data.overrideReason.size() > 0;
     }
+    function staffIsLeadership(staffData) {
+      let category = staffData.get('staffCategory', staffData.get('designation', staffData.get('role', '')));
+      let categoryText = category is string ? category.lower().replace(' ', '_') : '';
+      return categoryText in ['principal','vice_principal'];
+    }
+    function ownStaffAccount(staffId, staffData) {
+      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
+      let userData = exists(userPath) ? get(userPath).data : {};
+      return signedIn() && staffId is string &&
+        (staffId == request.auth.uid ||
+         staffData.get('userId','') == request.auth.uid ||
+         staffData.get('uid','') == request.auth.uid ||
+         staffData.get('authUid','') == request.auth.uid ||
+         userData.get('staffId','') == staffId ||
+         userData.get('employeeId','') == staffId ||
+         userData.get('loginId','') == staffId ||
+         (request.auth.token.email is string && staffData.get('email','') == request.auth.token.email));
+    }
+    function managerCanMarkStaff(staffId) {
+      let staffPath = staffRecordPath(staffId);
+      let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
+      let staffData = exists(staffPath) ? get(staffPath).data : {};
+      return staffId is string &&
+        ((exists(staffPath) && !staffIsLeadership(staffData)) || exists(supportPath));
+    }
     function canWriteStaffAttendance(staffId, actionName) {
       let currentRole = role();
       let staffPath = staffRecordPath(staffId);
@@ -313,16 +338,13 @@ service cloud.firestore {
       let staffData = exists(staffPath) ? get(staffPath).data : {};
       let override = permissionValue('staffAttendance', actionName);
       let permitted = !(override is bool && override == false);
-      let eligibleStaff = (exists(staffPath) && !(staffData.get('staffCategory','') in ['Principal','Vice Principal'])) || exists(supportPath);
-      let manager = currentRole in ['principal','vice_principal'] && eligibleStaff;
-      let selfTeacher = currentRole == 'teacher' &&
-        (staffId == request.auth.uid || staffData.get('userId','') == request.auth.uid ||
-         staffData.get('uid','') == request.auth.uid || staffData.get('authUid','') == request.auth.uid ||
-         (request.auth.token.email is string && staffData.get('email','') == request.auth.token.email));
+      let eligibleStaff = (exists(staffPath) && !staffIsLeadership(staffData)) || exists(supportPath);
+      let manager = currentRole in ['principal','vice_principal'] && managerCanMarkStaff(staffId);
+      let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData);
       let supportStaff = !(currentRole in ['director','principal','vice_principal','teacher','student','parent']) &&
         override == true && eligibleStaff;
       return signedIn() && currentRole != '' && staffId is string && permitted &&
-        (currentRole == 'director' || manager || selfTeacher || supportStaff);
+        (currentRole == 'director' || manager || selfStaff || supportStaff);
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
