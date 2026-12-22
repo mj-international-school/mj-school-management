@@ -65,7 +65,7 @@ async function identity(path: string, token: string, body: any) {
   if (!key) throw new Error("Missing FIREBASE_WEB_API_KEY secret");
   const res=await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT_ID}/${path}?key=${enc(key)}`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify(body)});
   const data=await res.json();
-  if(!res.ok) throw new Error(data.error?.message==="EMAIL_EXISTS"?"This login ID already exists": "Firebase Authentication admin request failed");
+  if(!res.ok) { const code=String(data.error?.message||"UNKNOWN"); const safeCode=code.replace(/[^A-Z0-9_./ -]/gi,"").slice(0,120); throw new Error(code==="EMAIL_EXISTS"?"This login ID already exists":`Firebase Authentication failed (${res.status}): ${safeCode}`); }
   return data;
 }
 function normalize(kind: string, id: string) {
