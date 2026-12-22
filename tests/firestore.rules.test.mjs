@@ -91,12 +91,6 @@ try {
   const student = env.authenticatedContext("student-a").firestore();
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-a")));
   await assertFails(getDoc(doc(student, "schoolDataFresh2027/charges/records/fee-b")));
-  console.log("TEST student published academic work isolation");
-  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-class5")));
-  await assertFails(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-class6")));
-  await assertFails(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-draft")));
-  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/classwork/records/classwork-class5")));
-  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/holidayHomework/records/holiday-class5")));
   const parent = env.authenticatedContext("parent-a").firestore();
   console.log("TEST parent linked-child access and isolation");
   console.log("TEST parent profile and Director permission matrix are readable");
@@ -111,6 +105,12 @@ try {
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/examMarks/records/result-b")));
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class5")));
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class6")));
+  console.log("TEST student published academic work isolation");
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-class5")));
+  await assertFails(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-class6")));
+  await assertFails(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-draft")));
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/classwork/records/classwork-class5")));
+  await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/holidayHomework/records/holiday-class5")));
   const studentPublished = await getDocs(query(
     collection(student, "schoolDataFresh2027/homework/records"),
     where("className", "in", ["5", "Class 5"]),
