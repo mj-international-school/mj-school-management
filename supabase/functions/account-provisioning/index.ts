@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
     if(op==="create") {
       const kind=String(body.kind||""); const displayName=String(body.displayName||"").trim();
       const pass=String(body.password||""); const id=String(body.loginId||"");
-      if(displayName.length<2||displayName.length>100||pass.length<8||pass.length>128) return reply(400,{error:"Enter a valid name and a password of at least 8 characters"},origin);
+      if(displayName.length<2||displayName.length>100||!/^[0-9]{6}$/.test(pass)) return reply(400,{error:"Enter a valid name and a password of exactly 6 digits"},origin);
       const login=normalize(kind,id);
       let linkedStudent:any=null;
       if(kind==="student") {
@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
     }
     if(op==="resetPassword") {
       const password=String(body.password||"");
-      if(password.length<8||password.length>128) return reply(400,{error:"Password must be 8–128 characters"},origin);
+      if(!/^[0-9]{6}$/.test(password)) return reply(400,{error:"Password must contain exactly 6 digits"},origin);
       await identity("accounts:update",token,{localId:uid,password,returnSecureToken:false});
       return reply(200,{success:true,passwordUpdated:true},origin);
     }
