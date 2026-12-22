@@ -398,8 +398,13 @@ service cloud.firestore {
         allow update, delete: if false;
       }
       match /approvalHistory/{historyId} {
-        allow get, list: if schoolDirector() || permissionValue('approvalRequests', 'view') == true;
-        allow create: if schoolDirector() || permissionValue('approvalRequests', 'edit') == true;
+        // Approval history is append-only. Keep its decision access on the
+        // parent approvalRequests permission without re-evaluating the full
+        // school role tree multiple times in the nested history matcher.
+        allow get, list: if schoolDirector() ||
+          (signedIn() && permissionGranted('approvalRequests', 'view'));
+        allow create: if schoolDirector() ||
+          (signedIn() && permissionGranted('approvalRequests', 'edit'));
         allow update, delete: if false;
       }
     }
