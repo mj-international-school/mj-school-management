@@ -391,6 +391,14 @@ service cloud.firestore {
       }
     }
 
+    // Explicit bootstrap read grant for the signed-in ERP permission matrix.
+    // Kept separate from the general collection matcher so login permission reads
+    // cannot be blocked by unrelated role-specific predicates in that matcher.
+    match /schoolDataFresh2027/rolePermissions/records/settings {
+      allow get: if signedIn();
+      allow list, create, update, delete: if schoolDirector();
+    }
+
     // No client access to unrecognised collections or documents.
     match /{document=**} {
       allow read, write: if false;
