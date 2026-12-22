@@ -20,6 +20,11 @@ const checks = [
   ["backup restore uses transactions to prevent overwrite races", app.includes("return runTransaction(db,async tx=>")],
   ["backup export paginates large collections", app.includes("async function getAllRows") && app.includes("startAfter(cursor)")],
   ["backup includes leave-lock protection data", app.includes('"staffLeaveLocks","leavePolicies"')],
+  ["Self attendance is bound to the authenticated staff profile", app.includes("let selfStaff=activeStaff.find(p=>sameUid(p)||sameId(p))") && app.includes("const p=selfStaff,date=el(\"saDate\").value")],
+  ["Staff selector is hidden during self attendance", app.includes('id="saStaffWrap" hidden') && app.includes('el("saStaffWrap").hidden=!y')],
+  ["Only Director, Principal and Vice Principal can use proxy attendance", app.includes("const canProxy=isDirector||isLeadership") && app.includes("!allowed||!canProxy")],
+  ["Principal and Vice Principal cannot proxy-mark leadership attendance", app.includes("p.staffCategory,p.role,p.designation,p.position,p.staffType") && rules.includes("function managerCanMarkStaff")],
+  ["Firestore permits authenticated Principal and Vice Principal self attendance", rules.includes("let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData)")],
   ["Firestore blocks attendance on active leave dates", rules.includes("function staffLeaveLocked") && rules.includes("!staffLeaveLocked")],
   ["Director override requires absent status and reason", rules.includes("function directorAbsentOverride") && rules.includes("overrideReason is string")],
 ];
