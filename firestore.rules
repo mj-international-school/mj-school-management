@@ -12,7 +12,7 @@ service cloud.firestore {
       let storedRole = userData.get('role', '');
       let category = userData.get('staffCategory', userData.get('designation', userData.get('category', userData.get('staffType', ''))));
       let normalizedRole = storedRole == 'staff' && category in ['Principal','principal'] ? 'principal' :
-        storedRole == 'staff' && category in ['Vice Principal','vice_principal','Vice Principal'] ? 'vice_principal' :
+        storedRole == 'staff' && category in ['Vice Principal','vice_principal','vice principal'] ? 'vice_principal' :
         storedRole == 'staff' && category in ['Teacher','teacher'] ? 'teacher' :
         storedRole == 'staff' && category in ['Other Staff','other_staff'] ? 'other_staff' : storedRole;
       return userData.get('active', false) == true ? normalizedRole : '';
