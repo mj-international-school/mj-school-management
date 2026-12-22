@@ -1161,7 +1161,7 @@ async function renderStaffAttendance(){
  let selfStaff=activeStaff.find(p=>sameUid(p)||sameId(p));
  if(!selfStaff&&ownStaffIds.length)selfStaff={staffId:ownStaffIds[0],employeeId:ownStaffIds[0],name:profile?.displayName||profile?.name||profile?.staffName||ownStaffIds[0],uid:user.uid};
  const canProxy=isDirector||isLeadership;
- const leadershipRecord=p=>/^(principal|vice principal|vice-principal)$/i.test(String(p.role||p.designation||p.position||p.staffType||"").trim().replace(/_/g," "));
+ const leadershipRecord=p=>[p.staffCategory,p.role,p.designation,p.position,p.staffType].some(v=>/^(principal|vice principal)$/i.test(String(v||"").trim().replace(/[_-]+/g," ")));
  const proxyStaff=isDirector?activeStaff:(isLeadership?activeStaff.filter(p=>!leadershipRecord(p)&&!sameUid(p)&&!sameId(p)):[]);
  const staff=proxyStaff;
  const rows=canProxy?allAttendanceRows:allAttendanceRows.filter(a=>sameId({staffId:a.staffId})||String(a.staffUid||"")===String(user.uid));
