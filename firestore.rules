@@ -342,6 +342,8 @@ service cloud.firestore {
                 ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
                  (resource.data.personId == '' && resource.data.category in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
               (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
+              (schoolRole('staff') && module == 'staff' && resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))) ||
+              (schoolRole('staff') && module == 'staff' && resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))) ||
               (schoolRole('student') && module == 'schoolSettings') ||
               (schoolRole('student') && module in ['schoolHolidays','holidays','studentClosures']) ||
               (schoolRole('student') && module in ['examMarks','examReportDetails'] &&
