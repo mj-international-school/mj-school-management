@@ -131,7 +131,13 @@ Deno.serve(async (req) => {
       }
       const registryPath=`accountIdRegistry/records/${enc(login.registry)}`;
       const existing=await firestore(registryPath,token);
-      if(existing) return reply(409,{error:"This ID is already assigned to an account"},origin);
+      if(existing) {
+        const staleUid=String(fields(existing).uid||"");
+        const linkedProfile=staleUid && staleUid!==DIRECTOR_UID ? await firestore(`users/${enc(staleUid)}`,token) : null;
+        if(linkedProfile) return reply(409,{error:"This ID is already assigned to an account"},origin);
+        // Registry entry is orphaned: remove only this exact ID reservation, never school records.
+        await deleteDocument(registryPath,token);
+      }
       const created=await identity("accounts",token,{email:login.email,password:pass,displayName,disabled:false,returnSecureToken:false});
       createdUid=String(created.localId||"");
       if(!createdUid) throw new Error("Authentication did not return a user ID");
