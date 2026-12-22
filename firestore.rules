@@ -10,11 +10,14 @@ service cloud.firestore {
       let userPath = /databases/$(database)/documents/users/$(uid);
       let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
       let storedRole = userData.get('role', '');
+      let roleText = storedRole is string ? storedRole.lower().replace(' ', '_') : '';
       let category = userData.get('staffCategory', userData.get('designation', userData.get('category', userData.get('staffType', ''))));
-      let normalizedRole = storedRole == 'staff' && category in ['Principal','principal'] ? 'principal' :
-        storedRole == 'staff' && category in ['Vice Principal','vice_principal','vice principal'] ? 'vice_principal' :
-        storedRole == 'staff' && category in ['Teacher','teacher'] ? 'teacher' :
-        storedRole == 'staff' && category in ['Other Staff','other_staff'] ? 'other_staff' : storedRole;
+      let categoryText = category is string ? category.lower().replace(' ', '_') : '';
+      let normalizedRole = roleText in ['principal'] || (roleText == 'staff' && categoryText == 'principal') ? 'principal' :
+        roleText in ['vice_principal'] || (roleText == 'staff' && categoryText == 'vice_principal') ? 'vice_principal' :
+        roleText == 'teacher' || (roleText == 'staff' && categoryText == 'teacher') ? 'teacher' :
+        roleText == 'other_staff' || (roleText == 'staff' && categoryText == 'other_staff') ? 'other_staff' :
+        roleText == 'staff' ? 'staff' : storedRole;
       return userData.get('active', false) == true ? normalizedRole : '';
     }
     function hasProfile() { return role() != ''; }
