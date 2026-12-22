@@ -9,7 +9,12 @@ service cloud.firestore {
       let uid = signedIn() ? request.auth.uid : 'anonymous';
       let userPath = /databases/$(database)/documents/users/$(uid);
       let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
-      return userData.get('active', false) == true ? userData.get('role', '') : '';
+      let storedRole = userData.get('role', '');
+      let category = userData.get('staffCategory', userData.get('designation', ''));
+      let normalizedRole = storedRole == 'staff' && category == 'Principal' ? 'principal' :
+        storedRole == 'staff' && category == 'Vice Principal' ? 'vice_principal' :
+        storedRole == 'staff' && category == 'Teacher' ? 'teacher' : storedRole;
+      return userData.get('active', false) == true ? normalizedRole : '';
     }
     function hasProfile() { return role() != ''; }
     // The existing Director Firebase Auth account is trusted for initial bootstrap.
