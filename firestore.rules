@@ -73,6 +73,23 @@ service cloud.firestore {
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
     }
+    function studentParentCanRead(name) {
+      let currentRole = role();
+      let permitted = schoolPermission(name, 'view');
+      let studentRole = currentRole == 'student';
+      let parentRole = currentRole == 'parent';
+      return permitted && (
+        ((studentRole || parentRole) && studentReadableCollection(name) &&
+          (studentOwnsRecord() || parentOwnsRecord(name))) ||
+        (studentRole && (name == 'schoolSettings' ||
+          name in ['schoolHolidays','holidays','studentClosures'])) ||
+        (studentRole && name in ['examMarks','examReportDetails'] &&
+          resource.data.admissionNo == profile().get('admissionNo','') &&
+          (name != 'examMarks' || resource.data.resultStatus == 'Published')) ||
+        (studentRole && name == 'assignmentSubmissions' &&
+          resource.data.studentUid == request.auth.uid)
+      );
+    }
     function studentReadableCollection(name) {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts', 'examMarks'];
     }
@@ -319,16 +336,7 @@ service cloud.firestore {
         // Student and parent records take a narrow path: permission plus ownership.
         // Do not evaluate teacher/staff/admin branches for these accounts.
         ((schoolRole('student') || schoolRole('parent')) ?
-          ((schoolPermission(module, 'view') && studentReadableCollection(module) &&
-            (studentOwnsRecord() || parentOwnsRecord(module))) ||
-           (schoolPermission(module, 'view') && schoolRole('student') &&
-            (module == 'schoolSettings' || module in ['schoolHolidays','holidays','studentClosures'])) ||
-           (schoolPermission(module, 'view') && schoolRole('student') &&
-            module in ['examMarks','examReportDetails'] &&
-            resource.data.admissionNo == profile().get('admissionNo','') &&
-            (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
-           (schoolPermission(module, 'view') && module == 'assignmentSubmissions' &&
-            schoolRole('student') && resource.data.studentUid == request.auth.uid)) :
+          studentParentCanRead(module) :
           // Staff roles are evaluated only after the student/parent path is excluded.
           ((schoolPrincipal() || schoolVicePrincipal() || customSchoolRole()) ?
             (!directorOnlyCollection(module) && schoolPermission(module, 'view')) :
