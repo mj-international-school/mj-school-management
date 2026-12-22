@@ -107,14 +107,6 @@ try {
   console.log("TEST parent profile and Director permission matrix are readable");
   await assertSucceeds(getDoc(doc(parent, "users/parent-a")));
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/rolePermissions/records/settings")));
-  console.log("DIAGNOSTIC: temporarily resolve same linked account as student");
-  await env.withSecurityRulesDisabled(async context => {
-    await setDoc(doc(context.firestore(), "users/parent-a"), { role: "student", active: true, admissionNo: "A-001", className: "Class 5" });
-  });
-  await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-a")));
-  await env.withSecurityRulesDisabled(async context => {
-    await setDoc(doc(context.firestore(), "users/parent-a"), { role: "parent", active: true, admissionNo: "A-001", className: "Class 5" });
-  });
   console.log("TEST parent can read only linked child fee, attendance and published results");
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-a")));
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/charges/records/fee-b")));
