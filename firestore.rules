@@ -62,15 +62,13 @@ service cloud.firestore {
         userData.get('admissionNo', '') != '' && studentClass is string && studentClass != '' &&
         studentSection is string && recordSection == studentSection && classInList(recordClass, [studentClass]) &&
         (module == 'academicSyllabus' || recordStatus == 'Published');
-      return roleName == 'student'
-        ? linkedStudent
-        : roleName == 'parent'
-          ? (parentView == true && linkedStudent)
-          : roleName == 'director'
-            ? true
-            : (roleName in ['principal','vice_principal'] && schoolPermission(module, 'view')) ||
-              (roleName == 'teacher' && teacherCanReadRecord(module)) ||
-              (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'view'));
+      return roleName == 'director' ||
+        (schoolPermission(module, 'view') && (
+          (roleName == 'student' && linkedStudent) ||
+          (roleName == 'parent' && linkedStudent) ||
+          (roleName == 'teacher' && teacherCanReadRecord(module)) ||
+          (roleName in ['principal','vice_principal'] || customSchoolRole())
+        ));
     }
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
@@ -90,7 +88,7 @@ service cloud.firestore {
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
       let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get('view', null);
       let roleAction = settings.get('roles', {}).get(currentRole, {}).get(key, {}).get('view', null);
-      let allowed = userAction is bool ? userAction != false : !(roleAction is bool && roleAction == false);
+      let allowed = schoolPermission(name, 'view');
       return currentRole == 'teacher' && userData.get('active', false) == true && allowed &&
         (name == 'academicAttachments' ||
          (name in ['students','attendance','homework','teachingDiary','remedialPlans','examPlans','examMarks','examSchemes'] &&
@@ -100,7 +98,7 @@ service cloud.firestore {
     function teacherCanWriteRecord(name, actionName) {
       return teacher() && (
         (name == 'academicAttachments') ||
-        (name == 'students' && (permissionGranted('students', actionName) || (actionName == 'add' && permissionValue('students', 'add') == null)) &&
+        (name == 'students' && schoolPermission('students', actionName) &&
           request.resource.data.className is string &&
           classInList(request.resource.data.className, profile().assignedClasses)) ||
         (academicCollection(name) &&
@@ -211,25 +209,10 @@ service cloud.firestore {
     function schoolTeacher() { return schoolRole('teacher'); }
     function freshSchoolAdmin() { return schoolDirector() || schoolPrincipal(); }
 
-    // Mirror the app's default role matrix unless an explicit Director permission override exists.
-    function defaultModulePermission(moduleName, actionName) {
-      let m = permissionModuleName(moduleName);
-      let currentRole = role();
-      return currentRole == 'director' ||
-        (currentRole == 'principal' && m in ['students','fees','income','attendance','aiAcademics','exams','staff','leaveRequests','holidays','inventory','reports'] && actionName in ['view','add','edit']) ||
-        (currentRole == 'vice_principal' && m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports','schedules'] && actionName in ['view','add','edit']) ||
-        (currentRole in ['principal','vice_principal','teacher'] && moduleName == 'academicAttachments' && actionName == 'delete') ||
-        (currentRole == 'teacher' && (
-          (m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'] && actionName == 'view') ||
-          (m in ['students','attendance','aiAcademics','exams','leaveRequests'] && actionName == 'add') ||
-          (m in ['attendance','aiAcademics','exams'] && actionName == 'edit')
-        )) ||
-        (currentRole == 'student' && m in ['aiAcademics','exams','holidays'] && actionName == 'view') ||
-        (currentRole == 'student' && moduleName == 'assignmentSubmissions' && actionName == 'add');
-    }
+    // One permission resolver for every authenticated role. No role receives
+    // implicit module/action grants; Director-controlled user overrides take
+    // precedence over the role matrix. Unconfigured permissions are denied.
     function schoolPermission(moduleName, actionName) {
-      // Resolve the caller and permission document once per evaluation. This avoids
-      // repeatedly expanding role()/permissionValue() across every module read.
       let currentRole = role();
       let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
@@ -237,25 +220,9 @@ service cloud.firestore {
       let uid = signedIn() ? request.auth.uid : '';
       let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get(actionName, null);
       let roleAction = settings.get('roles', {}).get(currentRole, {}).get(key, {}).get(actionName, null);
-      let override = userAction is bool ? userAction : (roleAction is bool ? roleAction : null);
+      let explicitAction = userAction is bool ? userAction : roleAction;
       let isDirector = signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || currentRole == 'director');
-      let feeModule = moduleName in ['feeStructures','feeDiscounts','studentTransportFees'];
-      let defaultAllowed =
-        currentRole == 'director' ||
-        (currentRole == 'principal' && key in ['students','fees','income','attendance','aiAcademics','exams','staff','leaveRequests','holidays','inventory','reports'] && actionName in ['view','add','edit']) ||
-        (currentRole == 'vice_principal' && key in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports','schedules'] && actionName in ['view','add','edit']) ||
-        (currentRole in ['principal','vice_principal','teacher'] && moduleName == 'academicAttachments' && actionName == 'delete') ||
-        (currentRole == 'teacher' && (
-          (key in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'] && actionName == 'view') ||
-          (key in ['students','attendance','aiAcademics','exams','leaveRequests'] && actionName == 'add') ||
-          (key in ['attendance','aiAcademics','exams'] && actionName == 'edit')
-        )) ||
-        (currentRole == 'student' && key in ['aiAcademics','exams','holidays'] && actionName == 'view') ||
-        (currentRole == 'student' && moduleName == 'assignmentSubmissions' && actionName == 'add');
-      return isDirector ||
-        (feeModule && currentRole == 'principal' && actionName in ['view','add'] && (override is bool ? override : true)) ||
-        (feeModule && !(currentRole in ['director','principal','vice_principal','teacher','student','parent']) && currentRole != '' && override == true) ||
-        (!feeModule && (override is bool ? override : defaultAllowed));
+      return isDirector || (hasProfile() && explicitAction is bool && explicitAction == true);
     }
     function staffRecordPath(staffId) {
       return /databases/$(database)/documents/schoolDataFresh2027/staff/records/$(staffId);
@@ -286,9 +253,7 @@ service cloud.firestore {
     }
     function canManageLeave() {
       let value = permissionValue('leaveRequests', 'edit');
-      return schoolDirector() ||
-        ((schoolPrincipal() || schoolVicePrincipal()) && value != false) ||
-        (customSchoolRole() && value == true);
+      return schoolDirector() || (hasProfile() && value == true);
     }
     function leaveRequestLockContains(recordId, data) {
       let lockPath = staffLeaveLockPath(data.employeeId);
@@ -337,12 +302,11 @@ service cloud.firestore {
       let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
       let staffData = exists(staffPath) ? get(staffPath).data : {};
       let override = permissionValue('staffAttendance', actionName);
-      let permitted = !(override is bool && override == false);
+      let permitted = schoolPermission('attendance', actionName);
       let eligibleStaff = (exists(staffPath) && !staffIsLeadership(staffData)) || exists(supportPath);
-      let manager = currentRole in ['principal','vice_principal'] && managerCanMarkStaff(staffId);
-      let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData);
-      let supportStaff = !(currentRole in ['director','principal','vice_principal','teacher','student','parent']) &&
-        override == true && eligibleStaff;
+      let manager = schoolPermission('attendance', actionName) && currentRole in ['principal','vice_principal'] && managerCanMarkStaff(staffId);
+      let selfStaff = schoolPermission('attendance', actionName) && currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData);
+      let supportStaff = schoolPermission('attendance', actionName) && eligibleStaff;
       return signedIn() && currentRole != '' && staffId is string && permitted &&
         (currentRole == 'director' || manager || selfStaff || supportStaff);
     }
@@ -356,7 +320,7 @@ service cloud.firestore {
         ((module in ['homework','classwork','assignments','academicSyllabus','academicResources','holidayHomework'])
           ? canReadAcademicRecord(module, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))
           : (
-              (studentReadableCollection(module) && (studentOwnsRecord() || parentOwnsRecord(module))) ||
+              (schoolPermission(module, 'view') && studentReadableCollection(module) && (studentOwnsRecord() || parentOwnsRecord(module))) ||
               teacherCanReadRecord(module) ||
               schoolDirector() ||
               (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'view')) ||
@@ -366,12 +330,12 @@ service cloud.firestore {
               (schoolTeacher() && module == 'staff' && teacherOwnStaffRecord(recordId)) ||
               (schoolRole('staff') && module == 'staff' && resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))) ||
               (schoolRole('staff') && module == 'staff' && resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))) ||
-              (schoolRole('student') && module == 'schoolSettings') ||
-              (schoolRole('student') && module in ['schoolHolidays','holidays','studentClosures']) ||
-              (schoolRole('student') && module in ['examMarks','examReportDetails'] &&
+              (schoolPermission(module, 'view') && schoolRole('student') && module == 'schoolSettings') ||
+              (schoolPermission(module, 'view') && schoolRole('student') && module in ['schoolHolidays','holidays','studentClosures']) ||
+              (schoolPermission(module, 'view') && schoolRole('student') && module in ['examMarks','examReportDetails'] &&
                 resource.data.admissionNo == profile().get('admissionNo','') &&
                 (module != 'examMarks' || resource.data.resultStatus == 'Published')) ||
-              (module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
+              (schoolPermission(module, 'view') && module == 'assignmentSubmissions' && student() && resource.data.studentUid == request.auth.uid)
             ));
       allow create: if module == 'validationCentre' ? schoolDirector() : module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.actorRole == role() && request.resource.data.actorName is string && request.resource.data.occurredAtLocal is string && request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') : module == 'staffAttendance'
         ? (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
@@ -384,7 +348,7 @@ service cloud.firestore {
                 request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt is timestamp)
              : true))
         : module == 'staffLeaveLocks'
-          ? (canManageLeave() &&
+          ? (canManageLeave() && schoolPermission('leaveRequests', 'edit') && schoolPermission('leaveRequests', 'edit') && schoolPermission('leaveRequests', 'add') &&
              request.resource.data.staffId is string &&
              recordId == request.resource.data.staffId &&
              request.resource.data.blockedDates is list &&
@@ -438,7 +402,7 @@ service cloud.firestore {
           (module != 'staffAttendance' || managerCanMarkStaff(resource.data.staffId)))
       );
       match /changeHistory/{historyId} {
-        allow read, create: if schoolDirector() || schoolPrincipal() || schoolVicePrincipal();
+        allow read, create: if schoolDirector() || schoolPermission('changeHistory', 'view') || schoolPermission('changeHistory', 'add');
         allow update, delete: if false;
       }
     }
