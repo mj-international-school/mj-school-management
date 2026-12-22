@@ -180,7 +180,7 @@ service cloud.firestore {
       let userData = profile();
       let admissionNo = userData.get('admissionNo', '');
       return signedIn() && userData.get('active', false) == true &&
-        role() == 'parent' && admissionNo is string && admissionNo != '' &&
+        admissionNo is string && admissionNo != '' &&
         ((resource.data.get('admissionNo','') is string && resource.data.get('admissionNo','') == admissionNo) ||
          (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo)) &&
         (moduleName != 'examMarks' || resource.data.get('resultStatus', '') == 'Published');
