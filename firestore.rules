@@ -303,14 +303,14 @@ service cloud.firestore {
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
-      allow get, list: if module in ['auditLogs','validationCentre'] ? schoolDirector() : (
+      allow get, list: if module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
+        module in ['auditLogs','validationCentre'] ? schoolDirector() : (
         (module in ['homework','classwork','assignments','academicSyllabus','academicResources','holidayHomework'])
           ? canReadAcademicRecord(module, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))
           : (
               (studentReadableCollection(module) && (studentOwnsRecord() || parentOwnsRecord(module))) ||
               teacherCanReadRecord(module) ||
               schoolDirector() ||
-              (module == 'rolePermissions' && recordId == 'settings' && signedIn()) ||
               (module == 'approvalPolicies' && (schoolDirector() || permissionValue('approvalRequests', 'view') == true)) ||
               (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'view')) ||
               ((schoolPrincipal() || schoolVicePrincipal()) && schoolPermission(module, 'view') && module != 'approvalPolicies' && !directorOnlyCollection(module)) ||
