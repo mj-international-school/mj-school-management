@@ -217,7 +217,7 @@ service cloud.firestore {
       let currentRole = role();
       return currentRole == 'director' ||
         (currentRole == 'principal' && m in ['students','fees','income','attendance','aiAcademics','exams','staff','leaveRequests','holidays','inventory','reports'] && actionName in ['view','add','edit']) ||
-        (currentRole == 'vice_principal' && m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports'] && actionName in ['view','add','edit']) ||
+        (currentRole == 'vice_principal' && m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports','schedules'] && actionName in ['view','add','edit']) ||
         (currentRole in ['principal','vice_principal','teacher'] && moduleName == 'academicAttachments' && actionName == 'delete') ||
         (currentRole == 'teacher' && (
           (m in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'] && actionName == 'view') ||
@@ -243,7 +243,7 @@ service cloud.firestore {
       let defaultAllowed =
         currentRole == 'director' ||
         (currentRole == 'principal' && key in ['students','fees','income','attendance','aiAcademics','exams','staff','leaveRequests','holidays','inventory','reports'] && actionName in ['view','add','edit']) ||
-        (currentRole == 'vice_principal' && key in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports'] && actionName in ['view','add','edit']) ||
+        (currentRole == 'vice_principal' && key in ['students','attendance','aiAcademics','exams','leaveRequests','holidays','reports','schedules'] && actionName in ['view','add','edit']) ||
         (currentRole in ['principal','vice_principal','teacher'] && moduleName == 'academicAttachments' && actionName == 'delete') ||
         (currentRole == 'teacher' && (
           (key in ['students','attendance','aiAcademics','exams','leaveRequests','holidays'] && actionName == 'view') ||
