@@ -38,7 +38,8 @@ try {
     await setDoc(doc(db, "users/custom-a"), { role: "staff", staffCategory: "Accountant", active: true });
     await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), {
       roles: {
-        parent: { aiAcademics: { view: true } },
+        student: { fees: { view: true } },
+        parent: { fees: { view: true }, aiAcademics: { view: true } },
         accountant: { approvalRequests: { view: true, add: true, edit: true }, accounts: { view: true } },
         vice_principal: { attendance: { view: true, add: true, edit: true }, students: { view: true }, aiAcademics: { view: true } },
         teacher: { attendance: { view: true, add: true }, aiAcademics: { view: true } },
