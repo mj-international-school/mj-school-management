@@ -90,7 +90,7 @@ service cloud.firestore {
            (name == 'personSchedules' &&
             ((resource.data.get('personId','') is string && teacherOwnsStaff(resource.data.get('personId',''))) ||
              (resource.data.get('personId','') == '' && resource.data.get('category','') in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
-           (name == 'staff' && teacherOwnStaffRecord(recordId))) ||
+           (name == 'staff' && teacherOwnStaffRecord(recordId)))) ||
         (currentRole in ['staff','other_staff'] && name == 'staff' &&
           (resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))) ||
            resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))));
