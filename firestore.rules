@@ -10,10 +10,11 @@ service cloud.firestore {
       let userPath = /databases/$(database)/documents/users/$(uid);
       let userData = signedIn() && exists(userPath) ? get(userPath).data : {};
       let storedRole = userData.get('role', '');
-      let category = userData.get('staffCategory', userData.get('designation', ''));
-      let normalizedRole = storedRole == 'staff' && category == 'Principal' ? 'principal' :
-        storedRole == 'staff' && category == 'Vice Principal' ? 'vice_principal' :
-        storedRole == 'staff' && category == 'Teacher' ? 'teacher' : storedRole;
+      let category = userData.get('staffCategory', userData.get('designation', userData.get('category', userData.get('staffType', ''))));
+      let normalizedRole = storedRole == 'staff' && category in ['Principal','principal'] ? 'principal' :
+        storedRole == 'staff' && category in ['Vice Principal','vice_principal','Vice Principal'] ? 'vice_principal' :
+        storedRole == 'staff' && category in ['Teacher','teacher'] ? 'teacher' :
+        storedRole == 'staff' && category in ['Other Staff','other_staff'] ? 'other_staff' : storedRole;
       return userData.get('active', false) == true ? normalizedRole : '';
     }
     function hasProfile() { return role() != ''; }
