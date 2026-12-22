@@ -273,17 +273,12 @@ service cloud.firestore {
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
       let key = permissionModuleName(moduleName);
       let uid = signedIn() ? request.auth.uid : '';
-      let userPermissions = settings.get('users', {});
-      let rolePermissions = settings.get('roles', {});
-      let userModules = userPermissions.get(uid, {});
-      let roleModules = rolePermissions.get(currentRole, {});
-      let userActions = userModules.get(key, {});
-      let roleActions = roleModules.get(key, {});
-      let userAction = userActions.get(actionName, null);
-      let roleAction = roleActions.get(actionName, null);
-      let explicitAction = userAction is bool ? userAction : roleAction;
+      let userModules = settings.get('users', {}).get(uid, {});
+      let roleModules = settings.get('roles', {}).get(currentRole, {});
+      let userAction = userModules.get(key, {}).get(actionName, null);
+      let roleAction = roleModules.get(key, {}).get(actionName, null);
       let isDirector = signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || currentRole == 'director');
-      return isDirector || (currentRole != '' && explicitAction == true);
+      return isDirector || (currentRole != '' && ((userAction is bool && userAction == true) || (!(userAction is bool) && roleAction is bool && roleAction == true)));
     }
     function staffRecordPath(staffId) {
       return /databases/$(database)/documents/schoolDataFresh2027/staff/records/$(staffId);
