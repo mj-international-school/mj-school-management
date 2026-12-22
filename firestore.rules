@@ -492,6 +492,20 @@ service cloud.firestore {
       allow list, create, update, delete: if schoolDirector();
     }
 
+    // TEMPORARY emulator-only diagnostics; remove before production deployment.
+    match /__parentRuleDiagnostic/{testId} {
+      allow get: if signedIn() &&
+        (testId == 'profile' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role','') == 'parent' ||
+         testId == 'active' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('active',false) == true ||
+         testId == 'permission' && get(/databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings).data.get('roles',{}).get('parent',{}).get('fees',{}).get('view',false) == true ||
+         testId == 'admission' && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('admissionNo','') == 'A-001' ||
+         testId == 'combined' &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role','') == 'parent' &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('active',false) == true &&
+           get(/databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings).data.get('roles',{}).get('parent',{}).get('fees',{}).get('view',false) == true &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('admissionNo','') == 'A-001');
+    }
+
     // No client access to unrecognised collections or documents.
     match /{document=**} {
       allow read, write: if false;
