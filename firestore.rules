@@ -273,11 +273,17 @@ service cloud.firestore {
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
       let key = permissionModuleName(moduleName);
       let uid = signedIn() ? request.auth.uid : '';
-      let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get(actionName, null);
-      let roleAction = settings.get('roles', {}).get(currentRole, {}).get(key, {}).get(actionName, null);
+      let userPermissions = settings.get('users', {});
+      let rolePermissions = settings.get('roles', {});
+      let userModules = userPermissions.get(uid, {});
+      let roleModules = rolePermissions.get(currentRole, {});
+      let userActions = userModules.get(key, {});
+      let roleActions = roleModules.get(key, {});
+      let userAction = userActions.get(actionName, null);
+      let roleAction = roleActions.get(actionName, null);
       let explicitAction = userAction is bool ? userAction : roleAction;
       let isDirector = signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || currentRole == 'director');
-      return isDirector || (currentRole != '' && explicitAction is bool && explicitAction == true);
+      return isDirector || (currentRole != '' && explicitAction == true);
     }
     function staffRecordPath(staffId) {
       return /databases/$(database)/documents/schoolDataFresh2027/staff/records/$(staffId);
