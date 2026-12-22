@@ -120,6 +120,12 @@ try {
   console.log("PARENT CHECK published class homework");
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class5")));
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class6")));
+  console.log("PARENT QUERY CHECK linked fee ledger query");
+  const parentFees = await getDocs(query(collection(parent, "schoolDataFresh2027/charges/records"), where("admissionNo", "==", "A-001"), limit(150)));
+  assert.equal(parentFees.size, 1);
+  console.log("PARENT QUERY CHECK linked payment receipts query");
+  const parentPayments = await getDocs(query(collection(parent, "schoolDataFresh2027/payments/records"), where("admissionNo", "==", "A-001"), limit(150)));
+  assert.equal(parentPayments.size, 1);
   console.log("TEST student published academic work isolation");
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-class5")));
   await assertFails(getDoc(doc(student, "schoolDataFresh2027/homework/records/homework-class6")));
