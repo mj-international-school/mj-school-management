@@ -308,6 +308,7 @@ service cloud.firestore {
       // No broad overlapping legacy match exists: every action is gated by the same role/override matrix.
       allow get, list: if module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
+        module == 'approvalPolicies' ? (schoolDirector() || permissionValue('approvalRequests', 'view') == true) :
         (schoolPrincipal() || schoolVicePrincipal()) ?
           (module != 'approvalPolicies' && !directorOnlyCollection(module) && schoolPermission(module, 'view')) :
         ((module in ['homework','classwork','assignments','academicSyllabus','academicResources','holidayHomework'])
@@ -316,7 +317,6 @@ service cloud.firestore {
               (studentReadableCollection(module) && (studentOwnsRecord() || parentOwnsRecord(module))) ||
               teacherCanReadRecord(module) ||
               schoolDirector() ||
-              (module == 'approvalPolicies' && (schoolDirector() || permissionValue('approvalRequests', 'view') == true)) ||
               (customSchoolRole() && module != 'approvalPolicies' && schoolPermission(module, 'view')) ||
               (schoolTeacher() && module == 'personSchedules' &&
                 ((resource.data.personId is string && teacherOwnsStaff(resource.data.personId)) ||
