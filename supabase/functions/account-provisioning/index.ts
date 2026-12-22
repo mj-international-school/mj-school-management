@@ -78,7 +78,7 @@ function normalize(kind: string, id: string) {
 }
 async function commit(token: string, writes: any[]) {
   const res=await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents:commit`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({writes})});
-  if(!res.ok) throw new Error("Secure school account record could not be saved");
+  if(!res.ok) { const data=await res.json().catch(()=>({})); const status=Number(res.status); const code=String(data.error?.status||"UNKNOWN").replace(/[^A-Z0-9_]/gi,"").slice(0,80); const message=String(data.error?.message||"No detail returned").replace(/[\r\n]+/g," ").slice(0,240); throw new Error(`Firestore account save failed (${status}) ${code}: ${message}`); }
   return await res.json();
 }
 async function deleteDocument(path: string, token: string) {
