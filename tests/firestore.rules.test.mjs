@@ -29,7 +29,22 @@ try {
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
     await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
     await setDoc(doc(db, "users/principal-a"), { role: "principal", active: true });
+    await setDoc(doc(db, "users/vice-principal-a"), { role: "staff", staffCategory: "Vice Principal", active: true });
+    await setDoc(doc(db, "users/vice-principal-b"), { role: "staff", category: "Vice Principal", active: true });
+    await setDoc(doc(db, "users/teacher-category-a"), { role: "staff", designation: "Teacher", active: true, assignedClasses: ["Class 5"] });
+    await setDoc(doc(db, "users/other-staff-a"), { role: "staff", staffType: "Other Staff", active: true });
     await setDoc(doc(db, "users/accountant-a"), { role: "accountant", active: true });
+    await setDoc(doc(db, "users/custom-a"), { role: "staff", staffCategory: "Accountant", active: true });
+    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), {
+      roles: {
+        parent: { aiAcademics: { view: true } },
+        accountant: { approvalRequests: { view: true, add: true, edit: true }, accounts: { view: true } },
+        vice_principal: { attendance: { view: true, add: true, edit: true }, students: { view: true }, aiAcademics: { view: true } },
+        teacher: { attendance: { view: true, add: true }, aiAcademics: { view: true } },
+        other_staff: { attendance: { view: true } },
+        staff: { attendance: { view: true } },
+      }
+    });
     await setDoc(doc(db, "schoolDataFresh2027/approvalPolicies/records/expense-rule"), { module: "expenses", transactionType: "Expense voucher", enabled: true, approverRoles: ["accountant"], steps: 2 });
     await setDoc(doc(db, "users/director-a"), { role: "director", active: true });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
@@ -118,6 +133,22 @@ try {
   await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class5-a")));
   await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class6-a")));
 
+  console.log("TEST designated staff roles resolve in Firestore rules");
+  const vicePrincipal = env.authenticatedContext("vice-principal-a").firestore();
+  const vicePrincipalAlias = env.authenticatedContext("vice-principal-b").firestore();
+  const categoryTeacher = env.authenticatedContext("teacher-category-a").firestore();
+  const otherStaff = env.authenticatedContext("other-staff-a").firestore();
+  const customStaff = env.authenticatedContext("custom-a").firestore();
+  await assertSucceeds(getDoc(doc(vicePrincipal, "schoolDataFresh2027/rolePermissions/records/settings")));
+  await assertSucceeds(getDoc(doc(vicePrincipal, "schoolDataFresh2027/attendance/records/class5-a")));
+  await assertSucceeds(getDoc(doc(vicePrincipalAlias, "schoolDataFresh2027/attendance/records/class5-a")));
+  await assertSucceeds(getDoc(doc(categoryTeacher, "schoolDataFresh2027/attendance/records/class5-a")));
+  await assertSucceeds(getDoc(doc(otherStaff, "schoolDataFresh2027/rolePermissions/records/settings")));
+  await assertSucceeds(getDoc(doc(customStaff, "schoolDataFresh2027/rolePermissions/records/settings")));
+  await assertFails(getDoc(doc(vicePrincipal, "schoolDataFresh2027/validationCentre/records/current")));
+  await assertFails(getDoc(doc(otherStaff, "schoolDataFresh2027/students/records/restore-existing")));
+  await assertFails(getDoc(doc(customStaff, "schoolDataFresh2027/students/records/restore-existing")));
+  console.log("TEST VP and Principal staff attendance module dependencies");
   console.log("TEST principal staff attendance scope");
   await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/teacher-1-17122026"), {
     staffId: "teacher-1", staffName: "Teacher One", staffCategory: "Teacher", date: "17122026", recordType: "staffAttendance"
