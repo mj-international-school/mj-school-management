@@ -388,9 +388,10 @@ service cloud.firestore {
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
         module == 'approvalPolicies' ? (schoolDirector() || schoolPermission('approvalRequests', 'view')) :
         schoolDirector() ||
-        (role() == 'parent' ? parentCanReadLinkedRecord(module) :
-          (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
-           roleScopeCanRead(module, recordId)));
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'parent'
+          ? parentCanReadLinkedRecord(module)
+          : (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
+             roleScopeCanRead(module, recordId)));
 
       allow create: if module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ?
