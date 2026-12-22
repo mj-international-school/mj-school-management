@@ -1,5 +1,5 @@
-const CACHE="mj-erp-shell-v27";
-const SHELL=["./","./index.html","./styles.css?v=20261221-navflexfix1","./app.js?v=20261222-attendance-self-v2","./manifest.webmanifest","./offline.html","./parent/index.html"];
+const CACHE="mj-erp-shell-v28";
+const SHELL=["./","./index.html","./styles.css?v=20261221-navflexfix1","./app.js?v=20261222-attendance-actor-v1","./manifest.webmanifest","./offline.html","./parent/index.html"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("mj-erp-")&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{const req=event.request,url=new URL(req.url);if(req.method!=="GET")return;if(url.origin!==self.location.origin){if(url.hostname==="www.gstatic.com")event.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(res=>{if(res.ok)caches.open(CACHE).then(cache=>cache.put(req,res.clone()));return res})));return;}if(url.pathname.includes("/schoolDataFresh2027/")||url.pathname.includes("firestore")||url.pathname.includes("firebase"))return;event.respondWith(fetch(req).then(res=>{if(res.ok&&req.mode==="navigate"===false)caches.open(CACHE).then(c=>c.put(req,res.clone()));return res}).catch(()=>caches.match(req).then(hit=>hit||(req.mode==="navigate"?caches.match("./offline.html"):Response.error()))))});
