@@ -103,6 +103,7 @@ try {
     try { await assertSucceeds(getDoc(doc(parent, "__parentRuleDiagnostic/" + id))); console.log("PARENT_DIAG_PASS " + id); }
     catch (e) { console.log("PARENT_DIAG_FAIL " + id + " " + e.message); throw e; }
   }
+  console.log("PARENT_DIAGNOSTIC_BEGIN");
   console.log("TEST parent profile and Director permission matrix are readable");
   await assertSucceeds(getDoc(doc(parent, "users/parent-a")));
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/rolePermissions/records/settings")));
