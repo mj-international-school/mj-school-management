@@ -177,27 +177,20 @@ service cloud.firestore {
     function parentOwnsRecord(moduleName) {
       let userData = profile();
       let admissionNo = userData.get('admissionNo', '');
+      let admissionNos = userData.get('admissionNos', []);
+      let recordAdmission = resource.data.get('admissionNo', resource.data.get('adm', ''));
       return signedIn() && userData.get('active', false) == true &&
-        admissionNo is string && admissionNo != '' &&
-        ((resource.data.get('admissionNo','') is string && resource.data.get('admissionNo','') == admissionNo) ||
-         (resource.data.get('adm','') is string && resource.data.get('adm','') == admissionNo)) &&
+        ((admissionNo is string && admissionNo != '' && recordAdmission == admissionNo) ||
+         (admissionNos is list && recordAdmission is string && recordAdmission in admissionNos)) &&
         (moduleName != 'examMarks' || resource.data.get('resultStatus', '') == 'Published');
     }
     function parentCanReadLinkedRecord(moduleName) {
-      let userData = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      let admissionNo = userData.get('admissionNo', '');
-      let settings = get(/databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings).data;
-      let roleModules = settings.get('roles', {}).get('parent', {});
       let permissionKey = moduleName in ['charges','payments'] ? 'fees' :
         (moduleName == 'examMarks' ? 'exams' : 'attendance');
-      let permission = roleModules.get(permissionKey, {}).get('view', false);
-      return userData.get('role','') == 'parent' &&
-        userData.get('active', false) == true &&
+      return role() == 'parent' &&
         moduleName in ['charges','payments','attendance','examMarks'] &&
-        permission == true &&
-        admissionNo is string && admissionNo != '' &&
-        resource.data.get('admissionNo','') == admissionNo &&
-        (moduleName != 'examMarks' || resource.data.get('resultStatus','') == 'Published');
+        schoolPermission(permissionKey, 'view') &&
+        parentOwnsRecord(moduleName);
     }
     function studentCanSubmitAssignment(recordId) {
       let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
