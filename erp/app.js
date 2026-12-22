@@ -1776,11 +1776,11 @@ function advancedSearchPanel(rows){
  const dateOptions='<option value="">Any date field</option>'+dateFields.map(k=>'<option value="'+escapeHtml(k)+'">'+escapeHtml(k.replace(/([A-Z])/g,' $1'))+'</option>').join("");
  return '<div class="panel advanced-search" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Advanced Search & Filters</h3><button class="action" type="button" id="toggleAdvancedSearch">Hide filters</button></div><div id="advancedSearchBody" style="margin-top:12px"><div class="form-grid"><label>Search in field<select id="searchField">'+fieldOptions+'</select></label><label>Search value<input id="recordSearch" placeholder="Type any part of a name, ID, phone or keyword"></label><label>Date field<select id="searchDateField">'+dateOptions+'</select></label><label>Date range<select id="searchDatePreset"><option value="">Custom range / no preset</option><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="thisMonth">This month</option><option value="lastMonth">Previous month</option></select></label><label>From date<input id="searchDateFrom" type="date"></label><label>To date<input id="searchDateTo" type="date"></label></div><div class="form-actions" style="margin-top:10px"><button class="primary" type="button" id="applyAdvancedSearch">Search</button><button class="action" type="button" id="resetAdvancedSearch">Clear all</button><span class="sub" id="searchResultCount" aria-live="polite"></span></div></div></div>';
 }
-function searchDateValue(value){
+function localDateISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}\nfunction searchDateValue(value){
  if(!value)return "";
- if(value.toDate&&typeof value.toDate==="function")return value.toDate().toISOString().slice(0,10);
- if(typeof value==="object"&&Number.isFinite(value.seconds))return new Date(value.seconds*1000).toISOString().slice(0,10);
- const d=new Date(value);return Number.isNaN(d.getTime())?"":localDate(d);
+ if(value.toDate&&typeof value.toDate==="function")return localDateISO(value.toDate());
+ if(typeof value==="object"&&Number.isFinite(value.seconds))return localDateISO(new Date(value.seconds*1000));
+ const d=new Date(value);return Number.isNaN(d.getTime())?"":localDateISO(d);
 }
 function flexibleTextMatch(haystack,needle){
  const h=String(haystack??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -1799,11 +1799,11 @@ function wireAdvancedSearch(rows){
  const filter=()=>{
   const q=input.value.trim(),field=$s("searchField").value,dateField=$s("searchDateField").value;
   let from=$s("searchDateFrom").value,to=$s("searchDateTo").value;
-  const preset=$s("searchDatePreset").value,now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()),localDate=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  if(preset==="today"){from=to=localDate(today)}
-  if(preset==="yesterday"){const d=new Date(today);d.setDate(d.getDate()-1);from=to=localDate(d)}
-  if(preset==="thisMonth"){from=localDate(new Date(now.getFullYear(),now.getMonth(),1));to=localDate(today)}
-  if(preset==="lastMonth"){from=localDate(new Date(now.getFullYear(),now.getMonth()-1,1));to=localDate(new Date(now.getFullYear(),now.getMonth(),0))}
+  const preset=$s("searchDatePreset").value,now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(preset==="today"){from=to=localDateISO(today)}
+  if(preset==="yesterday"){const d=new Date(today);d.setDate(d.getDate()-1);from=to=localDateISO(d)}
+  if(preset==="thisMonth"){from=localDateISO(new Date(now.getFullYear(),now.getMonth(),1));to=localDateISO(today)}
+  if(preset==="lastMonth"){from=localDateISO(new Date(now.getFullYear(),now.getMonth()-1,1));to=localDateISO(new Date(now.getFullYear(),now.getMonth(),0))}
   const filtered=rows.filter(row=>{
    if(q){const value=field==="__all"?Object.entries(row).filter(([k,v])=>k!=="id"&&v!==null&&typeof v!=="object").map(([,v])=>v).join(" "):row[field];if(!flexibleTextMatch(value,q))return false}
    if(dateField&&(from||to)){const d=searchDateValue(row[dateField]);if(!d||(from&&d<from)||(to&&d>to))return false}
