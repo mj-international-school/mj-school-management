@@ -78,6 +78,8 @@ service cloud.firestore {
     function roleScopeCanRead(name, recordId) {
       let currentRole = role();
       return currentRole == 'director' ||
+        ((academicCollection(name) || name in ['classwork','holidayHomework']) &&
+          canReadAcademicRecord(name, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))) ||
         (currentRole == 'student' ?
           ((studentReadableCollection(name) && studentOwnsRecord()) ||
            (name == 'schoolSettings' || name in ['schoolHolidays','holidays','studentClosures']) ||
@@ -217,7 +219,7 @@ service cloud.firestore {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
     }
     function permissionModuleName(collectionName) {
-      return collectionName in ['assignments','academicSyllabus','academicResources','homework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
+      return collectionName in ['assignments','academicSyllabus','academicResources','homework','classwork','holidayHomework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
         collectionName in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' :
         collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs','feeStructures','feeDiscounts','studentTransportFees'] ? 'fees' :
         collectionName in ['stockMovements'] ? 'inventory' :
