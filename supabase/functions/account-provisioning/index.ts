@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
         }
         linkedStudent={admissionNo:linkedStudents[0].admissionNo,studentDoc:linkedStudents[0].studentDoc,admissionNos:linkedStudents.map(x=>x.admissionNo),studentDocs:linkedStudents.map(x=>x.studentDoc)};
       }
-      const registryPath=`accountIdRegistry/records/${enc(login.registry)}`;
+      const registryPath=`accountIdRegistry/${enc(login.registry)}`;
       const existing=await firestore(registryPath,token);
       if(existing) {
         const staleUid=String(fields(existing).uid||"");
