@@ -373,35 +373,39 @@ service cloud.firestore {
         (currentRole == 'director' || manager || selfStaff || supportStaff);
     }
     match /schoolDataFresh2027/{module}/records/{recordId} {
-      // The same Director-configured permission matrix governs every account type.
+      // Every account type uses the same Director-controlled permission matrix.
       allow get, list: if module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
         module == 'approvalPolicies' ? (schoolDirector() || schoolPermission('approvalRequests', 'view')) :
         schoolDirector() ||
         (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
          roleScopeCanRead(module, recordId));
-      allow create: if module == 'validationCentre' ? schoolDirector() : module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.actorRole == role() && request.resource.data.actorName is string && request.resource.data.occurredAtLocal is string && request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') : module == 'staffAttendance'
-        ? (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
-           request.resource.data.date is string &&
-           recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
-           !staffLeaveLocked(request.resource.data.staffId, request.resource.data.date) &&
-           (schoolTeacher()
-             ? (request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
-                request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
-                request.resource.data.status == 'Attendance Incom      allow create: if module == 'validationCentre' ? schoolDirector() :
-        module == 'auditLogs' ? (hasProfile() && request.resource.data.actorUid == request.auth.uid && request.resource.data.actorRole == role() && request.resource.data.actorName is string && request.resource.data.occurredAtLocal is string && request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] && request.resource.data.collection is string && request.resource.data.recordId is string && request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') :
+
+      allow create: if module == 'validationCentre' ? schoolDirector() :
+        module == 'auditLogs' ?
+          (hasProfile() && request.resource.data.actorUid == request.auth.uid &&
+           request.resource.data.actorRole == role() && request.resource.data.actorName is string &&
+           request.resource.data.occurredAtLocal is string &&
+           request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] &&
+           request.resource.data.collection is string && request.resource.data.recordId is string &&
+           request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') :
         module == 'staffAttendance' ?
-          (schoolPermission('attendance', 'add') && canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
+          (schoolPermission('attendance', 'add') &&
+           canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
            request.resource.data.date is string &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
            !staffLeaveLocked(request.resource.data.staffId, request.resource.data.date) &&
            (schoolRole('teacher') ?
-             (request.resource.data.entryType == 'Self' && request.resource.data.checkInAt is string &&
-              request.resource.data.checkInTime is string && request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
-              request.resource.data.status == 'Attendance Incomplete' && request.resource.data.updatedAt is timestamp) : true)) :
+             (request.resource.data.entryType == 'Self' &&
+              request.resource.data.checkInAt is string &&
+              request.resource.data.checkInTime is string &&
+              request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
+              request.resource.data.status == 'Attendance Incomplete' &&
+              request.resource.data.updatedAt is timestamp) : true)) :
         module == 'staffLeaveLocks' ?
-          (schoolPermission('leaveRequests', 'add') && schoolPermission('leaveRequests', 'edit') &&
-           canManageLeave() && request.resource.data.staffId is string &&
+          (schoolPermission('leaveRequests', 'add') &&
+           schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
+           request.resource.data.staffId is string &&
            recordId == request.resource.data.staffId &&
            request.resource.data.blockedDates is list &&
            request.resource.data.leaveRequestIds is list &&
@@ -409,10 +413,12 @@ service cloud.firestore {
         schoolPermission(module, 'add') && !directorOnlyCollection(module) &&
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanCreate(module, recordId);
+
       allow update: if module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ? false :
         module == 'staffAttendance' ?
-          (schoolPermission('attendance', 'edit') && canWriteStaffAttendance(resource.data.staffId, 'edit') &&
+          (schoolPermission('attendance', 'edit') &&
+           canWriteStaffAttendance(resource.data.staffId, 'edit') &&
            request.resource.data.staffId == resource.data.staffId &&
            request.resource.data.date == resource.data.date &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
@@ -420,9 +426,11 @@ service cloud.firestore {
              directorAbsentOverride() :
              (schoolRole('teacher') ?
                ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
-                request.resource.data.checkOutAt is string && request.resource.data.checkOutTime is string &&
+                request.resource.data.checkOutAt is string &&
+                request.resource.data.checkOutTime is string &&
                 request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
-                request.resource.data.status == 'Pending Verification' && request.resource.data.updatedAt is timestamp) : true))) :
+                request.resource.data.status == 'Pending Verification' &&
+                request.resource.data.updatedAt is timestamp) : true))) :
         module == 'staffLeaveLocks' ?
           (schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
            request.resource.data.staffId is string &&
@@ -438,13 +446,17 @@ service cloud.firestore {
         schoolPermission(module, 'edit') && !directorOnlyCollection(module) &&
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanUpdate(module);
+
       allow delete: if module == 'validationCentre' ? schoolDirector() :
         module in ['auditLogs','staffLeaveLocks'] ? schoolDirector() :
         schoolPermission(module, 'delete') && !directorOnlyCollection(module) &&
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanDelete(module);
+
       match /changeHistory/{historyId} {
-        allow read, create: if schoolDirector() || schoolPermission('changeHistory', 'view') || schoolPermission('changeHistory', 'add');
+        allow read, create: if schoolDirector() ||
+          schoolPermission('changeHistory', 'view') ||
+          schoolPermission('changeHistory', 'add');
         allow update, delete: if false;
       }
     }
