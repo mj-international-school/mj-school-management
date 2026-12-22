@@ -28,8 +28,8 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { parent: { aiAcademics: { view: true } }, accountant: { approvalRequests: { view: true, add: true, edit: true } } } });
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
     await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
-    await setDoc(doc(db, "users/principal-a"), { role: "principal", active: true });
-    await setDoc(doc(db, "users/vice-principal-a"), { role: "staff", staffCategory: "Vice Principal", active: true });
+    await setDoc(doc(db, "users/principal-a"), { role: "principal", staffId: "principal-1", active: true });
+    await setDoc(doc(db, "users/vice-principal-a"), { role: "staff", staffCategory: "Vice Principal", employeeId: "vp-002", active: true });
     await setDoc(doc(db, "users/vice-principal-b"), { role: "staff", category: "Vice Principal", active: true });
     await setDoc(doc(db, "users/vice-principal-display"), { role: "vice principal", active: true });
     await setDoc(doc(db, "users/teacher-category-a"), { role: "staff", designation: "Teacher", active: true, assignedClasses: ["Class 5"] });
@@ -61,7 +61,8 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/holidayHomework/records/holiday-class5"), { className: "Class 5", section: "A", status: "Published", title: "Holiday work" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-1"), { staffId: "teacher-1", staffCategory: "Teacher", userId: "teacher-a" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-2"), { staffId: "teacher-2", staffCategory: "Teacher", userId: "teacher-b" });
-    await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal" });
+    await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal", userId: "principal-a" });
+    await setDoc(doc(db, "schoolDataFresh2027/staff/records/vp-002"), { staffId: "vp-002", staffCategory: "Vice Principal", userId: "vice-principal-a" });
     await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
     await setDoc(doc(db, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22"), {
       id: "teacher-1-2026-12-22", staffId: "teacher-1", staffUid: "teacher-a", staffName: "Teacher One",
@@ -169,8 +170,18 @@ try {
   await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/driver-1-17122026"), {
     staffId: "driver-1", staffName: "Driver One", staffCategory: "Driver", date: "17122026", recordType: "staffAttendance"
   }));
-  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/principal-1-17122026"), {
-    staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "17122026", recordType: "staffAttendance"
+  await assertSucceeds(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/principal-1-2026-12-17"), {
+    staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "2026-12-17", entryType: "Self", recordType: "staffAttendance"
+  }));
+  const vicePrincipal = env.authenticatedContext("vice-principal-a").firestore();
+  await assertSucceeds(setDoc(doc(vicePrincipal, "schoolDataFresh2027/staffAttendance/records/vp-002-2026-12-17"), {
+    staffId: "vp-002", staffName: "Vice Principal", staffCategory: "Vice Principal", date: "2026-12-17", entryType: "Self", recordType: "staffAttendance"
+  }));
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/staffAttendance/records/vp-002-2026-12-17"), {
+    staffId: "vp-002", staffName: "Vice Principal", staffCategory: "Vice Principal", date: "2026-12-17", entryType: "Proxy", recordType: "staffAttendance"
+  }));
+  await assertFails(setDoc(doc(vicePrincipal, "schoolDataFresh2027/staffAttendance/records/principal-1-2026-12-17"), {
+    staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "2026-12-17", entryType: "Proxy", recordType: "staffAttendance"
   }));
   console.log("TEST teacher photo check-in and check-out");
   const attendanceRef = doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026");
