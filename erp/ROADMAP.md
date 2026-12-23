@@ -135,3 +135,15 @@ A feature is production-ready only after the release gates above pass and the re
 - The ERP asset URL and service-worker cache version were updated so browsers can request the revised application files.
 - This is a first implementation slice, not a claim that every ERP setting is already dynamic. Remaining hard-coded configuration and module-specific lists still require audit and conversion. No Firebase records, permissions, security rules, legacy data, or public school website content were changed by this update.
 - Validation and live deployment must be confirmed from the latest GitHub Actions run before treating this slice as released.
+
+
+## Full dynamic class and section registry expansion (23 December 2026)
+
+- Extended the Director-managed class registry to admissions, office class allocation, sibling class/section fields, student records, fee configuration, homework, assignments, learning resources, substitute duties, inventory applicability, vendor purchase bills, transport fee payments, admission enquiries, reports, ID cards, student examinations, class-wise marks, report cards, examination schedules and examination duties.
+- Class labels such as `5` and legacy `Class 5` now resolve to the same configured class for class-based academic workflows.
+- Section selectors cascade from the selected class in student attendance, attendance reports, promotion, academic work, timetable allocation, student exam entry, class-wise exams, report cards, examination planning, examination duties, ID cards, and generic add/edit forms.
+- Added a persistent class-registry initialization marker. If the Director deliberately deletes every unused class, the ERP will not silently recreate the default class list on the next visit. Existing class records are preserved when the marker is added.
+- First-run fallback options remain available until the Director opens Class & Section Management and initializes the central registry. Once initialized, only active configured classes are offered for new records; inactive classes remain in historical records.
+- Added regression checks for registry initialization, dynamic class/section coverage, cascading sections and legacy class-label normalization.
+- JavaScript syntax, ERP engine tests and browser/security smoke checks passed in the latest validation run. Firestore/Storage emulator validation still needs a clean pass; the current run hit an existing Firestore rules expression-evaluation limit in attendance tests. GitHub Pages deployment must also complete against the final commit before this update is considered live.
+- No Firebase records were migrated or deleted, no security rules or access permissions were changed, and no public school website content was modified.
