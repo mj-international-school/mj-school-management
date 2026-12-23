@@ -437,11 +437,27 @@ service cloud.firestore {
     // generic multi-module permission tree is intentionally not evaluated for
     // these records; the helper enforces the same Director permission matrix,
     // manager/self ownership, leadership-target and leave-lock constraints.
+    function staffLeaveLockPermission() {
+      let currentRole = role();
+      let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = exists(settingsPath) ? get(settingsPath).data : {};
+      let uid = request.auth.uid;
+      let userModule = settings.get('users', {}).get(uid, {}).get('leaveRequests', {});
+      let roleModule = settings.get('roles', {}).get(currentRole, {}).get('leaveRequests', {});
+      let userAdd = userModule.get('add', null);
+      let userEdit = userModule.get('edit', null);
+      let roleAdd = roleModule.get('add', null);
+      let roleEdit = roleModule.get('edit', null);
+      let addAllowed = userAdd is bool ? userAdd : roleAdd;
+      let editAllowed = userEdit is bool ? userEdit : roleEdit;
+      return signedIn() && (currentRole == 'director' ||
+        (addAllowed is bool && addAllowed == true &&
+         editAllowed is bool && editAllowed == true));
+    }
     // Leave-lock writes use a focused rule path to keep the generic
     // collection permission tree from exhausting the Firestore expression budget.
     match /schoolDataFresh2027/staffLeaveLocks/records/{staffId} {
-      allow create, update: if schoolPermission('leaveRequests', 'add') &&
-        schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
+      allow create, update: if staffLeaveLockPermission() &&
         request.resource.data.staffId is string &&
         staffId == request.resource.data.staffId &&
         request.resource.data.blockedDates is list &&
