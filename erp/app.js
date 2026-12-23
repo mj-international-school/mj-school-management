@@ -997,7 +997,7 @@ async function renderClassManagement(){
  if(!rows.length){
   const students=await getRows("students",5000);
   const observed=[...new Set(students.map(x=>String(x.officeClassAllotted||x.className||x.allocatedClass||"").trim()).filter(Boolean))];
-  const names=[...new Map([...defaults,...observed].map(name=>[String(name).replace(/^Class\\s*/i,"").trim().toLowerCase(),String(name).trim()])).values()];
+  const names=[...new Map([...defaults,...observed].map(name=>[String(name).replace(/^Class\s*/i,"").trim().toLowerCase(),String(name).trim()])).values()];
   const batch=writeBatch(db);rows=names.map((name,i)=>({id:"class-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),name,sortOrder:i+1,active:true,sections:["A","B","C","D"],createdAt:null,seeded:true}));rows.forEach(x=>batch.set(doc(db,ROOT,"classSettings","records",x.id),{...x,createdAt:serverTimestamp(),createdBy:user.uid}));await batch.commit();
  }
  const esc=escapeHtml;
@@ -1132,7 +1132,7 @@ async function renderAttendanceWorkspace(){
  if(attendanceReadErrors.length){content.innerHTML='<section class="panel"><h3>Student attendance could not load</h3><p class="notice">The VP account reached the attendance page, but one or more required data reads failed:</p><ul>'+attendanceReadErrors.map(message=>'<li>'+escapeHtml(message)+'</li>').join("")+'</ul><p class="sub">Share this exact error with the Director or support. No attendance records have been changed.</p></section>';return}
  const [students,attendance,holidays]=attendanceReads.map(result=>result.value);
  const active=students.filter(s=>!["Inactive","Left","Withdrawn"].includes(String(s.status||"")));
- const cls=s=>String(s.officeClassAllotted||s.className||s.allocatedClass||"").trim().replace(/^Class\\s*/i,""), sec=s=>String(s.officeSectionAllotted||s.section||s.allocatedSection||"").trim();
+ const cls=s=>String(s.officeClassAllotted||s.className||s.allocatedClass||"").trim().replace(/^Class\s*/i,""), sec=s=>String(s.officeSectionAllotted||s.section||s.allocatedSection||"").trim();
  const configuredClasses=await getActiveClassSettings();const classes=configuredClasses.length?configuredClasses.map(x=>x.name):[...new Set(active.map(cls).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  const opts=(arr,first)=>'<option value="">'+first+'</option>'+arr.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join("");
  const today=isoToday();
