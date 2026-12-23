@@ -176,3 +176,31 @@ tbody tr:hover{background:#f8faff}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .stat{min-width:0}
 }
+
+/* Simplified Billing Home */
+.billing-find-panel{margin-bottom:18px}
+.billing-find-row{display:flex;gap:9px;max-width:620px}
+.billing-find-row input{flex:1;min-width:0;height:43px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:13px}
+.billing-find-row input:focus{outline:3px solid rgba(47,111,240,.13);border-color:#6e98ed}
+.billing-find-row button{white-space:nowrap}
+.billing-section-title{margin:20px 0 10px}
+.billing-section-title h3,.billing-summary-panel h3{font-size:14px;margin:0;color:var(--ink)}
+.billing-section-title p{font-size:11px;color:var(--muted);margin:4px 0 0}
+.billing-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.billing-action-card{display:block;width:100%;min-height:112px;text-align:left;color:var(--ink);font:inherit;padding:16px;background:#fff}
+.billing-action-card .symbol{display:block;font-size:20px;color:#315ca8}
+.billing-action-card h3{margin:10px 0 4px}
+.billing-action-card p{font-size:11px;line-height:1.45}
+.billing-more-panel{margin-top:16px}
+.billing-more-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.billing-summary-panel{margin-top:16px}
+.billing-summary-panel .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 0}
+@media(max-width:650px){
+ .billing-find-row{display:grid;grid-template-columns:1fr}
+ .billing-find-row button{min-height:42px}
+ .billing-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .billing-action-card{min-height:116px;padding:13px}
+ .billing-action-card h3{font-size:12px}
+ .billing-action-card p{font-size:10px}
+ .billing-summary-panel .stats{grid-template-columns:1fr}
+}
