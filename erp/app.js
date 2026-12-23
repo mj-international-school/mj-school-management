@@ -987,8 +987,9 @@ async function renderApprovalsWorkspace(){
 }
 
 async function getActiveClassSettings(){
- const rows=await getRows("classSettings",1000);
- return rows.filter(x=>x.recordType!=="classRegistryMeta"&&x.active!==false).map(x=>({...x,sections:Array.isArray(x.sections)?x.sections.map(v=>String(v).trim()).filter(Boolean):[]})).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||String(a.name||"").localeCompare(String(b.name||""),undefined,{numeric:true}));
+ const rows=await getRows("classSettings",1000),hasRegistryMarker=rows.some(x=>x.recordType==="classRegistryMeta"),classRows=rows.filter(x=>x.recordType!=="classRegistryMeta");
+ if(!hasRegistryMarker&&!classRows.length)return ["Play House","Nursery","LKG","UKG",...Array.from({length:10},(_,i)=>String(i+1))].map((name,i)=>({id:"bootstrap-"+i,name,sortOrder:i+1,active:true,sections:["A","B","C","D"],seeded:true}));
+ return classRows.filter(x=>x.active!==false).map(x=>({...x,sections:Array.isArray(x.sections)?x.sections.map(v=>String(v).trim()).filter(Boolean):[]})).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||String(a.name||"").localeCompare(String(b.name||""),undefined,{numeric:true}));
 }
 function configuredClassName(value,classRows=[]){const raw=String(value||"").trim(),key=raw.replace(/^Class\s*/i,"").trim().toLowerCase();return classRows.find(x=>String(x.name||"").replace(/^Class\s*/i,"").trim().toLowerCase()===key)?.name||raw}
 function configuredSectionsFor(className,classRows=[]){
