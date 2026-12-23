@@ -404,8 +404,8 @@ service cloud.firestore {
       return currentRole == 'parent' ?
         (module == 'homework' ?
           (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework()) :
-         module in ['charges','payments','attendance','examMarks'] ?
-          (schoolPermission(module == 'charges' || module == 'payments' ? 'fees' : module == 'examMarks' ? 'exams' : 'attendance', 'view') && parentOwnsRecord(module)) : false) :
+         module == 'attendance' ?
+          (schoolPermission('attendance', 'view') && parentOwnsRecord(module)) : false) :
         currentRole == 'student' ?
           (module in ['homework','classwork','holidayHomework'] ?
             (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module)) : false) :
@@ -417,7 +417,7 @@ service cloud.firestore {
       // Every account type uses the same Director-controlled permission matrix.
       // Keep published academic-work access on a short path. This avoids
       // evaluating the full generic role-scope tree for every student read.
-      allow get, list: if shortCircuitReadAccess(module) || (
+      allow get, list: if module in ['homework','classwork','holidayHomework','attendance'] && shortCircuitReadAccess(module) || (
         module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
           module == 'classSettings' ? (schoolDirector() || hasProfile()) :
           module == 'proxyAttendanceRequests' ? (schoolDirector() || (signedIn() && resource.data.requestedByUid == request.auth.uid && schoolPermission('attendance', 'view'))) :
