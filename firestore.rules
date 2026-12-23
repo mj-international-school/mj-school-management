@@ -390,6 +390,7 @@ service cloud.firestore {
       // Every account type uses the same Director-controlled permission matrix.
       allow get, list: if module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
         module == 'classSettings' ? (schoolDirector() || hasProfile()) :
+        module == 'proxyAttendanceRequests' ? (schoolDirector() || (signedIn() && resource.data.requestedByUid == request.auth.uid && schoolPermission('attendance', 'view'))) :
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
         module == 'approvalPolicies' ? (schoolDirector() || schoolPermission('approvalRequests', 'view')) :
         schoolDirector() ||
@@ -398,7 +399,8 @@ service cloud.firestore {
           : (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
              roleScopeCanRead(module, recordId)));
 
-      allow create: if module == 'classSettings' ? schoolDirector() :
+      allow create: if module == 'proxyAttendanceRequests' ? (signedIn() && hasProfile() && schoolPermission('attendance', 'add') && request.resource.data.requestedByUid == request.auth.uid && request.resource.data.status == 'Pending' && request.resource.data.requestType == 'StaffProxyAttendance' && request.resource.data.staffId is string && request.resource.data.date is string && request.resource.data.reason is string && request.resource.data.reason.size() > 0 && recordId == request.resource.data.id) :
+        module == 'classSettings' ? schoolDirector() :
         module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ?
           (hasProfile() && request.resource.data.actorUid == request.auth.uid &&
@@ -432,7 +434,8 @@ service cloud.firestore {
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanCreate(module, recordId);
 
-      allow update: if module == 'classSettings' ? schoolDirector() :
+      allow update: if module == 'proxyAttendanceRequests' ? (schoolDirector() && resource.data.status == 'Pending' && request.resource.data.status in ['Approved','Rejected'] && request.resource.data.requestedByUid == resource.data.requestedByUid && request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date && request.resource.data.decisionByUid == request.auth.uid) :
+        module == 'classSettings' ? schoolDirector() :
         module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ? false :
         module == 'staffAttendance' ?
@@ -466,7 +469,8 @@ service cloud.firestore {
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanUpdate(module);
 
-      allow delete: if module == 'classSettings' ? schoolDirector() :
+      allow delete: if module == 'proxyAttendanceRequests' ? false :
+        module == 'classSettings' ? schoolDirector() :
         module == 'validationCentre' ? schoolDirector() :
         module in ['auditLogs','staffLeaveLocks'] ? schoolDirector() :
         schoolPermission(module, 'delete') && !directorOnlyCollection(module) &&
