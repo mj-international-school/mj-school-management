@@ -67,6 +67,7 @@ const CATALOG = [
   "Communication":["Circular","Notice","Meeting Minutes","Parent-Teacher Meeting Record","Newsletter","Invitation","Other"]
  }}
 ];
+export const DOCUMENT_CATALOG = CATALOG;
 const esc = v => String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fileHash = async file => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()))).map(b=>b.toString(16).padStart(2,"0")).join("");
 const norm = v => String(v??"").trim().toLowerCase().replace(/\s+/g," ").replace(/[^a-z0-9]/g,"");
