@@ -101,3 +101,78 @@
 .nav-status-legend span{display:inline-flex;align-items:center;gap:5px}
 .nav-status-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .nav-status-legend .normal{background:#2563eb}.nav-status-legend .completed{background:#dc2626}.nav-status-legend .attention{background:#eab308}
+
+
+/* Premium colourful ERP design system - December 2026 */
+:root{
+ --navy:#071b49;--navy2:#102d68;--ink:#14213d;--muted:#66758e;
+ --line:#e1e8f3;--bg:#f4f7fc;--blue:#1457d9;--blue2:#2f6ff0;
+ --green:#15965b;--amber:#d97706;--purple:#8b5cf6;--red:#dc4c64;
+ --surface-soft:#f7f9fd;
+}
+body{background:linear-gradient(180deg,#f5f8fe 0%,#f3f6fb 100%);color:var(--ink)}
+.sidebar{background:linear-gradient(180deg,#071b49 0%,#0c285d 58%,#102d68 100%);box-shadow:5px 0 24px rgba(7,27,73,.08)}
+.brand{border-bottom:1px solid rgba(190,210,245,.13)}
+.crest{background:linear-gradient(145deg,#183d83,#0b2253);border-color:#6c91d6;color:#fff;box-shadow:0 5px 16px rgba(0,0,0,.16)}
+#nav button.active,#nav .nav-item.active{background:linear-gradient(100deg,#1557d9,#3478f6);box-shadow:0 5px 16px rgba(28,91,220,.22);color:#fff}
+#nav button:hover,#nav .nav-item:hover{background:rgba(83,137,235,.2);color:#fff}
+.main{max-width:1800px}
+header{border-bottom-color:#e4eaf4}
+header h1{color:#10244a}
+.panel,.stat,.module-card,.form-panel,.table-wrap{box-shadow:0 5px 20px rgba(26,48,91,.045);border-color:#e3eaf4}
+.stat{position:relative;overflow:hidden}
+.stat:nth-child(4n+1) .symbol{background:#e7f0ff;color:#2563eb}
+.stat:nth-child(4n+2) .symbol{background:#e6f8ef;color:#15965b}
+.stat:nth-child(4n+3) .symbol{background:#f1eaff;color:#8b5cf6}
+.stat:nth-child(4n) .symbol{background:#fff2e3;color:#d97706}
+.primary{background:linear-gradient(110deg,#1557d9,#3478f6);box-shadow:0 4px 12px rgba(30,91,220,.17);font-weight:650}
+.primary:hover{filter:brightness(1.04)}
+.action{border-color:#dfe6f1;background:#fff}
+.action:hover{background:#f0f5ff;border-color:#a9c3f5}
+.pill{background:#e4f7ec;color:#147b49;font-weight:650}
+.pill.pending{background:#fff2dc;color:#a65c08}
+.module-head{align-items:flex-end;gap:14px}
+.module-head p{line-height:1.5}
+.module-head>.form-actions{flex-wrap:wrap;justify-content:flex-end}
+.table-wrap{border-radius:13px}
+table{min-width:620px}
+th{background:#edf3ff;color:#263e69}
+td{border-bottom-color:#edf1f7}
+tbody tr:hover{background:#f8faff}
+.form-panel,.panel{border-radius:14px}
+.notice{background:#fff8e9}
+.sync-status{background:#f0fbf5;border-color:#cceedd;color:#17794b;font-weight:650}
+
+/* Compact, usable search and filter area across ERP record modules */
+.advanced-search{padding:16px 18px;border-radius:14px;background:linear-gradient(180deg,#fff,#fbfcff)}
+.advanced-search>div:first-child h3{font-size:14px;color:#172b4d}
+.advanced-search #advancedSearchBody{margin-top:12px!important}
+.advanced-search .form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px 13px}
+.advanced-search label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:11px;font-weight:650;color:#42516b}
+.advanced-search input,.advanced-search select{width:100%;min-width:0;height:40px;padding:9px 11px;border:1px solid #d8e1ef;border-radius:9px;background:#fff;color:#17243b;font:inherit;font-size:12px}
+.advanced-search input:focus,.advanced-search select:focus{outline:3px solid rgba(47,111,240,.13);border-color:#6e98ed}
+.advanced-search .form-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.advanced-search .form-actions .sub{margin:0 0 0 auto}
+.advanced-search #toggleAdvancedSearch{font-weight:650;color:#244b91}
+#tableHost .empty{padding:34px 18px}
+@media(max-width:900px){.advanced-search .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+ .main{padding:0 13px 18px}
+ header{height:74px;margin-bottom:19px}
+ .module-head{align-items:stretch}
+ .module-head>.form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .module-head>.form-actions button{min-height:43px}
+ .advanced-search{padding:14px 13px;margin-bottom:12px!important}
+ .advanced-search .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .advanced-search label{font-size:10px}
+ .advanced-search label:nth-child(2){grid-column:1/-1}
+ .advanced-search input,.advanced-search select{height:42px;font-size:12px}
+ .advanced-search .form-actions{display:grid;grid-template-columns:1fr 1fr}
+ .advanced-search .form-actions .sub{grid-column:1/-1;margin:0}
+ .advanced-search .form-actions button{min-height:42px}
+ .table-wrap{overflow-x:auto}
+ table{min-width:620px}
+ .panel{padding:14px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat{min-width:0}
+}
