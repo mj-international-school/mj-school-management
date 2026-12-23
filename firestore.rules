@@ -407,6 +407,8 @@ service cloud.firestore {
         ? (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework())
         : module in ['homework','classwork','holidayHomework'] && role() == 'student'
           ? (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module))
+          : module == 'attendance' && role() == 'teacher'
+            ? (schoolPermission('attendance', 'view') && resource.data.get('className', resource.data.get('cls', '')) in profile().get('assignedClasses', []))
           : module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
           module == 'classSettings' ? (schoolDirector() || hasProfile()) :
           module == 'proxyAttendanceRequests' ? (schoolDirector() || (signedIn() && resource.data.requestedByUid == request.auth.uid && schoolPermission('attendance', 'view'))) :
