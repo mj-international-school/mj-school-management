@@ -46,7 +46,7 @@ function matchesFeeStructureStudent(structure, student) {
   const studentSection = String(student.section ?? student.officeSectionAllotted ?? student.allocatedSection ?? "").trim();
   if (configuredSection && configuredSection !== studentSection) return false;
   if (String(structure.applicableTo ?? "").toLowerCase().includes("selected")) {
-    const selected = String(structure.admissionNumbers ?? "").split(/[\\s,;]+/).map(x => x.trim()).filter(Boolean);
+    const selected = String(structure.admissionNumbers ?? "").split(/[,;\s]+/).map(x => x.trim()).filter(Boolean);
     if (!selected.includes(String(student.admissionNo ?? "").trim())) return false;
   }
   return true;
@@ -116,7 +116,7 @@ export function buildPeriodicChargePlan({ students = [], structures = [], existi
       if (structure.status === "Inactive" || structure.frequency !== normalizedFrequency && !(normalizedFrequency === "Annual" && structure.frequency === "Yearly") || !matchesFeeStructureStudent(structure, student)) continue;
       const feeStartRaw = String(student.officeFeeFromMonth || student.feeStartMonth || student.feeStart || "").trim();
       const feeStartDigits = feeStartRaw.replace(/[^0-9]/g, "");
-      const feeStartMonth = /^20\\d{2}-\\d{2}/.test(feeStartRaw) ? feeStartRaw.slice(0,4) + feeStartRaw.slice(5,7) : /^\\d{6}$/.test(feeStartDigits) ? feeStartDigits.slice(2,6) + feeStartDigits.slice(0,2) : /^20\\d{4}$/.test(feeStartDigits) ? feeStartDigits : "";
+      const feeStartMonth = /^20\d{2}-\d{2}/.test(feeStartRaw) ? feeStartRaw.slice(0,4) + feeStartRaw.slice(5,7) : /^\d{6}$/.test(feeStartDigits) ? feeStartDigits.slice(2,6) + feeStartDigits.slice(0,2) : /^20\d{4}$/.test(feeStartDigits) ? feeStartDigits : "";
       if (feeStartMonth && feeStartMonth > year + mm) continue;
       if (structure.effectiveFrom && String(structure.effectiveFrom).slice(0,10) > dateISO) continue;
       if (structure.effectiveUntil && String(structure.effectiveUntil).slice(0,10) < dateISO) continue;
