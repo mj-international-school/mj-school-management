@@ -253,4 +253,39 @@ test("one-time ledger settlement records the difference as a discount, not as pa
   assert.throws(() => calculateSettlementDiscount(1000, 0), /greater than zero/i);
 });
 
+
+test("ledger settlement discount affects balance only after Director approval", () => {
+  const charges = [{ admissionNo: "DUMMY-SETTLE", amount: 12500 }];
+  const pending = [{ admissionNo: "DUMMY-SETTLE", discountType: "Fixed amount", discountValue: 3500, status: "Pending" }];
+  const rejected = [{ admissionNo: "DUMMY-SETTLE", discountType: "Fixed amount", discountValue: 3500, status: "Rejected" }];
+  const approved = [{ admissionNo: "DUMMY-SETTLE", discountType: "Fixed amount", discountValue: 3500, status: "Approved" }];
+  assert.equal(calculateFeeTotals({ charges, discounts: pending }).balance, 12500);
+  assert.equal(calculateFeeTotals({ charges, discounts: rejected }).balance, 12500);
+  assert.equal(calculateFeeTotals({ charges, discounts: approved }).balance, 9000);
+});
+
+test("approved settlement discount and actual receipt settle the ledger without double-counting payment", () => {
+  const totals = calculateFeeTotals({
+    charges: [{ admissionNo: "DUMMY-SETTLE", amount: 12500 }],
+    payments: [{ admissionNo: "DUMMY-SETTLE", amount: 9000, status: "Received" }],
+    discounts: [{ admissionNo: "DUMMY-SETTLE", discountType: "Fixed amount", discountValue: 3500, status: "Approved" }]
+  });
+  assert.equal(totals.due, 12500);
+  assert.equal(totals.discount, 3500);
+  assert.equal(totals.paid, 9000);
+  assert.equal(totals.balance, 0);
+});
+
+test("settlement approval must be recalculated against the latest outstanding balance", () => {
+  assert.equal(calculateSettlementDiscount(12500, 9000), 3500);
+  assert.throws(() => calculateSettlementDiscount(7000, 9000), /less than the outstanding balance/i);
+  assert.throws(() => calculateSettlementDiscount(0, 100), /no outstanding balance/i);
+});
+
+test("settlement amount rejects invalid precision and non-positive or full-balance offers", () => {
+  assert.equal(calculateSettlementDiscount(1000.01, 750.01), 250);
+  assert.throws(() => calculateSettlementDiscount(1000, -1), /greater than zero/i);
+  assert.throws(() => calculateSettlementDiscount(1000, 1000), /less than the outstanding balance/i);
+});
+
 console.log(`ERP dummy engine tests passed: ${passed}`);
