@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { calculateFeeTotals, buildMonthlyChargePlan, buildPeriodicChargePlan, calculateLateFine } from "../erp/fee-engine.js";
+import { calculateFeeTotals, buildMonthlyChargePlan, buildPeriodicChargePlan, calculateLateFine, calculateSettlementDiscount } from "../erp/fee-engine.js";
 import { calculatePayrollRow, isPayrollLocked } from "../erp/payroll-engine.js";
 import { normalizeApprovalPolicy, policyMatches, canApprove, nextApprovalState } from "../erp/approval-engine.js";
 import { validateExamMark } from "../erp/exam-engine.js";
@@ -244,6 +244,13 @@ test("fixed late fine applies once after the configured grace period", () => {
   assert.equal(calculateLateFine(charge, "2026-12-15"), 0);
   assert.equal(calculateLateFine(charge, "2026-12-16"), 75);
   assert.equal(calculateLateFine(charge, "2026-12-30"), 75);
+});
+
+test("one-time ledger settlement records the difference as a discount, not as payment", () => {
+  assert.equal(calculateSettlementDiscount(12500, 9000), 3500);
+  assert.equal(calculateSettlementDiscount(1000, 250), 750);
+  assert.throws(() => calculateSettlementDiscount(1000, 1000), /less than the outstanding balance/i);
+  assert.throws(() => calculateSettlementDiscount(1000, 0), /greater than zero/i);
 });
 
 console.log(`ERP dummy engine tests passed: ${passed}`);

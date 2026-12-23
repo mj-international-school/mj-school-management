@@ -29,6 +29,14 @@ export function calculateFeeTotals({ charges = [], payments = [], discounts = []
   return { due, discount, paid, balance: money(Math.max(0, due - discount - paid)), creditBalance: money(Math.max(0, paid + discount - due)) };
 }
 
+export function calculateSettlementDiscount(outstandingBalance, settlementPayment) {
+  const balance = money(Math.max(0, finite(outstandingBalance)));
+  const payment = money(Math.max(0, finite(settlementPayment)));
+  if (balance <= 0) throw new Error("There is no outstanding balance to settle.");
+  if (payment <= 0 || payment >= balance) throw new Error("Settlement payment must be greater than zero and less than the outstanding balance.");
+  return money(balance - payment);
+}
+
 export function calculateFinancialBalances({ students = [], charges = [], payments = [], discounts = [] } = {}) {
   return students.map(student => {
     const admissionNo = String(student.admissionNo ?? "");
