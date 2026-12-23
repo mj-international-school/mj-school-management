@@ -111,7 +111,7 @@ const modules=[
  ["School Events","☆","Events, competitions and activity calendar","schoolEvents"],
  ["Certificates","▤","Student certificates and document register","certificates"],
  ["ID Cards","▣","Session-wise student and staff identity cards","students"],
- ["Student Documents","▧","Student document register and verification","studentDocuments"],
+ ["Student Documents","▧","Central student document register and verification","schoolDocuments"],
  ["Fee Configuration","₹","Class-wise fee heads and recurring fee plans","feeStructures"],
  ["Fee Discounts","％","Scholarships, sibling discounts and concessions","feeDiscounts"],
  ["Fee Receipts","▤","Payment receipts, allocations and collection history","payments"],
