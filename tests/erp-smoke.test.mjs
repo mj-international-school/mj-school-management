@@ -34,7 +34,7 @@ const checks = [
   ["Previous-date proxy requests are allowed but future dates are blocked", app.includes("Proxy attendance requests, including previous dates") && app.includes('if(date>today)throw Error("Future-date proxy attendance is not allowed.")')],
   ["Self attendance date is locked for non-Director users", app.includes('el("saDate").disabled=!y&&!isDirector') && app.includes('if(date>today||(!isDirector&&date!==today))')],
   ["Teachers and linked staff can request proxy attendance for another employee", app.includes("const canProxy=!!selfStaff") && app.includes("const proxyStaff=isDirector?activeStaff:activeStaff.filter(p=>!leadershipRecord(p)&&!sameUid(p)&&!sameId(p))")],
-  ["Duplicate pending proxy requests for the same employee and date are blocked", app.includes('r.status==="Pending"&&String(r.staffId)===id&&String(r.date)===date')],
+  ["Director approval cannot overwrite an existing attendance record", app.includes('if((await getDoc(attRef)).exists())throw Error("Attendance already exists for this employee and date. Request cannot overwrite it.")')],
   ["Proxy request creation is scoped to the authenticated staff member and attendance permissions", rules.includes("module == 'proxyAttendanceRequests' ? (signedIn() && hasProfile()") && rules.includes("canWriteStaffAttendance(request.resource.data.staffId, 'add')")],
   ["Only Director can decide proxy requests; requests cannot be deleted", rules.includes("schoolDirector() && resource.data.status == 'Pending'") && rules.includes("module == 'proxyAttendanceRequests' ? false")],
   ["Director-managed class and section management is available", app.includes("Class & Section Management") && app.includes("async function renderClassManagement")],
