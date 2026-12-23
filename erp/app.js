@@ -75,7 +75,7 @@ const modules=[
  ["Employment Enquiries","♧","Job applications, interviews and recruitment follow-ups","employmentEnquiries"],
  ["Student Records","♙","Student profiles, admission details and personal information","students"],
  ["Fees & Payments","₹","Fee plans, receipts and dues","charges"],
- ["Billing Dashboard","▥","Unified billing overview and shortcuts","charges"],
+ ["Billing Dashboard","▥","Simple billing home for student accounts, bills and fee collection","charges"],
  ["Student Ledger","▤","Individual student billing ledger and transaction history","charges"],
  ["Student Attendance","✓","Daily student attendance, class-wise registers and reports","attendance"],
  ["Academics","▤","Classes, sections, timetable and teaching","personSchedules"],
