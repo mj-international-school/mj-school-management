@@ -437,6 +437,19 @@ service cloud.firestore {
     // generic multi-module permission tree is intentionally not evaluated for
     // these records; the helper enforces the same Director permission matrix,
     // manager/self ownership, leadership-target and leave-lock constraints.
+    // Leave-lock writes use a focused rule path to keep the generic
+    // collection permission tree from exhausting the Firestore expression budget.
+    match /schoolDataFresh2027/staffLeaveLocks/records/{staffId} {
+      allow create, update: if schoolPermission('leaveRequests', 'add') &&
+        schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
+        request.resource.data.staffId is string &&
+        staffId == request.resource.data.staffId &&
+        request.resource.data.blockedDates is list &&
+        request.resource.data.leaveRequestIds is list &&
+        request.resource.data.blockedDates.size() <= 10000;
+      allow delete: if schoolDirector();
+    }
+
     match /schoolDataFresh2027/staffAttendance/records/{recordId} {
       allow create: if canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
         request.resource.data.date is string &&
@@ -493,14 +506,7 @@ service cloud.firestore {
            request.resource.data.collection is string && request.resource.data.recordId is string &&
            request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') :
         module == 'staffAttendance' ? false :
-        module == 'staffLeaveLocks' ?
-          (schoolPermission('leaveRequests', 'add') &&
-           schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
-           request.resource.data.staffId is string &&
-           recordId == request.resource.data.staffId &&
-           request.resource.data.blockedDates is list &&
-           request.resource.data.leaveRequestIds is list &&
-           request.resource.data.blockedDates.size() <= 10000) :
+        module == 'staffLeaveLocks' ? false :
         schoolPermission(module, 'add') && !directorOnlyCollection(module) &&
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanCreate(module, recordId);
@@ -511,13 +517,7 @@ service cloud.firestore {
         module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ? false :
         module == 'staffAttendance' ? false :
-        module == 'staffLeaveLocks' ?
-          (schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
-           request.resource.data.staffId is string &&
-           recordId == request.resource.data.staffId &&
-           request.resource.data.blockedDates is list &&
-           request.resource.data.leaveRequestIds is list &&
-           request.resource.data.blockedDates.size() <= 10000) :
+        module == 'staffLeaveLocks' ? false :
         module == 'leaveRequests' ?
           (schoolPermission(module, 'edit') && canManageLeave() &&
            (request.resource.data.status in ['Approved','Taken'] ?
@@ -531,7 +531,8 @@ service cloud.firestore {
         module == 'classSettings' ? schoolDirector() :
         module == 'erpConfigurations' ? schoolDirector() :
         module == 'validationCentre' ? schoolDirector() :
-        module in ['auditLogs','staffLeaveLocks'] ? schoolDirector() :
+        module == 'staffLeaveLocks' ? false :
+        module == 'auditLogs' ? schoolDirector() :
         schoolPermission(module, 'delete') && !directorOnlyCollection(module) &&
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanDelete(module);
