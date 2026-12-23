@@ -53,6 +53,7 @@ const checks = [
   ["Director-managed ERP dropdown configuration is available", app.includes("async function renderDynamicConfiguration") && app.includes("ERP Configuration") && app.includes("erpConfigurations")],
   ["Configured dropdown options apply to both new and edited forms", app.includes('x.moduleName===current&&x.fieldKey===select.name') && app.includes('x.moduleName===current&&x.fieldKey===f.key')],
   ["Only Director can create, update and delete dynamic ERP configuration", rules.includes("'erpConfigurations'") && (rules.match(/module == 'erpConfigurations' \? schoolDirector\(\)/g)||[]).length >= 3],
+  ["Timetable teaching days are Director-configurable and consumed by timetable editor", app.includes('schemas["Timetable"]') && app.includes('x.moduleName==="Timetable"&&x.fieldKey==="days"')],
 
 ];
 for (const [name, ok] of checks) {
