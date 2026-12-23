@@ -153,7 +153,7 @@ export function calculateLateFine(charge, asOfDate) {
   const value = Math.max(0, finite(charge?.lateFineValue));
   const dueDate = String(charge?.dueDateISO || "").slice(0, 10);
   const today = String(asOfDate || "").slice(0, 10);
-  if (!dueDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(today) || value <= 0 || type === "none") return 0;
+  if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate) || !/^\d{4}-\d{2}-\d{2}$/.test(today) || value <= 0 || type === "none") return 0;
   const due = Date.parse(dueDate + "T00:00:00Z"), now = Date.parse(today + "T00:00:00Z");
   if (!Number.isFinite(due) || !Number.isFinite(now) || now <= due) return 0;
   const daysLate = Math.floor((now - due) / 86400000);

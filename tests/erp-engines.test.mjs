@@ -227,8 +227,6 @@ test("periodic billing respects the student's fee start month", () => {
   assert.deepEqual(plan.charges.map(x => x.data.admissionNo), ["DUMMY-AFTER"]);
 });
 
-console.log(`ERP dummy engine tests passed: ${passed}`);
-
 test("monthly fee plan applies configured due date and late fine policy", () => {
   const plan = buildMonthlyChargePlan({
     students: [{ admissionNo: "DUMMY-DUE", studentName: "Due date", className: "Class 5", status: "Active" }],
@@ -247,3 +245,5 @@ test("fixed late fine applies once after the configured grace period", () => {
   assert.equal(calculateLateFine(charge, "2026-12-16"), 75);
   assert.equal(calculateLateFine(charge, "2026-12-30"), 75);
 });
+
+console.log(`ERP dummy engine tests passed: ${passed}`);
