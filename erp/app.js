@@ -988,7 +988,7 @@ async function renderApprovalsWorkspace(){
 
 async function getActiveClassSettings(){
  const rows=await getRows("classSettings",1000);
- return rows.filter(x=>x.active!==false).map(x=>({...x,sections:Array.isArray(x.sections)?x.sections.map(v=>String(v).trim()).filter(Boolean):[]})).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||String(a.name||"").localeCompare(String(b.name||""),undefined,{numeric:true}));
+ return rows.filter(x=>x.recordType!=="classRegistryMeta"&&x.active!==false).map(x=>({...x,sections:Array.isArray(x.sections)?x.sections.map(v=>String(v).trim()).filter(Boolean):[]})).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||String(a.name||"").localeCompare(String(b.name||""),undefined,{numeric:true}));
 }
 function configuredSectionsFor(className,classRows=[]){
  const key=String(className||"").replace(/^Class\s*/i,"").trim().toLowerCase();
@@ -998,12 +998,12 @@ function configuredSectionsFor(className,classRows=[]){
 async function renderClassManagement(){
  if(!isDirector()){content.innerHTML='<div class="notice">Only the Director can add, edit, deactivate or restore classes and sections.</div>';return}
  const defaults=["Play House","Nursery","LKG","UKG",...Array.from({length:10},(_,i)=>String(i+1))];
- let rows=await getRows("classSettings",1000);
- if(!rows.length){
+ let allClassRows=await getRows("classSettings",1000),meta=allClassRows.find(x=>x.recordType==="classRegistryMeta"),rows=allClassRows.filter(x=>x.recordType!=="classRegistryMeta");
+ if(!meta){
   const students=await getRows("students",5000);
   const observed=[...new Set(students.map(x=>String(x.officeClassAllotted||x.className||x.allocatedClass||"").trim()).filter(Boolean))];
   const names=[...new Map([...defaults,...observed].map(name=>[String(name).replace(/^Class\s*/i,"").trim().toLowerCase(),String(name).trim()])).values()];
-  const batch=writeBatch(db);rows=names.map((name,i)=>({id:"class-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),name,sortOrder:i+1,active:true,sections:["A","B","C","D"],createdAt:null,seeded:true}));rows.forEach(x=>batch.set(doc(db,ROOT,"classSettings","records",x.id),{...x,createdAt:serverTimestamp(),createdBy:user.uid}));await batch.commit();
+  const batch=writeBatch(db);if(!rows.length)rows=names.map((name,i)=>({id:"class-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),name,sortOrder:i+1,active:true,sections:["A","B","C","D"],createdAt:null,seeded:true}));rows.forEach(x=>batch.set(doc(db,ROOT,"classSettings","records",x.id),{...x,createdAt:serverTimestamp(),createdBy:user.uid}));batch.set(doc(db,ROOT,"classSettings","records","__registry_meta__"),{id:"__registry_meta__",recordType:"classRegistryMeta",initialized:true,initializedAt:serverTimestamp(),initializedBy:user.uid});await batch.commit();
  }
  const esc=escapeHtml;
  content.innerHTML='<div class="module-head"><div><h2>Class & Section Management</h2><p class="sub">One central class register for admissions, student attendance, fees, examinations, report cards and timetable selections.</p></div><div class="form-actions"><button class="primary" id="cmAdd">＋ Add class</button><button class="action" id="cmRefresh">Refresh</button></div></div><div class="notice">Classes with linked student or academic records cannot be permanently deleted. Deactivate them instead; historical records remain intact.</div><div id="cmForm"></div><section class="panel"><h3>Classes and sections</h3><div class="table-wrap"><table><thead><tr><th>Order</th><th>Class name</th><th>Sections</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cmRows"></tbody></table></div></section><p id="cmMessage" class="sub"></p>';
