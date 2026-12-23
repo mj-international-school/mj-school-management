@@ -219,7 +219,7 @@ test("periodic billing respects the student's fee start month", () => {
   const plan = buildPeriodicChargePlan({
     students: [
       { admissionNo: "DUMMY-BEFORE", studentName: "Before fee start", className: "Class 5", status: "Active", officeFeeFromMonth: "012027" },
-      { admissionNo: "DUMMY-AFTER", studentName: "After fee start", className: "Class 5", status: "Active", officeFeeFromMonth: "112026" }
+      { admissionNo: "DUMMY-AFTER", studentName: "After fee start", className: "Class 5", status: "Active", officeFeeFromMonth: "042026" }
     ],
     structures: [{ feeHead: "Annual Fee", amount: 1000, frequency: "Annual", className: "Class 5", status: "Active" }],
     frequency: "Annual", period: "2026"
