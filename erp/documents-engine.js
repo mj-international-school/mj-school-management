@@ -140,7 +140,7 @@ export async function renderCentralDocuments(ctx){
   '<div class="field"><label>Issue date</label><input type="date" name="issueDate" value="'+esc(old?.issueDate||"")+'"></div>'+
   '<div class="field"><label>Expiry / renewal date</label><input type="date" name="expiryDate" value="'+esc(old?.expiryDate||"")+'"></div>'+
   '<div class="field"><label>Received / uploaded date</label><input type="date" name="receivedDate" value="'+esc(old?.receivedDate||new Date().toISOString().slice(0,10))+'"></div>'+
-  '<div class="field"><label>Verification status</label><select name="verificationStatus">'+["Pending","Verified","Rejected","Not applicable"].map(x=>'<option '+((old?.verificationStatus||"Pending")===x?'selected':'')+'>'+x+'</option>').join("")+'</select></div>'+
+
   '<div class="field"><label>Responsible person</label><input name="responsiblePerson" value="'+esc(old?.responsiblePerson||"")+'"></div>'+
   '<div class="field"><label>Reminder date</label><input type="date" name="reminderDate" value="'+esc(old?.reminderDate||"")+'"></div>'+
   '<div class="field"><label>Remarks</label><textarea name="remarks">'+esc(old?.remarks||"")+'</textarea></div>'+
@@ -169,7 +169,7 @@ export async function renderCentralDocuments(ctx){
     for(let i=0;i<fileList.length;i++){const file=fileList[i],path="school-documents/"+id+"/"+crypto.randomUUID()+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");const result=await schoolFileRequest("upload",path,file);attachments.push({path,bucket:"school-private-files",fileName:file.name,contentType:file.type,size:file.size,sha256:hashes[i],uploadedAt:new Date().toISOString(),uploadedByUid:user.uid,uploadReference:result?.path||result?.id||null})}
     const now={createdAt:old?.createdAt||serverTimestamp(),createdByUid:old?.createdByUid||user.uid,updatedAt:serverTimestamp(),updatedByUid:user.uid,version:Number(old?.version||0)+1};
     const history=[...(old?.history||[])];if(old)history.push({version:old.version||1,updatedAt:new Date().toISOString(),updatedByUid:user.uid,previousAttachments:existingFiles,previousVerificationStatus:old.verificationStatus||"Pending",previousDocumentNumber:old.documentNumber||""});
-    const record={...data,id,recordType:"centralDocument",attachments,history,...now,verificationStatus:dupe.length?"Pending":(data.verificationStatus||"Pending"),conflictStatus:(dupe.length||legacyDupe.length)?"Conflict Review":"Clear",conflictWith:[...dupe.map(x=>x.id),...legacyDupe.map(x=>"legacy:"+x.id)],conflictReason:(dupe.length||legacyDupe.length)?"Matching document number/type, legacy document reference or identical file content found":"",status:data.expiryDate&&data.expiryDate<new Date().toISOString().slice(0,10)?"Expired":"Active"};
+    const record={...data,id,recordType:"centralDocument",attachments,history,...now,verificationStatus:(dupe.length?"Pending":(old?.verificationStatus||"Pending")),conflictStatus:(dupe.length||legacyDupe.length)?"Conflict Review":"Clear",conflictWith:[...dupe.map(x=>x.id),...legacyDupe.map(x=>"legacy:"+x.id)],conflictReason:(dupe.length||legacyDupe.length)?"Matching document number/type, legacy document reference or identical file content found":"",status:data.expiryDate&&data.expiryDate<new Date().toISOString().slice(0,10)?"Expired":"Active"};
     if(!record.documentNumber)record.documentNumber="";
     await setDoc(doc(db,ROOT,"schoolDocuments","records",id),record,{merge:true});
 
