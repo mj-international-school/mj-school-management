@@ -43,7 +43,7 @@ try {
         accountant: { approvalRequests: { view: true, add: true, edit: true }, accounts: { view: true } },
         principal: { attendance: { view: true, add: true, edit: true } },
         vice_principal: { attendance: { view: true, add: true, edit: true }, students: { view: true }, aiAcademics: { view: true } },
-        teacher: { attendance: { view: true, add: true }, aiAcademics: { view: true } },
+        teacher: { attendance: { view: true, add: true, edit: true }, aiAcademics: { view: true } },
         other_staff: { attendance: { view: true } },
         staff: { attendance: { view: true } },
       },
