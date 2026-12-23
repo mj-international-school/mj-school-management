@@ -156,8 +156,6 @@ service cloud.firestore {
         (name in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' : name);
       let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = exists(permissionPath) ? get(permissionPath).data : {};
-      let userAction = settings.get('users', {}).get(uid, {}).get(key, {}).get('view', null);
-      let roleAction = settings.get('roles', {}).get(currentRole, {}).get(key, {}).get('view', null);
       let allowed = schoolPermission(name, 'view');
       return currentRole == 'teacher' && userData.get('active', false) == true && allowed &&
         (name == 'academicAttachments' ||
@@ -438,21 +436,19 @@ service cloud.firestore {
     // these records; the helper enforces the same Director permission matrix,
     // manager/self ownership, leadership-target and leave-lock constraints.
     function staffLeaveLockPermission() {
-      let currentRole = role();
-      let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
-      let settings = exists(settingsPath) ? get(settingsPath).data : {};
-      let uid = request.auth.uid;
-      let userModule = settings.get('users', {}).get(uid, {}).get('leaveRequests', {});
-      let roleModule = settings.get('roles', {}).get(currentRole, {}).get('leaveRequests', {});
+      let settings = exists(/databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings)
+        ? get(/databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings).data : {};
+      let userModule = settings.get('users', {}).get(request.auth.uid, {}).get('leaveRequests', {});
+      let roleModule = settings.get('roles', {}).get(role(), {}).get('leaveRequests', {});
       let userAdd = userModule.get('add', null);
       let userEdit = userModule.get('edit', null);
       let roleAdd = roleModule.get('add', null);
       let roleEdit = roleModule.get('edit', null);
-      let addAllowed = userAdd is bool ? userAdd : roleAdd;
-      let editAllowed = userEdit is bool ? userEdit : roleEdit;
-      return signedIn() && (currentRole == 'director' ||
-        (addAllowed is bool && addAllowed == true &&
-         editAllowed is bool && editAllowed == true));
+      return signedIn() && (role() == 'director' ||
+        ((userAdd is bool ? userAdd : roleAdd) is bool &&
+         (userAdd is bool ? userAdd : roleAdd) == true &&
+         (userEdit is bool ? userEdit : roleEdit) is bool &&
+         (userEdit is bool ? userEdit : roleEdit) == true));
     }
     // Leave-lock writes use a focused rule path to keep the generic
     // collection permission tree from exhausting the Firestore expression budget.
