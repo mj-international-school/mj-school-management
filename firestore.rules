@@ -68,11 +68,24 @@ service cloud.firestore {
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
     }
+    function studentCanReadPublishedAcademicWork(module) {
+      let userData = profile();
+      let studentClass = userData.get('officeClassAllotted', userData.get('className', userData.get('studentClass', '')));
+      let studentSection = userData.get('officeSectionAllotted', userData.get('section', userData.get('studentSection', 'A')));
+      return module in ['homework','classwork','holidayHomework'] &&
+        userData.get('active', false) == true &&
+        studentClass is string && studentClass != '' &&
+        studentSection is string &&
+        classInList(resource.data.get('className', resource.data.get('cls','')), [studentClass]) &&
+        resource.data.get('section','A') == studentSection &&
+        resource.data.get('status','') == 'Published';
+    }
     // Role-independent access decision. Roles only add record-scope safeguards;
     // every module/action is controlled by the Director's role matrix or user override.
     function roleScopeCanRead(name, recordId) {
       let currentRole = role();
       return currentRole in ['director','principal','vice_principal'] ||
+        (currentRole == 'student' && studentCanReadPublishedAcademicWork(name)) ||
         ((academicCollection(name) || name in ['classwork','holidayHomework']) &&
           canReadAcademicRecord(name, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))) ||
         (currentRole in ['student','parent'] && studentReadableCollection(name) &&
