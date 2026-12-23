@@ -50,6 +50,10 @@ const checks = [
   ["Class-specific sections cascade in student exams, class-wise exams, report cards, timetable and promotion", app.includes("syncExamSections") && app.includes("syncReportSections") && app.includes("syncPromotionSections") && app.includes("syncViewSections")],
   ["Class registry is used in admission enquiries, reports and transport payment forms", app.includes("configuredClasses.map(x=>x.name):[") && app.includes("classRegistry.map(c=>c.name)") && app.includes('configuredClasses.map(x=>\'<option value=\"\'+escapeHtml(x.name)')],
   ["Legacy Class 5 and configured 5 labels resolve to the same central class record", app.includes("function configuredClassName(value,classRows=[])") && app.includes("configuredSectionsFor(className,classRows=[])")],
+  ["Director-managed ERP dropdown configuration is available", app.includes("async function renderDynamicConfiguration") && app.includes("ERP Configuration") && app.includes("erpConfigurations")],
+  ["Configured dropdown options apply to both new and edited forms", app.includes('x.moduleName===current&&x.fieldKey===select.name') && app.includes('x.moduleName===current&&x.fieldKey===f.key')],
+  ["Only Director can create, update and delete dynamic ERP configuration", rules.includes("'erpConfigurations'") && (rules.match(/module == 'erpConfigurations' \? schoolDirector\(\)/g)||[]).length >= 3],
+
 ];
 for (const [name, ok] of checks) {
   assert.equal(ok, true, name);
