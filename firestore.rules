@@ -408,7 +408,7 @@ service cloud.firestore {
       let staffData = staffExists ? get(staffPath).data : {};
       let staffCategory = staffData.get('staffCategory', staffData.get('designation', staffData.get('role', '')));
       let isLeadershipTarget = staffCategory in ['Principal','principal','Vice Principal','vice_principal','vice principal'];
-      let eligibleStaff = exists(supportPath) || (staffExists && !isLeadershipTarget);
+      let eligibleStaff = staffExists ? !isLeadershipTarget : exists(supportPath);
       let manager = currentRole in ['principal','vice_principal'] && eligibleStaff;
       return signedIn() && currentRole != '' && staffId is string &&
         (currentRole == 'director' ||
