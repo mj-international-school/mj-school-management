@@ -441,8 +441,7 @@ service cloud.firestore {
            request.resource.data.collection is string && request.resource.data.recordId is string &&
            request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') :
         module == 'staffAttendance' ?
-          (schoolPermission('attendance', 'add') &&
-           canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
+          (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
            request.resource.data.date is string &&
            recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
            !staffLeaveLocked(request.resource.data.staffId, request.resource.data.date) &&
