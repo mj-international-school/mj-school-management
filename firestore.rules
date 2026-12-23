@@ -403,9 +403,11 @@ service cloud.firestore {
       // Every account type uses the same Director-controlled permission matrix.
       // Keep published academic-work access on a short path. This avoids
       // evaluating the full generic role-scope tree for every student read.
-      allow get, list: if module in ['homework','classwork','holidayHomework'] && role() == 'student'
-        ? (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module))
-        : module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
+      allow get, list: if module == 'homework' && role() == 'parent'
+        ? (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework())
+        : module in ['homework','classwork','holidayHomework'] && role() == 'student'
+          ? (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module))
+          : module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
           module == 'classSettings' ? (schoolDirector() || hasProfile()) :
           module == 'proxyAttendanceRequests' ? (schoolDirector() || (signedIn() && resource.data.requestedByUid == request.auth.uid && schoolPermission('attendance', 'view'))) :
           module in ['auditLogs','validationCentre'] ? schoolDirector() :
