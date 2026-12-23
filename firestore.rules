@@ -409,6 +409,8 @@ service cloud.firestore {
           ? (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module))
           : module == 'attendance' && role() == 'teacher'
             ? (schoolPermission('attendance', 'view') && resource.data.get('className', resource.data.get('cls', '')) in profile().get('assignedClasses', []))
+          : module in ['charges','payments','attendance','examMarks'] && role() == 'parent'
+            ? (schoolPermission(module == 'charges' || module == 'payments' ? 'fees' : module == 'examMarks' ? 'exams' : 'attendance', 'view') && parentOwnsRecord(module))
           : module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
           module == 'classSettings' ? (schoolDirector() || hasProfile()) :
           module == 'proxyAttendanceRequests' ? (schoolDirector() || (signedIn() && resource.data.requestedByUid == request.auth.uid && schoolPermission('attendance', 'view'))) :
