@@ -389,6 +389,7 @@ service cloud.firestore {
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // Every account type uses the same Director-controlled permission matrix.
       allow get, list: if module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
+        module == 'classSettings' ? (schoolDirector() || hasProfile()) :
         module in ['auditLogs','validationCentre'] ? schoolDirector() :
         module == 'approvalPolicies' ? (schoolDirector() || schoolPermission('approvalRequests', 'view')) :
         schoolDirector() ||
@@ -397,7 +398,8 @@ service cloud.firestore {
           : (schoolPermission(module, 'view') && !directorOnlyCollection(module) &&
              roleScopeCanRead(module, recordId)));
 
-      allow create: if module == 'validationCentre' ? schoolDirector() :
+      allow create: if module == 'classSettings' ? schoolDirector() :
+        module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ?
           (hasProfile() && request.resource.data.actorUid == request.auth.uid &&
            request.resource.data.actorRole == role() && request.resource.data.actorName is string &&
@@ -430,7 +432,8 @@ service cloud.firestore {
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanCreate(module, recordId);
 
-      allow update: if module == 'validationCentre' ? schoolDirector() :
+      allow update: if module == 'classSettings' ? schoolDirector() :
+        module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ? false :
         module == 'staffAttendance' ?
           (schoolPermission('attendance', 'edit') &&
@@ -463,7 +466,8 @@ service cloud.firestore {
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanUpdate(module);
 
-      allow delete: if module == 'validationCentre' ? schoolDirector() :
+      allow delete: if module == 'classSettings' ? schoolDirector() :
+        module == 'validationCentre' ? schoolDirector() :
         module in ['auditLogs','staffLeaveLocks'] ? schoolDirector() :
         schoolPermission(module, 'delete') && !directorOnlyCollection(module) &&
           (module != 'approvalPolicies' || schoolDirector()) &&
