@@ -385,18 +385,34 @@ service cloud.firestore {
       return staffId is string &&
         ((exists(staffPath) && !staffIsLeadership(staffData)) || exists(supportPath));
     }
+    // Staff attendance uses a focused permission lookup. Avoid the generic
+    // module-name resolver here: this path is evaluated alongside staff ownership,
+    // leadership-target and leave-lock checks and previously exceeded the Rules
+    // expression budget in the emulator for valid teacher check-in writes.
+    function staffAttendancePermission(actionName) {
+      let currentRole = role();
+      let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = exists(settingsPath) ? get(settingsPath).data : {};
+      let uid = request.auth.uid;
+      let userAction = settings.get('users', {}).get(uid, {}).get('attendance', {}).get(actionName, null);
+      let roleAction = settings.get('roles', {}).get(currentRole, {}).get('attendance', {}).get(actionName, null);
+      return signedIn() && (currentRole == 'director' ||
+        (currentRole != '' && (userAction is bool ? userAction == true :
+          (roleAction is bool && roleAction == true))));
+    }
     function canWriteStaffAttendance(staffId, actionName) {
       let currentRole = role();
       let staffPath = staffRecordPath(staffId);
       let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
-      let staffData = exists(staffPath) ? get(staffPath).data : {};
+      let staffExists = exists(staffPath);
+      let staffData = staffExists ? get(staffPath).data : {};
       let staffCategory = staffData.get('staffCategory', staffData.get('designation', staffData.get('role', '')));
       let isLeadershipTarget = staffCategory in ['Principal','principal','Vice Principal','vice_principal','vice principal'];
-      let eligibleStaff = exists(supportPath) || (exists(staffPath) && !isLeadershipTarget);
+      let eligibleStaff = exists(supportPath) || (staffExists && !isLeadershipTarget);
       let manager = currentRole in ['principal','vice_principal'] && eligibleStaff;
       let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData);
       return signedIn() && currentRole != '' && staffId is string &&
-        schoolPermission('attendance', actionName) &&
+        staffAttendancePermission(actionName) &&
         (currentRole == 'director' || manager || selfStaff);
     }
     function shortCircuitReadAccess(module) {
