@@ -125,3 +125,13 @@ A feature is production-ready only after the release gates above pass and the re
 - Added a complaints and grievances register with category, priority, assignment, due date, status, resolution and Director review notes.
 - Added a staff task register for assignments, deadlines, priorities, progress and completion.
 - These modules create no sample records. Access is Director-controlled through new Assets and School Operations permission groups; staff tasks use the existing Staff permission group.
+
+
+## Dynamic configuration implementation update (23 December 2026)
+
+- The Director-managed `classSettings` collection is now the runtime source for class and section choices in student attendance and promotion, generic ERP record-creation forms, academic work, timetable allocation, and the examination planner.
+- Promotion sequencing now follows the active configured class order rather than a fixed Play House–Class 10 list.
+- Class-specific section choices cascade from the selected class in attendance, academic work, timetable allocation, generic record forms, and examination planning.
+- The ERP asset URL and service-worker cache version were updated so browsers can request the revised application files.
+- This is a first implementation slice, not a claim that every ERP setting is already dynamic. Remaining hard-coded configuration and module-specific lists still require audit and conversion. No Firebase records, permissions, security rules, legacy data, or public school website content were changed by this update.
+- Validation and live deployment must be confirmed from the latest GitHub Actions run before treating this slice as released.
