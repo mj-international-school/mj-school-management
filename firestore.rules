@@ -412,8 +412,8 @@ service cloud.firestore {
       let manager = currentRole in ['principal','vice_principal'] && eligibleStaff;
       let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData);
       return signedIn() && currentRole != '' && staffId is string &&
-        staffAttendancePermission(actionName) &&
-        (currentRole == 'director' || manager || selfStaff);
+        (currentRole == 'director' ||
+         ((manager || selfStaff) && staffAttendancePermission(actionName)));
     }
     function shortCircuitReadAccess(module) {
       let userData = profile();
