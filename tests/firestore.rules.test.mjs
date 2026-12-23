@@ -41,12 +41,18 @@ try {
         student: { fees: { view: true }, aiAcademics: { view: true } },
         parent: { fees: { view: true }, attendance: { view: true }, exams: { view: true }, aiAcademics: { view: true } },
         accountant: { approvalRequests: { view: true, add: true, edit: true }, accounts: { view: true } },
+        principal: { attendance: { view: true, add: true, edit: true } },
         vice_principal: { attendance: { view: true, add: true, edit: true }, students: { view: true }, aiAcademics: { view: true } },
         teacher: { attendance: { view: true, add: true }, aiAcademics: { view: true } },
         other_staff: { attendance: { view: true } },
         staff: { attendance: { view: true } },
       },
-      users: { "parent-a": { fees: { view: true } } }
+      users: {
+        "parent-a": { fees: { view: true } },
+        "principal-a": { attendance: { view: true, add: true, edit: true } },
+        "vice-principal-a": { attendance: { view: true, add: true, edit: true } },
+        "vice-principal-b": { attendance: { view: true, add: true, edit: true } }
+      }
     });
     await setDoc(doc(db, "schoolDataFresh2027/approvalPolicies/records/expense-rule"), { module: "expenses", transactionType: "Expense voucher", enabled: true, approverRoles: ["accountant"], steps: 2 });
     await setDoc(doc(db, "users/director-a"), { role: "director", active: true });
