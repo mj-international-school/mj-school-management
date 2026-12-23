@@ -5,7 +5,7 @@ import { firebaseConfig } from "../firebase-config.js";
 import { calculateFeeTotals, calculateFinancialBalances, buildMonthlyChargePlan, buildPeriodicChargePlan } from "./fee-engine.js?v=20261221-finalisation1";
 import { calculatePayrollRow, isPayrollLocked } from "./payroll-engine.js?v=20261221-leavepayroll1";
 import { isStaffOnLeave } from "./attendance-engine.js";
-import { renderCentralDocuments } from "./documents-engine.js?v=20261223-docs1";
+import { renderCentralDocuments } from "./documents-engine.js?v=20261223-docs2";
 import { mergePermissionOverrides, permissionAllowed, defaultRolePermissions } from "./permission-engine.js";
 import { stockMovementDelta, calculateAvailableStock } from "./inventory-engine.js?v=20261221-finalisation1";
 import { validateExamMark } from "./exam-engine.js";
