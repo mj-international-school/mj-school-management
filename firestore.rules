@@ -450,8 +450,26 @@ service cloud.firestore {
          (userEdit is bool ? userEdit : roleEdit) is bool &&
          (userEdit is bool ? userEdit : roleEdit) == true));
     }
+    function leaveRequestEditPermission() {
+      let settings = exists(/databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings)
+        ? get(/databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings).data : {};
+      let userEdit = settings.get('users', {}).get(request.auth.uid, {}).get('leaveRequests', {}).get('edit', null);
+      let roleEdit = settings.get('roles', {}).get(role(), {}).get('leaveRequests', {}).get('edit', null);
+      return signedIn() && (role() == 'director' ||
+        ((userEdit is bool ? userEdit : roleEdit) is bool &&
+         (userEdit is bool ? userEdit : roleEdit) == true));
+    }
     // Leave-lock writes use a focused rule path to keep the generic
     // collection permission tree from exhausting the Firestore expression budget.
+    // Leave decisions have a dedicated update rule so approval checks do
+    // not traverse the generic module/role-scope decision tree.
+    match /schoolDataFresh2027/leaveRequests/records/{recordId} {
+      allow update: if leaveRequestEditPermission() &&
+        request.resource.data.status in ['Approved','Taken','Not Taken','Rejected'] &&
+        (request.resource.data.status in ['Approved','Taken'] ?
+          leaveRequestLockContains(recordId, request.resource.data) : true);
+    }
+
     match /schoolDataFresh2027/staffLeaveLocks/records/{staffId} {
       allow create, update: if staffLeaveLockPermission() &&
         request.resource.data.staffId is string &&
@@ -530,11 +548,7 @@ service cloud.firestore {
         module == 'auditLogs' ? false :
         module == 'staffAttendance' ? false :
         module == 'staffLeaveLocks' ? false :
-        module == 'leaveRequests' ?
-          (schoolPermission(module, 'edit') && canManageLeave() &&
-           (request.resource.data.status in ['Approved','Taken'] ?
-             leaveRequestLockContains(recordId, request.resource.data) :
-             request.resource.data.status in ['Not Taken','Rejected'])) :
+        module == 'leaveRequests' ? false :
         schoolPermission(module, 'edit') && !directorOnlyCollection(module) &&
           (module != 'approvalPolicies' || schoolDirector()) &&
           roleScopeCanUpdate(module);
