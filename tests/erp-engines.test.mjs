@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { calculateFeeTotals, buildMonthlyChargePlan } from "../erp/fee-engine.js";
+import { calculateFeeTotals, buildMonthlyChargePlan, buildPeriodicChargePlan } from "../erp/fee-engine.js";
 import { calculatePayrollRow, isPayrollLocked } from "../erp/payroll-engine.js";
 import { normalizeApprovalPolicy, policyMatches, canApprove, nextApprovalState } from "../erp/approval-engine.js";
 import { validateExamMark } from "../erp/exam-engine.js";
