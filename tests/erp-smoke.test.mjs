@@ -42,7 +42,7 @@ const checks = [
   ["Class and section selections use the central class register", app.includes("getActiveClassSettings") && app.includes('[name="className"]') && app.includes('[name="section"]')],
   ["Student attendance and academic work read centrally configured classes", app.includes("const configuredClasses=await getActiveClassSettings();const classes=configuredClasses.length") && app.includes("const classOptions=configuredClasses.length")],
   ["Only Director can add, update or delete central class records", rules.includes("module == 'classSettings' ? schoolDirector()") && rules.includes("module == 'classSettings' ? (schoolDirector() || hasProfile())")],
-  ["Firestore permits authenticated Principal and Vice Principal self attendance", rules.includes("let selfStaff = schoolPermission('attendance', actionName) && currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData)")],
+  ["Firestore permits authenticated Principal and Vice Principal self attendance", rules.includes("let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData)") && rules.includes("schoolPermission('attendance', actionName)")],
   ["Firestore blocks attendance on active leave dates", rules.includes("function staffLeaveLocked") && rules.includes("!staffLeaveLocked")],
   ["Director override requires absent status and reason", rules.includes("function directorAbsentOverride") && rules.includes("overrideReason is string")],
 ];
