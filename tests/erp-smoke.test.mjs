@@ -58,6 +58,7 @@ const checks = [
   ["Only Director can create, update and delete dynamic ERP configuration", rules.includes("'erpConfigurations'") && (rules.match(/module == 'erpConfigurations' \? schoolDirector\(\)/g)||[]).length >= 3],
   ["Timetable teaching days are Director-configurable and consumed by timetable editor", app.includes('schemas["Timetable"]') && app.includes('x.moduleName==="Timetable"&&x.fieldKey==="days"')],
   ["ERP Configuration navigation remains Director-only", app.includes('m[0]==="ERP Configuration"?isDirector():')],
+  ["Workflow-critical dropdowns are protected from unsafe custom values", app.includes("const DYNAMIC_OPTION_FIELDS=") && app.includes("function isDynamicOptionFieldAllowed(moduleName,fieldKey)") && app.includes("Workflow-critical statuses, finance codes and attendance codes remain protected.")],
 
 ];
 for (const [name, ok] of checks) {
