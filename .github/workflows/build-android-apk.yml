@@ -2,14 +2,6 @@ name: Build M.J. International School ERP Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - fresh-app-rebuild
-    paths:
-      - "erp/**"
-      - "package.json"
-      - "capacitor.config.json"
-      - ".github/workflows/build-android-apk.yml"
 
 permissions:
   contents: read
