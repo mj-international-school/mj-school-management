@@ -449,19 +449,20 @@ service cloud.firestore {
            request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
            request.resource.data.status == 'Attendance Incomplete' &&
            request.resource.data.updatedAt is timestamp) : true);
-      allow update: if canWriteStaffAttendance(resource.data.staffId, 'edit') &&
-        request.resource.data.staffId == resource.data.staffId &&
+      allow update: if request.resource.data.staffId == resource.data.staffId &&
         request.resource.data.date == resource.data.date &&
         recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
-        (staffLeaveLocked(resource.data.staffId, resource.data.date) ?
-          directorAbsentOverride() :
-          (role() == 'teacher' ?
-            ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
-             request.resource.data.checkOutAt is string &&
-             request.resource.data.checkOutTime is string &&
-             request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
-             request.resource.data.status == 'Pending Verification' &&
-             request.resource.data.updatedAt is timestamp) : true));
+        (schoolDirector() ?
+          (!staffLeaveLocked(resource.data.staffId, resource.data.date) || directorAbsentOverride()) :
+          (canWriteStaffAttendance(resource.data.staffId, 'edit') &&
+           !staffLeaveLocked(resource.data.staffId, resource.data.date) &&
+           (role() == 'teacher' ?
+             ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
+              request.resource.data.checkOutAt is string &&
+              request.resource.data.checkOutTime is string &&
+              request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
+              request.resource.data.status == 'Pending Verification' &&
+              request.resource.data.updatedAt is timestamp) : true)));
     }
 
     match /schoolDataFresh2027/{module}/records/{recordId} {
