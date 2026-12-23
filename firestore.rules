@@ -433,6 +433,37 @@ service cloud.firestore {
           (schoolPermission('attendance', 'view') && resource.data.get('className', resource.data.get('cls', '')) in profile().get('assignedClasses', [])) :
         false;
     }
+    // Keep staff attendance writes on a dedicated, narrow rule path. The
+    // generic multi-module permission tree is intentionally not evaluated for
+    // these records; the helper enforces the same Director permission matrix,
+    // manager/self ownership, leadership-target and leave-lock constraints.
+    match /schoolDataFresh2027/staffAttendance/records/{recordId} {
+      allow create: if canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
+        request.resource.data.date is string &&
+        recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+        !staffLeaveLocked(request.resource.data.staffId, request.resource.data.date) &&
+        (role() == 'teacher' ?
+          (request.resource.data.entryType == 'Self' &&
+           request.resource.data.checkInAt is string &&
+           request.resource.data.checkInTime is string &&
+           request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
+           request.resource.data.status == 'Attendance Incomplete' &&
+           request.resource.data.updatedAt is timestamp) : true);
+      allow update: if canWriteStaffAttendance(resource.data.staffId, 'edit') &&
+        request.resource.data.staffId == resource.data.staffId &&
+        request.resource.data.date == resource.data.date &&
+        recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
+        (staffLeaveLocked(resource.data.staffId, resource.data.date) ?
+          directorAbsentOverride() :
+          (role() == 'teacher' ?
+            ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
+             request.resource.data.checkOutAt is string &&
+             request.resource.data.checkOutTime is string &&
+             request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
+             request.resource.data.status == 'Pending Verification' &&
+             request.resource.data.updatedAt is timestamp) : true));
+    }
+
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // Every account type uses the same Director-controlled permission matrix.
       // Keep published academic-work access on a short path. This avoids
@@ -460,18 +491,7 @@ service cloud.firestore {
            request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] &&
            request.resource.data.collection is string && request.resource.data.recordId is string &&
            request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') :
-        module == 'staffAttendance' ?
-          (canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
-           request.resource.data.date is string &&
-           recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
-           !staffLeaveLocked(request.resource.data.staffId, request.resource.data.date) &&
-           (schoolRole('teacher') ?
-             (request.resource.data.entryType == 'Self' &&
-              request.resource.data.checkInAt is string &&
-              request.resource.data.checkInTime is string &&
-              request.resource.data.get('checkInPhoto', {}).get('path', '') is string &&
-              request.resource.data.status == 'Attendance Incomplete' &&
-              request.resource.data.updatedAt is timestamp) : true)) :
+        module == 'staffAttendance' ? false :
         module == 'staffLeaveLocks' ?
           (schoolPermission('leaveRequests', 'add') &&
            schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
@@ -489,20 +509,7 @@ service cloud.firestore {
         module == 'erpConfigurations' ? schoolDirector() :
         module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ? false :
-        module == 'staffAttendance' ?
-          (canWriteStaffAttendance(resource.data.staffId, 'edit') &&
-           request.resource.data.staffId == resource.data.staffId &&
-           request.resource.data.date == resource.data.date &&
-           recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
-           (staffLeaveLocked(resource.data.staffId, resource.data.date) ?
-             directorAbsentOverride() :
-             (schoolRole('teacher') ?
-               ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
-                request.resource.data.checkOutAt is string &&
-                request.resource.data.checkOutTime is string &&
-                request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
-                request.resource.data.status == 'Pending Verification' &&
-                request.resource.data.updatedAt is timestamp) : true))) :
+        module == 'staffAttendance' ? false :
         module == 'staffLeaveLocks' ?
           (schoolPermission('leaveRequests', 'edit') && canManageLeave() &&
            request.resource.data.staffId is string &&
