@@ -29,6 +29,7 @@ jobs:
         run: node --input-type=module -e "import('./tests/erp-engines.test.mjs')"
       - name: Run ERP browser, backup and health smoke checks
         run: |
+          echo "Checking Director-managed ERP configuration and staff attendance authorization."
           node --check tests/erp-smoke.test.mjs
           node tests/erp-smoke.test.mjs
       - name: Confirm rule files are present
