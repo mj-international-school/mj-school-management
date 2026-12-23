@@ -66,3 +66,7 @@ for (const [name, ok] of checks) {
   console.log("PASS", name);
 }
 console.log(`ERP browser/security smoke checks passed: ${checks.length}`);
+
+assert.ok(app.includes('label:"Billing Dashboard"') && app.includes('label:"Fee Setup"') && app.includes('label:"Bill Generation"') && app.includes('label:"Fee Collection & Receipts"') && app.includes('label:"Student Ledger"'), "billing navigation is organised into five clear work areas");
+assert.ok(app.includes("async function renderBillingDashboard()") && app.includes('getRows("charges",20000)') && app.includes('getRows("payments",20000)'), "billing dashboard reads existing charge and payment records");
+assert.ok(app.includes('if(current==="Student Ledger"){await showStudentFeeLedger();return}'), "student ledger shortcut opens existing ledger workflow");
