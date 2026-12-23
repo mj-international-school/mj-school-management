@@ -38,6 +38,20 @@ export function calculateFinancialBalances({ students = [], charges = [], paymen
   });
 }
 
+function matchesFeeStructureStudent(structure, student) {
+  const configuredClass = String(structure.className ?? "").trim();
+  const studentClass = String(student.className ?? student.officeClassAllotted ?? student.allocatedClass ?? "").trim();
+  if (configuredClass && configuredClass !== "All classes" && configuredClass !== "*" && configuredClass !== studentClass) return false;
+  const configuredSection = String(structure.section ?? "").trim();
+  const studentSection = String(student.section ?? student.officeSectionAllotted ?? student.allocatedSection ?? "").trim();
+  if (configuredSection && configuredSection !== studentSection) return false;
+  if (String(structure.applicableTo ?? "").toLowerCase().includes("selected")) {
+    const selected = String(structure.admissionNumbers ?? "").split(/[\\s,;]+/).map(x => x.trim()).filter(Boolean);
+    if (!selected.includes(String(student.admissionNo ?? "").trim())) return false;
+  }
+  return true;
+}
+
 export function buildMonthlyChargePlan({ students = [], structures = [], transportFees = [], existingCharges = [], month, createdAt = "", createdBy = "" } = {}) {
   if (!/^(0[1-9]|1[0-2])\d{4}$/.test(String(month ?? ""))) throw new Error("Month must be MMYYYY.");
   const mm = String(month).slice(0, 2), yyyy = String(month).slice(2);
@@ -65,7 +79,7 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
     const feeStartMonth = /^20\d{2}-\d{2}/.test(feeStartRaw) ? feeStartRaw.slice(0,4) + feeStartRaw.slice(5,7) : /^\d{2}\d{4}$/.test(feeStartDigits) ? feeStartDigits.slice(2,6) + feeStartDigits.slice(0,2) : /^20\d{4}$/.test(feeStartDigits) ? feeStartDigits : "";
     if (feeStartMonth && feeStartMonth > yyyy + mm) continue;
     for (const structure of structures) {
-      if (structure.status === "Inactive" || structure.frequency !== "Monthly" || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
+      if (structure.status === "Inactive" || structure.frequency !== "Monthly" || !matchesFeeStructureStudent(structure, student)) continue;
       const chargeDate = yyyy + "-" + mm + "-01";
       if (structure.effectiveFrom && String(structure.effectiveFrom).slice(0,10) > chargeDate) continue;
       if (structure.effectiveUntil && String(structure.effectiveUntil).slice(0,10) < chargeDate) continue;
@@ -99,7 +113,11 @@ export function buildPeriodicChargePlan({ students = [], structures = [], existi
     const admissionNo = String(student.admissionNo ?? "").trim();
     if (!admissionNo || ["Inactive","Left","Withdrawn"].includes(String(student.status ?? ""))) continue;
     for (const structure of structures) {
-      if (structure.status === "Inactive" || structure.frequency !== normalizedFrequency && !(normalizedFrequency === "Annual" && structure.frequency === "Yearly") || (String(structure.className ?? "").trim() !== "All classes" && String(structure.className ?? "").trim() !== "*" && String(structure.className ?? "").trim() !== String(student.className ?? "").trim())) continue;
+      if (structure.status === "Inactive" || structure.frequency !== normalizedFrequency && !(normalizedFrequency === "Annual" && structure.frequency === "Yearly") || !matchesFeeStructureStudent(structure, student)) continue;
+      const feeStartRaw = String(student.officeFeeFromMonth || student.feeStartMonth || student.feeStart || "").trim();
+      const feeStartDigits = feeStartRaw.replace(/[^0-9]/g, "");
+      const feeStartMonth = /^20\\d{2}-\\d{2}/.test(feeStartRaw) ? feeStartRaw.slice(0,4) + feeStartRaw.slice(5,7) : /^\\d{6}$/.test(feeStartDigits) ? feeStartDigits.slice(2,6) + feeStartDigits.slice(0,2) : /^20\\d{4}$/.test(feeStartDigits) ? feeStartDigits : "";
+      if (feeStartMonth && feeStartMonth > year + mm) continue;
       if (structure.effectiveFrom && String(structure.effectiveFrom).slice(0,10) > dateISO) continue;
       if (structure.effectiveUntil && String(structure.effectiveUntil).slice(0,10) < dateISO) continue;
       const feeHead = String(structure.feeHead || (isAnnual ? "Annual Fee" : frequency + " Fee")).trim(), amount = finite(structure.amount);

@@ -204,3 +204,27 @@ test("Director absent override with reason excludes that day from payable salary
 });
 
 console.log(`ERP dummy engine tests passed: ${passed}`);
+
+test("fee structures can target a dynamic section and selected admission numbers", () => {
+  const students = [
+    { admissionNo: "DUMMY-A", studentName: "Section A", className: "Class 5", section: "A", status: "Active" },
+    { admissionNo: "DUMMY-B", studentName: "Section B", className: "Class 5", section: "B", status: "Active" },
+    { admissionNo: "DUMMY-C", studentName: "Not selected", className: "Class 5", section: "A", status: "Active" }
+  ];
+  const structures = [{ feeHead: "Lab Fee", amount: 300, frequency: "Monthly", className: "Class 5", section: "A", applicableTo: "Selected students only", admissionNumbers: "DUMMY-A, DUMMY-C", status: "Active" }];
+  const plan = buildMonthlyChargePlan({ students, structures, month: "122026" });
+  assert.deepEqual(plan.charges.map(x => x.data.admissionNo).sort(), ["DUMMY-A", "DUMMY-C"]);
+  assert.ok(plan.charges.every(x => x.data.section === "A"));
+});
+
+test("periodic billing respects the student's fee start month", () => {
+  const plan = buildPeriodicChargePlan({
+    students: [
+      { admissionNo: "DUMMY-BEFORE", studentName: "Before fee start", className: "Class 5", status: "Active", officeFeeFromMonth: "012027" },
+      { admissionNo: "DUMMY-AFTER", studentName: "After fee start", className: "Class 5", status: "Active", officeFeeFromMonth: "112026" }
+    ],
+    structures: [{ feeHead: "Annual Fee", amount: 1000, frequency: "Annual", className: "Class 5", status: "Active" }],
+    frequency: "Annual", period: "2026"
+  });
+  assert.deepEqual(plan.charges.map(x => x.data.admissionNo), ["DUMMY-AFTER"]);
+});
