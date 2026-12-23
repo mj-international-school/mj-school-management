@@ -134,7 +134,7 @@ try {
   await assertSucceeds(getDoc(doc(student, "schoolDataFresh2027/holidayHomework/records/holiday-class5")));
   const studentPublished = await getDocs(query(
     collection(student, "schoolDataFresh2027/homework/records"),
-    where("className", "in", ["5", "Class 5"]),
+    where("className", "==", "Class 5"),
     where("section", "==", "A"),
     where("status", "==", "Published"),
     limit(1000)
@@ -142,7 +142,7 @@ try {
   assert.equal(studentPublished.size, 1);
   const parentPublished = await getDocs(query(
     collection(parent, "schoolDataFresh2027/homework/records"),
-    where("className", "in", ["5", "Class 5"]),
+    where("className", "==", "Class 5"),
     where("section", "==", "A"),
     where("status", "==", "Published"),
     limit(1000)
