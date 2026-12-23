@@ -203,8 +203,6 @@ test("Director absent override with reason excludes that day from payable salary
   close(row.net, 29000);
 });
 
-console.log(`ERP dummy engine tests passed: ${passed}`);
-
 test("fee structures can target a dynamic section and selected admission numbers", () => {
   const students = [
     { admissionNo: "DUMMY-A", studentName: "Section A", className: "Class 5", section: "A", status: "Active" },
@@ -228,3 +226,5 @@ test("periodic billing respects the student's fee start month", () => {
   });
   assert.deepEqual(plan.charges.map(x => x.data.admissionNo), ["DUMMY-AFTER"]);
 });
+
+console.log(`ERP dummy engine tests passed: ${passed}`);
