@@ -102,6 +102,7 @@ async function findStudentByAdmissionNo(admissionNo: string, accessToken: string
 
 function permissionModule(folder: string) {
   if (folder === "academicAttachments" || folder === "academic-work") return "aiAcademics";
+  if (folder === "school-documents") return "schoolDocuments";
   if (folder === "staff") return "staff";
   if (folder === "schoolSettings") return "schoolDetails";
   return null;
@@ -174,8 +175,9 @@ Deno.serve(async (request) => {
     const isAcademicAttachment = (folder === "academicAttachments" && parts.length === 3) || (folder === "academic-work" && parts.length === 4 && ["homework","classwork","assignments","holidayHomework","academicResources"].includes(parts[1]));
     const isStaffAttendance = folder === "schoolSettings" && path.startsWith("schoolSettings/staffAttendance/") && parts.length === 6;
     const isStaffProfile = folder === "staff" && parts.length === 3;
+    const isCentralDocument = folder === "school-documents" && parts.length === 3;
     const isSchoolArtwork = folder === "schoolSettings" && !path.startsWith("schoolSettings/staffAttendance/");
-    if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork && !isStaffProfile) return respond(400, { error: "File path does not match an approved school storage path" });
+    if (!isAcademicAttachment && !isStaffAttendance && !isSchoolArtwork && !isStaffProfile && !isCentralDocument) return respond(400, { error: "File path does not match an approved school storage path" });
 
     const accessToken = await googleAccessToken();
     const user = await getFirestoreDocument(`users/${uid}`, accessToken);
@@ -184,6 +186,21 @@ Deno.serve(async (request) => {
     const action = operation === "upload" ? "add" : operation === "delete" ? "delete" : "view";
     const settings = await getFirestoreDocument("schoolDataFresh2027/rolePermissions/records/settings", accessToken) || {};
     const isDirector = uid === DIRECTOR_BOOTSTRAP_UID || role === "director";
+    if (isCentralDocument) {
+      if (!isDirector && !permissionAllowed(settings, uid, role, "schoolDocuments", action)) {
+        return respond(403, { error: "Your Central Documents permission does not allow this action" });
+      }
+      if (operation === "download" || operation === "delete") {
+        const record = await getFirestoreDocument(`schoolDataFresh2027/schoolDocuments/records/${parts[1]}`, accessToken);
+        const attachments = Array.isArray(record?.attachments) ? record.attachments : [];
+        if (!record || !attachments.some((item: any) => item && item.path === path)) {
+          return respond(404, { error: "This file is not linked to an active central document record" });
+        }
+      }
+      if (operation === "upload" && (typeof fileBase64 !== "string" || fileBase64.length > 7_000_000 || !["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(String(contentType || "")))) {
+        return respond(413, { error: "Central document files must be JPG, PNG, WEBP or PDF and no larger than 5 MB" });
+      }
+    }
     // Match storage.rules: academic attachments are limited to Director,
     // Principal, Vice Principal and Teacher accounts. Student overrides must
     // never grant access to this storage path.
