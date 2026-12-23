@@ -85,7 +85,18 @@ export async function renderCentralDocuments(ctx){
   getRows("students",5000).catch(()=>[]),
   getRows("staff",2000).catch(()=>[])
  ]);records=results[0].filter(x=>x.recordType!=="documentCatalog");catalog=results[0].filter(x=>x.recordType==="documentCatalog");legacy=results[1];students=results[2];staff=results[3]};
- const masterFor=(category,id)=>{const key=String(id||"").trim();if(category==="Student Records")return students.find(x=>[x.admissionNo,x.id,x.studentId].some(v=>String(v||"").trim()===key));if(category==="Staff & Teacher Records"||category==="HR & Employee Management")return staff.find(x=>[x.staffId,x.employeeId,x.id].some(v=>String(v||"").trim()===key));return null};
+ const masterFor=(category,id)=>{const key=String(id||"").trim();if(category==="Student Records")return students.find(x=>[x.admissionNo,x.id,x.studentId].some(v=>String(v||"").trim()===key));if(category==="Staff & Teacher Records"||category==="HR & Employee Management")return staff.find(x=>[x.staffId,x.employeeId,x.id].some(v=>String(v||"").trim()===key));if(category==="Parent & Guardian Records")return students.find(x=>String(x.familyId||"").trim()===key);return null};
+ const masterCollections={
+  "School Administration & Legal":["schoolSettings"],
+  "Finance & Accounts":["payments","charges","expenses","cashbook","vendorBills","schoolOtherIncome"],
+  "Transport":["vehicles","transportRoutes","transportStaff","vehicleMaintenance"],
+  "Academic Department":["examMarks","examPlans","homework","classwork","assignments","schoolEvents"],
+  "Infrastructure & Assets":["schoolAssets"],
+  "Vendors & Suppliers":["vendors"],
+  "Safety, Medical & Emergency":["studentHealth","schoolInspections"],
+  "Events, Activities & Communications":["schoolEvents","notices","parentMeetings"]
+ };
+ const lookupCentralMaster=async(category,id)=>{const key=String(id||"").trim();if(!key)return null;for(const collectionName of masterCollections[category]||[]){try{const snap=await ctx.getDoc(ctx.doc(db,ROOT,collectionName,"records",key));if(snap.exists())return {id:snap.id,_collection:collectionName,...snap.data()}}catch{}}return null};
  const render=()=>{
   const filtered=records.filter(r=>(!filterCategory||r.category===filterCategory)&&(!filterStatus||(filterStatus==="Conflict Review"?r.conflictStatus==="Conflict Review":r.verificationStatus===filterStatus))&&(!search||[r.holderName,r.masterRecordId,r.documentNumber,r.documentType,r.category,r.subcategory].some(v=>String(v||"").toLowerCase().includes(search))));
   const counts={all:records.length,pending:records.filter(x=>x.verificationStatus==="Pending").length,verified:records.filter(x=>x.verificationStatus==="Verified").length,conflict:records.filter(x=>x.conflictStatus==="Conflict Review").length,expired:records.filter(x=>x.status==="Expired"||(x.expiryDate&&x.expiryDate<new Date().toISOString().slice(0,10))).length};
@@ -139,7 +150,8 @@ export async function renderCentralDocuments(ctx){
   const syncLists=()=>{const map=allTypes(cat.value,catalog),subs=Object.keys(map);sub.innerHTML=subs.map(x=>'<option>'+esc(x)+'</option>').join("");if(old?.subcategory&&subs.includes(old.subcategory))sub.value=old.subcategory;syncTypes()};
   const syncTypes=()=>{const vals=allTypes(cat.value,catalog)[sub.value]||["Other"];type.innerHTML=[...new Set(vals)].map(x=>'<option>'+esc(x)+'</option>').join("");if(old?.documentType&&vals.includes(old.documentType))type.value=old.documentType};
   cat.onchange=()=>{syncLists();syncMaster()};sub.onchange=syncTypes;master.onchange=syncMaster;
-  function syncMaster(){const found=masterFor(cat.value,master.value);if(found){holder.value=cat.value==="Parent & Guardian Records"?(found.fatherName||found.parentName||found.guardianName||found.motherName||holder.value):(found.studentName||found.displayName||found.name||found.staffName||holder.value);cls.value=[found.className,found.section,found.department,found.designation].filter(Boolean).join(" / ")}}
+  let masterLookupSequence=0;
+  async function syncMaster(){const sequence=++masterLookupSequence;let found=masterFor(cat.value,master.value);if(!found)found=await lookupCentralMaster(cat.value,master.value);if(sequence!==masterLookupSequence||!found)return;holder.value=cat.value==="Parent & Guardian Records"?(found.fatherName||found.parentName||found.guardianName||found.motherName||holder.value):(found.studentName||found.displayName||found.name||found.staffName||found.supplierName||found.assetName||found.vehicleNumber||found.registrationNumber||found.routeName||found.title||holder.value);cls.value=[found.className,found.section,found.department,found.designation,found.category].filter(Boolean).join(" / ")}
   syncLists();syncMaster();
   form.querySelector("#cdCancel").onclick=render;
   form.onsubmit=async e=>{e.preventDefault();const msg=form.querySelector("#cdFormMessage"),btn=form.querySelector("button[type=submit]");btn.disabled=true;btn.textContent="Saving…";
@@ -147,7 +159,7 @@ export async function renderCentralDocuments(ctx){
     const data=Object.fromEntries(new FormData(form));delete data.files;
     const found=masterFor(data.category,data.masterRecordId);
     if(["Student Records","Staff & Teacher Records","HR & Employee Management","Parent & Guardian Records"].includes(data.category)&&!found)throw Error("Master record ID was not found. Check the admission number, staff ID or Family ID in the central master.");
-    if(found){const parentLink=data.category==="Parent & Guardian Records",studentLink=data.category==="Student Records";data.holderName=parentLink?(found.fatherName||found.parentName||found.guardianName||found.motherName||data.holderName):(found.studentName||found.displayName||found.name||found.staffName||data.holderName);data.masterRecordPath=(studentLink||parentLink?"students/records/":"staff/records/")+found.id;data.masterRecordId=parentLink?String(found.familyId||data.masterRecordId):String(found.admissionNo||found.staffId||found.employeeId||found.id);data.classDepartment=[found.className,found.section,found.department,found.designation].filter(Boolean).join(" / ")}
+    if(found){const parentLink=data.category==="Parent & Guardian Records",studentLink=data.category==="Student Records",staffLink=["Staff & Teacher Records","HR & Employee Management"].includes(data.category),masterCollection=found._collection||(studentLink||parentLink?"students":staffLink?"staff":"");data.holderName=parentLink?(found.fatherName||found.parentName||found.guardianName||found.motherName||data.holderName):(found.studentName||found.displayName||found.name||found.staffName||found.supplierName||found.assetName||found.vehicleNumber||found.registrationNumber||found.routeName||found.title||data.holderName);if(masterCollection)data.masterRecordPath=masterCollection+"/records/"+found.id;data.masterRecordId=parentLink?String(found.familyId||data.masterRecordId):studentLink?String(found.admissionNo||found.id):staffLink?String(found.staffId||found.employeeId||found.id):String(data.masterRecordId||found.id);data.classDepartment=[found.className,found.section,found.department,found.designation,found.category].filter(Boolean).join(" / ")}
     const fileList=[...form.elements.files.files];if(fileList.length+existingFiles.length>10)throw Error("Maximum 10 attachments per document record.");
     for(const file of fileList){if(file.size>5*1024*1024)throw Error(file.name+" exceeds 5 MB.");if(!["image/jpeg","image/png","image/webp","application/pdf"].includes(file.type))throw Error("Only JPG, PNG, WEBP and PDF files are supported by the current private upload gateway.");}
     const hashes=await Promise.all(fileList.map(fileHash));
