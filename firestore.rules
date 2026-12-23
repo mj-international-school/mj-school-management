@@ -399,19 +399,26 @@ service cloud.firestore {
       return signedIn() && currentRole != '' && staffId is string && permitted &&
         (currentRole == 'director' || manager || selfStaff || supportStaff);
     }
+    function shortCircuitReadAccess(module) {
+      let currentRole = role();
+      return currentRole == 'parent' ?
+        (module == 'homework' ?
+          (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework()) :
+         module in ['charges','payments','attendance','examMarks'] ?
+          (schoolPermission(module == 'charges' || module == 'payments' ? 'fees' : module == 'examMarks' ? 'exams' : 'attendance', 'view') && parentOwnsRecord(module)) : false) :
+        currentRole == 'student' ?
+          (module in ['homework','classwork','holidayHomework'] ?
+            (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module)) : false) :
+        currentRole == 'teacher' && module == 'attendance' ?
+          (schoolPermission('attendance', 'view') && resource.data.get('className', resource.data.get('cls', '')) in profile().get('assignedClasses', [])) :
+        false;
+    }
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // Every account type uses the same Director-controlled permission matrix.
       // Keep published academic-work access on a short path. This avoids
       // evaluating the full generic role-scope tree for every student read.
-      allow get, list: if module == 'homework' && role() == 'parent'
-        ? (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework())
-        : module in ['homework','classwork','holidayHomework'] && role() == 'student'
-          ? (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module))
-          : module == 'attendance' && role() == 'teacher'
-            ? (schoolPermission('attendance', 'view') && resource.data.get('className', resource.data.get('cls', '')) in profile().get('assignedClasses', []))
-          : module in ['charges','payments','attendance','examMarks'] && role() == 'parent'
-            ? (schoolPermission(module == 'charges' || module == 'payments' ? 'fees' : module == 'examMarks' ? 'exams' : 'attendance', 'view') && parentOwnsRecord(module))
-          : module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
+      allow get, list: if shortCircuitReadAccess(module) ||
+        module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
           module == 'classSettings' ? (schoolDirector() || hasProfile()) :
           module == 'proxyAttendanceRequests' ? (schoolDirector() || (signedIn() && resource.data.requestedByUid == request.auth.uid && schoolPermission('attendance', 'view'))) :
           module in ['auditLogs','validationCentre'] ? schoolDirector() :
