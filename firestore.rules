@@ -376,7 +376,7 @@ service cloud.firestore {
          userData.get('staffId','') == staffId ||
          userData.get('employeeId','') == staffId ||
          userData.get('loginId','') == staffId ||
-         (request.auth.token.email is string && staffData.get('email','') == request.auth.token.email));
+         (request.auth.token.get('email','') is string && staffData.get('email','') == request.auth.token.get('email','')));
     }
     function managerCanMarkStaff(staffId) {
       let staffPath = staffRecordPath(staffId);
