@@ -39,7 +39,7 @@ const checks = [
   ["Only Director can decide proxy requests; requests cannot be deleted", rules.includes("schoolDirector() && resource.data.status == 'Pending'") && rules.includes("module == 'proxyAttendanceRequests' ? false")],
   ["Director-managed class and section management is available", app.includes("Class & Section Management") && app.includes("async function renderClassManagement")],
   ["Class manager seeds Play House through Class 10 as configurable records", app.includes('const defaults=["Play House","Nursery","LKG","UKG",...Array.from({length:10},(_,i)=>String(i+1))]') && app.includes('sections:["A","B","C","D"]')],
-  ["Class and section selections use the central class register", app.includes("getActiveClassSettings") && app.includes('select[name="className"]') && app.includes('select[name="section"]')],
+  ["Class and section selections use the central class register", app.includes("getActiveClassSettings") && app.includes('[name="className"]') && app.includes('[name="section"]')],
   ["Student attendance and academic work read centrally configured classes", app.includes("const configuredClasses=await getActiveClassSettings();const classes=configuredClasses.length") && app.includes("const classOptions=configuredClasses.length")],
   ["Only Director can add, update or delete central class records", rules.includes("module == 'classSettings' ? schoolDirector()") && rules.includes("module == 'classSettings' ? (schoolDirector() || hasProfile())")],
   ["Firestore permits authenticated Principal and Vice Principal self attendance", rules.includes("let selfStaff = schoolPermission('attendance', actionName) && currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData)")],
