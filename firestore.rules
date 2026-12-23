@@ -400,7 +400,10 @@ service cloud.firestore {
         (currentRole == 'director' || manager || selfStaff || supportStaff);
     }
     function shortCircuitReadAccess(module) {
-      let currentRole = role();
+      let userData = profile();
+      let storedRole = userData.get('role', '');
+      let category = userData.get('staffCategory', userData.get('designation', userData.get('category', userData.get('staffType', ''))));
+      let currentRole = storedRole == 'staff' && category in ['Teacher','teacher'] ? 'teacher' : storedRole;
       return currentRole == 'parent' ?
         (module == 'homework' ?
           (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework()) :
