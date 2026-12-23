@@ -390,14 +390,12 @@ service cloud.firestore {
       let staffPath = staffRecordPath(staffId);
       let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
       let staffData = exists(staffPath) ? get(staffPath).data : {};
-      let override = permissionValue('staffAttendance', actionName);
-      let permitted = schoolPermission('attendance', actionName);
       let eligibleStaff = (exists(staffPath) && !staffIsLeadership(staffData)) || exists(supportPath);
-      let manager = schoolPermission('attendance', actionName) && currentRole in ['principal','vice_principal'] && managerCanMarkStaff(staffId);
-      let selfStaff = schoolPermission('attendance', actionName) && currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData);
-      let supportStaff = schoolPermission('attendance', actionName) && eligibleStaff;
-      return signedIn() && currentRole != '' && staffId is string && permitted &&
-        (currentRole == 'director' || manager || selfStaff || supportStaff);
+      let manager = currentRole in ['principal','vice_principal'] && eligibleStaff;
+      let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData);
+      return signedIn() && currentRole != '' && staffId is string &&
+        schoolPermission('attendance', actionName) &&
+        (currentRole == 'director' || manager || selfStaff);
     }
     function shortCircuitReadAccess(module) {
       let userData = profile();
