@@ -72,7 +72,7 @@ service cloud.firestore {
     // every module/action is controlled by the Director's role matrix or user override.
     function roleScopeCanRead(name, recordId) {
       let currentRole = role();
-      return currentRole == 'director' ||
+      return currentRole in ['director','principal','vice_principal'] ||
         ((academicCollection(name) || name in ['classwork','holidayHomework']) &&
           canReadAcademicRecord(name, resource.data.get('className', resource.data.get('cls','')), resource.data.get('section','A'), resource.data.get('status',''))) ||
         (currentRole in ['student','parent'] && studentReadableCollection(name) &&
