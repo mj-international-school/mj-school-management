@@ -27,6 +27,8 @@ jobs:
           node --check firebase-config.js
       - name: Run dummy ERP engine regression tests
         run: node --input-type=module -e "import('./tests/erp-engines.test.mjs')"
+      - name: Run central document catalog regression tests
+        run: node --test tests/documents-engine.test.mjs
       - name: Run ERP browser, backup and health smoke checks
         run: |
           echo "Checking Director-managed ERP configuration and staff attendance authorization."
