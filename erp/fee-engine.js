@@ -87,7 +87,8 @@ export function buildMonthlyChargePlan({ students = [], structures = [], transpo
       if (!feeHead || amount <= 0) continue;
       const slug = feeHead.toLowerCase().replace(/[^a-z0-9]+/g, "-");
       const id = admissionNo + "-" + slug + "-" + month;
-      addCharge(id, { id, date, dateISO, dueDate: date, dueDateISO: dateISO, period: month, frequency: "Monthly", admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead, chargeType: "Monthly Fee", amount, recordType: "charges", generated: true, createdAt, createdBy });
+      const due = resolveDuePolicy(structure, yyyy, mm);
+      addCharge(id, { id, date, dateISO, dueDate: due.dueDate, dueDateISO: due.dueDateISO, lateFineType: due.lateFineType, lateFineValue: due.lateFineValue, lateFineGraceDays: due.lateFineGraceDays, period: month, frequency: "Monthly", admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead, chargeType: "Monthly Fee", amount, recordType: "charges", generated: true, createdAt, createdBy });
     }
     const transport = transportByStudent.get(admissionNo);
     if (transport) {
@@ -126,10 +127,41 @@ export function buildPeriodicChargePlan({ students = [], structures = [], existi
       const id = admissionNo + "-" + slug + (isAnnual ? "-annual-" + period : "-" + frequency.toLowerCase() + "-" + period);
       if (ids.has(id)) continue;
       ids.add(id);
-      charges.push({ id, data: { date, dateISO, dueDate: date, dueDateISO: dateISO, period, ...(isAnnual ? { academicYear: year + "-" + (Number(year) + 1) } : { frequency: normalizedFrequency }), admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead, amount, recordType: "charges", generated: true, createdAt, createdBy } });
+      const due = resolveDuePolicy(structure, year, mm);
+      charges.push({ id, data: { date, dateISO, dueDate: due.dueDate, dueDateISO: due.dueDateISO, lateFineType: due.lateFineType, lateFineValue: due.lateFineValue, lateFineGraceDays: due.lateFineGraceDays, period, ...(isAnnual ? { academicYear: year + "-" + (Number(year) + 1) } : { frequency: normalizedFrequency }), admissionNo, studentName: student.studentName, className: student.className, section: student.section, feeHead, amount, recordType: "charges", generated: true, createdAt, createdBy } });
     }
   }
   return { charges };
+}
+
+function resolveDuePolicy(structure, year, month) {
+  const dueDay = Math.min(31, Math.max(1, Math.floor(finite(structure.dueDay) || 1)));
+  const lastDay = new Date(Number(year), Number(month), 0).getDate();
+  const day = Math.min(dueDay, lastDay);
+  const dueDateISO = String(year) + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+  return {
+    dueDateISO,
+    dueDate: String(day).padStart(2, "0") + String(month).padStart(2, "0") + String(year),
+    lateFineType: String(structure.lateFineType || "None"),
+    lateFineValue: Math.max(0, finite(structure.lateFineValue)),
+    lateFineGraceDays: Math.max(0, Math.floor(finite(structure.lateFineGraceDays)))
+  };
+}
+
+export function calculateLateFine(charge, asOfDate) {
+  const type = String(charge?.lateFineType || "None").toLowerCase();
+  const value = Math.max(0, finite(charge?.lateFineValue));
+  const dueDate = String(charge?.dueDateISO || "").slice(0, 10);
+  const today = String(asOfDate || "").slice(0, 10);
+  if (!dueDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(today) || value <= 0 || type === "none") return 0;
+  const due = Date.parse(dueDate + "T00:00:00Z"), now = Date.parse(today + "T00:00:00Z");
+  if (!Number.isFinite(due) || !Number.isFinite(now) || now <= due) return 0;
+  const daysLate = Math.floor((now - due) / 86400000);
+  if (daysLate <= Math.max(0, Math.floor(finite(charge?.lateFineGraceDays)))) return 0;
+  const amount = Math.max(0, finite(charge?.amount));
+  if (type.includes("percent")) return money(amount * Math.min(100, value) / 100);
+  if (type.includes("fixed")) return money(value);
+  return 0;
 }
 
 function finite(value) { const n = Number(value); return Number.isFinite(n) ? n : 0; }

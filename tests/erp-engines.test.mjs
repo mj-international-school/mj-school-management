@@ -228,3 +228,22 @@ test("periodic billing respects the student's fee start month", () => {
 });
 
 console.log(`ERP dummy engine tests passed: ${passed}`);
+
+test("monthly fee plan applies configured due date and late fine policy", () => {
+  const plan = buildMonthlyChargePlan({
+    students: [{ admissionNo: "DUMMY-DUE", studentName: "Due date", className: "Class 5", status: "Active" }],
+    structures: [{ feeHead: "Tuition", amount: 2000, frequency: "Monthly", className: "Class 5", dueDay: 31, lateFineType: "Percentage", lateFineValue: 5, lateFineGraceDays: 3, status: "Active" }],
+    month: "022027"
+  });
+  assert.equal(plan.charges[0].data.dueDateISO, "2027-02-28");
+  assert.equal(plan.charges[0].data.lateFineType, "Percentage");
+  assert.equal(calculateLateFine(plan.charges[0].data, "2027-03-03"), 0);
+  assert.equal(calculateLateFine(plan.charges[0].data, "2027-03-04"), 100);
+});
+
+test("fixed late fine applies once after the configured grace period", () => {
+  const charge = { amount: 2500, dueDateISO: "2026-12-10", lateFineType: "Fixed amount", lateFineValue: 75, lateFineGraceDays: 5 };
+  assert.equal(calculateLateFine(charge, "2026-12-15"), 0);
+  assert.equal(calculateLateFine(charge, "2026-12-16"), 75);
+  assert.equal(calculateLateFine(charge, "2026-12-30"), 75);
+});
