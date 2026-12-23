@@ -76,7 +76,7 @@ service cloud.firestore {
         userData.get('active', false) == true &&
         studentClass is string && studentClass != '' &&
         studentSection is string &&
-        (resource.data.get('className','') == studentClass || resource.data.get('className','') == (studentClass.split(' ').size() == 2 && studentClass.split(' ')[0] == 'Class' ? studentClass.split(' ')[1] : 'Class ' + studentClass)) &&
+        resource.data.get('className','') == studentClass &&
         resource.data.get('section','A') == studentSection &&
         resource.data.get('status','') == 'Published';
     }
