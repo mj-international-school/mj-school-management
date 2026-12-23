@@ -45,6 +45,11 @@ const checks = [
   ["Firestore permits authenticated Principal and Vice Principal self attendance", rules.includes("let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData)") && rules.includes("schoolPermission('attendance', actionName)")],
   ["Firestore blocks attendance on active leave dates", rules.includes("function staffLeaveLocked") && rules.includes("!staffLeaveLocked")],
   ["Director override requires absent status and reason", rules.includes("function directorAbsentOverride") && rules.includes("overrideReason is string")],
+  ["Class registry uses an initialization marker and does not reseed after the Director removes all classes", app.includes('recordType==="classRegistryMeta"') && app.includes('id:"__registry_meta__"') && app.includes("hasRegistryMarker")],
+  ["Class and section selectors cover admissions, office allocation, sibling details and inventory applicability", app.includes('["officeClassAllotted","officeSectionAllotted"]') && app.includes('["siblingClass","siblingSection"]') && app.includes('["applicableClass",null]')],
+  ["Class-specific sections cascade in student exams, class-wise exams, report cards, timetable and promotion", app.includes("syncExamSections") && app.includes("syncReportSections") && app.includes("syncPromotionSections") && app.includes("syncViewSections")],
+  ["Class registry is used in admission enquiries, reports and transport payment forms", app.includes("configuredClasses.map(x=>x.name):[") && app.includes("classRegistry.map(c=>c.name)") && app.includes('configuredClasses.map(x=>\'<option value=\"\'+escapeHtml(x.name)')],
+  ["Legacy Class 5 and configured 5 labels resolve to the same central class record", app.includes("function configuredClassName(value,classRows=[])") && app.includes("configuredSectionsFor(className,classRows=[])")],
 ];
 for (const [name, ok] of checks) {
   assert.equal(ok, true, name);
