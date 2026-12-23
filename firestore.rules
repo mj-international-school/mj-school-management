@@ -390,7 +390,9 @@ service cloud.firestore {
       let staffPath = staffRecordPath(staffId);
       let supportPath = /databases/$(database)/documents/schoolDataFresh2027/otherStaff/records/$(staffId);
       let staffData = exists(staffPath) ? get(staffPath).data : {};
-      let eligibleStaff = (exists(staffPath) && !staffIsLeadership(staffData)) || exists(supportPath);
+      let staffCategory = staffData.get('staffCategory', staffData.get('designation', staffData.get('role', '')));
+      let isLeadershipTarget = staffCategory in ['Principal','principal','Vice Principal','vice_principal','vice principal'];
+      let eligibleStaff = exists(supportPath) || (exists(staffPath) && !isLeadershipTarget);
       let manager = currentRole in ['principal','vice_principal'] && eligibleStaff;
       let selfStaff = currentRole in ['principal','vice_principal','teacher'] && ownStaffAccount(staffId, staffData);
       return signedIn() && currentRole != '' && staffId is string &&
