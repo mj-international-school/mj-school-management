@@ -54,6 +54,7 @@ const checks = [
   ["Configured dropdown options apply to both new and edited forms", app.includes('x.moduleName===current&&x.fieldKey===select.name') && app.includes('x.moduleName===current&&x.fieldKey===f.key')],
   ["Only Director can create, update and delete dynamic ERP configuration", rules.includes("'erpConfigurations'") && (rules.match(/module == 'erpConfigurations' \? schoolDirector\(\)/g)||[]).length >= 3],
   ["Timetable teaching days are Director-configurable and consumed by timetable editor", app.includes('schemas["Timetable"]') && app.includes('x.moduleName==="Timetable"&&x.fieldKey==="days"')],
+  ["ERP Configuration navigation remains Director-only", app.includes('m[0]==="ERP Configuration"?isDirector():')],
 
 ];
 for (const [name, ok] of checks) {
