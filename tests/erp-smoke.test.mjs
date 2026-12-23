@@ -67,6 +67,7 @@ for (const [name, ok] of checks) {
 }
 console.log(`ERP browser/security smoke checks passed: ${checks.length}`);
 
-assert.ok(app.includes('label:"Billing Dashboard"') && app.includes('label:"Fee Setup"') && app.includes('label:"Bill Generation"') && app.includes('label:"Fee Collection & Receipts"') && app.includes('label:"Student Ledger"'), "billing navigation is organised into five clear work areas");
-assert.ok(app.includes("async function renderBillingDashboard()") && app.includes('getRows("charges",20000)') && app.includes('getRows("payments",20000)'), "billing dashboard reads existing charge and payment records");
-assert.ok(app.includes('if(current==="Student Ledger"){await showStudentFeeLedger();return}'), "student ledger shortcut opens existing ledger workflow");
+assert.ok(app.includes('label:"Billing & Fees"') && app.includes('items:["Billing Dashboard","Fees & Payments","Fee Receipts","Student Ledger","Fee Configuration","Fee Discounts"]') && !app.includes('label:"Fee Setup"') && !app.includes('label:"Bill Generation"') && !app.includes('label:"Fee Collection & Receipts"'), "billing tasks are grouped under one simple Billing & Fees menu");
+assert.ok(app.includes('items:["Inventory","Cash Sales","Vendor Bills","Suppliers","Sales Returns"]'), "inventory and counter sales remain under Inventory & Store");
+assert.ok(app.includes("async function renderBillingDashboard()") && app.includes('id="billingStudentSearch"') && app.includes('id="billingFindStudent"') && app.includes('id="billingBulkPosting"'), "Billing Home provides student lookup and direct core actions");
+assert.ok(app.includes('let billingLedgerAdmissionNo=null;') && app.includes('if(current==="Student Ledger"){const admissionNo=billingLedgerAdmissionNo;billingLedgerAdmissionNo=null;await showStudentFeeLedger(admissionNo);return}'), "student lookup opens the existing ledger with the selected admission number");
