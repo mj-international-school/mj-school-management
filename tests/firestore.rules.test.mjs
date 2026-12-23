@@ -25,7 +25,7 @@ try {
     await setDoc(doc(db, "users/student-a"), { role: "student", active: true, admissionNo: "A-001", className: "Class 5" });
     await setDoc(doc(db, "users/student-b"), { role: "student", active: true, admissionNo: "B-002", className: "Class 5" });
     await setDoc(doc(db, "users/parent-a"), { role: "parent", active: true, admissionNo: "A-001", className: "Class 5", section: "A" });
-    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { student: { fees: { view: true } }, parent: { fees: { view: true }, attendance: { view: true }, exams: { view: true }, aiAcademics: { view: true } }, accountant: { approvalRequests: { view: true, add: true, edit: true } } } });
+    await setDoc(doc(db, "schoolDataFresh2027/rolePermissions/records/settings"), { roles: { student: { fees: { view: true } }, parent: { fees: { view: true }, attendance: { view: true }, exams: { view: true }, aiAcademics: { view: true } }, principal: { attendance: { view: true, add: true, edit: true } }, vice_principal: { attendance: { view: true, add: true, edit: true } }, accountant: { approvalRequests: { view: true, add: true, edit: true } } } });
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
     await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
     await setDoc(doc(db, "users/principal-a"), { role: "principal", staffId: "principal-1", active: true });
