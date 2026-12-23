@@ -147,3 +147,12 @@ A feature is production-ready only after the release gates above pass and the re
 - Added regression checks for registry initialization, dynamic class/section coverage, cascading sections and legacy class-label normalization.
 - JavaScript syntax, ERP engine tests and browser/security smoke checks passed in the latest validation run. Firestore/Storage emulator validation still needs a clean pass; the current run hit an existing Firestore rules expression-evaluation limit in attendance tests. GitHub Pages deployment must also complete against the final commit before this update is considered live.
 - No Firebase records were migrated or deleted, no security rules or access permissions were changed, and no public school website content was modified.
+
+
+## Dynamic ERP dropdown configuration (23 December 2026)
+
+- Added a Director-managed **ERP Configuration** workspace for approved dropdown fields such as school calendar, school events, communication audience, staff tasks, compliance and timetable days. It is intentionally allowlisted: workflow-critical statuses, finance codes and attendance codes are not freely editable.
+- Custom options are applied to new and edited generic ERP forms. Restoring built-in options does not alter existing saved records.
+- Updated the parent/student academic-work view to load sections for the linked class, and normalized legacy class labels when editing examination plans and duties.
+- Final ERP script and service-worker cache versions were refreshed after these changes.
+- JavaScript syntax, ERP engine tests, browser smoke checks and Supabase gateway validation pass. Firestore/Storage emulator validation remains blocked by the existing rules expression-evaluation limit in staff-attendance tests; this change did not modify Firestore or Storage rules.
