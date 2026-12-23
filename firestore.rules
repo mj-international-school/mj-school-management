@@ -60,10 +60,10 @@ service cloud.firestore {
         studentSection is string && recordSection == studentSection &&
         classInList(recordClass, [studentClass]) &&
         (module == 'academicSyllabus' || recordStatus == 'Published');
-      return roleName == 'director' ||
+      return roleName in ['director','principal','vice_principal'] ||
         (roleName in ['student','parent'] && linkedStudent) ||
         (roleName == 'teacher' && teacherCanReadRecord(module)) ||
-        roleName in ['principal','vice_principal'] || customSchoolRole();
+        !(roleName in ['','student','parent','teacher','director','principal','vice_principal']);
     }
     function academicCollection(name) {
       return name in ['attendance','exams','homework','assessments','assignments','academicSyllabus','academicResources','examPlans','examPapers','examMarks','examSchemes','examReportDetails','academicTests','questionBank','teachingDiary','remedialPlans','assignmentSubmissions'];
