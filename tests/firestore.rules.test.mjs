@@ -49,7 +49,7 @@ try {
       },
       users: {
         "parent-a": { fees: { view: true } },
-        "principal-a": { attendance: { view: true, add: true, edit: true } },
+        "principal-a": { attendance: { view: true, add: true, edit: true }, leaveRequests: { view: true, add: true, edit: true } },
         "vice-principal-a": { attendance: { view: true, add: true, edit: true } },
         "vice-principal-b": { attendance: { view: true, add: true, edit: true } }
       }
