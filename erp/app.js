@@ -1486,7 +1486,7 @@ async function renderTimetableManager(){
   const draftList=()=>Array.isArray(cfg("plannerDrafts")?.value)?cfg("plannerDrafts").value:[];
   const drafts=draftList();
   const latest=drafts.length?drafts[drafts.length-1]:null;
-  workspace.innerHTML='<section class="panel"><h3>Semi-automatic timetable generation</h3><p class="sub">The planner keeps every existing timetable entry fixed and fills only vacant class periods. It uses subject weekly targets, teacher-subject eligibility and configured weekly teacher limits. Generation creates a draft only; it does not change the published timetable.</p><div class="form-actions"><button class="primary" id="ttGenerateDraft" '+(can("erpConfigurations","edit")||isDirector()?"":"disabled")+'>Generate timetable draft</button><button class="action" id="ttRefreshDraft">Refresh drafts</button></div><div id="ttDraftStatus" class="notice">Existing timetable records will remain unchanged until Director approval.</div></section><section class="panel"><h3>Draft review</h3><div id="ttDraftDetails"></div></section>';
+  workspace.innerHTML='<section class="panel"><h3>Semi-automatic timetable generation</h3><p class="sub">The planner keeps every existing timetable entry fixed and fills only vacant class periods. It uses subject weekly targets, teacher-subject eligibility and configured weekly teacher limits. Generation creates a draft only; it does not change the published timetable.</p><div class="form-actions"><button class="primary" id="ttGenerateDraft" '+(isDirector()?"":"disabled")+'>Generate timetable draft</button><button class="action" id="ttRefreshDraft">Refresh drafts</button></div><div id="ttDraftStatus" class="notice">Existing timetable records will remain unchanged until Director approval.</div></section><section class="panel"><h3>Draft review</h3><div id="ttDraftDetails"></div></section>';
   const status=$("#ttDraftStatus"),details=$("#ttDraftDetails");
   const draw=()=>{
    const list=draftList(),d=list.length?list[list.length-1]:null;
@@ -1495,7 +1495,7 @@ async function renderTimetableManager(){
   };
   const generate=async()=>{
    try{
-    if(!can("erpConfigurations","edit")&&!isDirector())throw Error("You need timetable configuration edit permission.");
+    if(!isDirector())throw Error("Only the Director can generate and save timetable drafts under the current Firestore configuration permissions.");
     if(!classOptions.length||!active.length)throw Error("Add active classes/sections and active teachers before generating.");
     const targets=subjects.filter(x=>x.active!==false&&String(x.name||"").trim()&&Number(x.weeklyPeriods)>0&&x.className);
     if(!targets.length)throw Error("Add active subject targets with weekly periods first.");
