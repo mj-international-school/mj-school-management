@@ -241,7 +241,8 @@ service cloud.firestore {
       return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
     }
     function permissionModuleName(collectionName) {
-      return collectionName in ['assignments','academicSyllabus','academicResources','homework','classwork','holidayHomework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
+      return collectionName in ['seatingRooms','seatingPlans'] ? 'exams' :
+        collectionName in ['assignments','academicSyllabus','academicResources','homework','classwork','holidayHomework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
         collectionName in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' :
         collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs','feeStructures','feeDiscounts','studentTransportFees','billDrafts'] ? 'fees' :
         collectionName in ['stockMovements'] ? 'inventory' :
