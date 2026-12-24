@@ -156,3 +156,15 @@ A feature is production-ready only after the release gates above pass and the re
 - Updated the parent/student academic-work view to load sections for the linked class, and normalized legacy class labels when editing examination plans and duties.
 - Final ERP script and service-worker cache versions were refreshed after these changes.
 - JavaScript syntax, ERP engine tests, browser smoke checks and Supabase gateway validation pass. Firestore/Storage emulator validation remains blocked by the existing rules expression-evaluation limit in staff-attendance tests; this change did not modify Firestore or Storage rules.
+## Timetable planner — semi-automatic draft workflow (24 Dec 2026)
+
+- Added an **Auto Generate & Approval** tab to the existing `/erp/` timetable planner.
+- Draft generation uses active class/section settings, active subject targets, teacher-subject eligibility, configured teacher weekly maximums, existing timetable allocations, and free class/teacher periods.
+- Existing timetable entries are treated as fixed during generation. The generator only proposes additional vacant periods.
+- Generated periods are stored as a draft in the existing Timetable ERP configuration record; generation does not write to or delete active timetable rows.
+- Only the Director can approve. Approval rechecks class and teacher slot conflicts, then appends the generated periods to `personSchedules`. Existing records are not deleted.
+- The ERP script cache version was advanced to `20261224-timetableplanner2`.
+
+Validation performed: JavaScript syntax parse after removing the 13 top-level ES module import declarations; source checks confirmed the new tab, draft action, approval action and draft persistence key are present. A live browser/Firestore dummy-data test has **not** been run in this change.
+
+Remaining timetable work before calling this complete: combined-class/group scheduling, activity/yoga/dance weekly caps, configurable consecutive-period and teacher unavailability constraints, smarter subject distribution/regeneration, substitution recommendations, and user-selected print filters. These are not claimed as implemented by this change.
