@@ -1881,7 +1881,7 @@ async function renderBillGenerationWorkspace(){
   const finalPayable=currentNet+state.previousOutstanding;
   state.calculation={feeExtraType,feeExtraValue,feeHead,feeExtra,overallType,overallValue,overall,reason,approved,currentNet,finalPayable};
   totalsArea.innerHTML='<div class="bill-totals-grid"><div><span>Current period gross</span><b>'+money(state.gross)+'</b></div><div><span>Student recurring discount</span><b>− '+money(state.recurringDiscount)+'</b></div><div><span>Additional fee-wise discount</span><b>− '+money(feeExtra)+'</b></div><div><span>Overall bill discount</span><b>− '+money(overall)+'</b></div><div><span>Previous outstanding (unchanged)</span><b>'+money(state.previousOutstanding)+'</b></div><div class="bill-grand-total"><span>Final payable</span><b>'+money(finalPayable)+'</b></div></div><p class="sub">Previous outstanding is carried forward separately and is not reduced by this bill's discounts.</p>';
-  const hasDiscount=state.recurringDiscount>0||feeExtra>0||overall>0;saveBtn.disabled=!state.lines.length||(hasDiscount&&(!approved||!reason.trim()))||state.gross<=0;
+  const hasAdditionalDiscount=feeExtra>0||overall>0;saveBtn.disabled=!state.lines.length||(hasAdditionalDiscount&&(!approved||!reason.trim()))||state.gross<=0;
   printBtn.disabled=!state.lines.length;
  }
  async function load(){
@@ -1919,7 +1919,7 @@ async function renderBillGenerationWorkspace(){
   if(!state||!state.calculation?.approved||!state.calculation.reason.trim())return;
   if(!can("charges","add")){alert("You do not have permission to save bill drafts.");return}
   const c=state.calculation;
-  const snapshot={admissionNo:state.admissionNo,studentName:studentName(state.student),className:state.student.className||"",section:state.student.section||"",period:state.period,lines:state.lines.map(x=>({chargeId:x.id,feeHead:x.feeHead||x.chargeType||"Fee",amount:Number(x.amount)||0})),grossAmount:state.gross,recurringDiscount:state.recurringDiscount,feeWiseDiscount:{feeHead:c.feeHead,type:c.feeExtraType,value:c.feeExtraValue,amount:c.feeExtra},overallDiscount:{type:c.overallType,value:c.overallValue,amount:c.overall},discountReason:c.reason,discountApproved:!(state.recurringDiscount>0||c.feeExtra>0||c.overall>0)||c.approved,previousOutstanding:state.previousOutstanding,finalPayable:c.finalPayable,status:"Draft",createdAt:serverTimestamp(),createdByUid:user.uid};
+  const snapshot={admissionNo:state.admissionNo,studentName:studentName(state.student),className:state.student.className||"",section:state.student.section||"",period:state.period,lines:state.lines.map(x=>({chargeId:x.id,feeHead:x.feeHead||x.chargeType||"Fee",amount:Number(x.amount)||0})),grossAmount:state.gross,recurringDiscount:state.recurringDiscount,feeWiseDiscount:{feeHead:c.feeHead,type:c.feeExtraType,value:c.feeExtraValue,amount:c.feeExtra},overallDiscount:{type:c.overallType,value:c.overallValue,amount:c.overall},discountReason:c.reason,discountApproved:!(c.feeExtra>0||c.overall>0)||c.approved,previousOutstanding:state.previousOutstanding,finalPayable:c.finalPayable,status:"Draft",createdAt:serverTimestamp(),createdByUid:user.uid};
   try{const ref=await addDoc(path("billDrafts"),snapshot);$("#billMessage").textContent="Bill draft saved ("+ref.id+"). No charge, payment or ledger entry was created.";saveBtn.disabled=true}catch(e){$("#billMessage").textContent="Could not save draft: "+e.message}
  };
  printBtn.onclick=()=>{
