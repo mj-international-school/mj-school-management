@@ -1866,7 +1866,7 @@ async function renderBillGenerationWorkspace(){
  const studentEl=$("#billStudent"),periodEl=$("#billPeriod"),lineArea=$("#billLineArea"),discountArea=$("#billDiscountArea"),totalsArea=$("#billTotalsArea"),saveBtn=$("#billSaveDraft"),printBtn=$("#billPrintPreview");
  let state=null;
  $("#billBack").onclick=()=>go("Billing Dashboard");
- const activeDiscount=(d,admissionNo,student,period)=>{const status=String(d.status||"Approved");if(status!=="Approved")return false;if(String(d.admissionNo||"")!==admissionNo&&!(student.familyId&&String(d.familyId||"")===String(student.familyId)))return false;const from=String(d.effectiveFrom||"").slice(0,7),until=String(d.effectiveUntil||"").slice(0,7);return (!from||from<=period)&&(!until||until>=period)&&(!d.discountFrequency||d.discountFrequency==="Monthly"||!d.period||String(d.period)===period||String(d.period)===periodCompact||String(d.period)===period.slice(0,4)+"-"+period.slice(5,7))};
+ const activeDiscount=(d,admissionNo,student,period)=>{const status=String(d.status||"Active");if(["Rejected","Expired","Pending","Cancelled","Inactive"].includes(status))return false;if(String(d.admissionNo||"")!==admissionNo&&!(student.familyId&&String(d.familyId||"")===String(student.familyId)))return false;const from=String(d.effectiveFrom||"").slice(0,7),until=String(d.effectiveUntil||"").slice(0,7);return (!from||from<=period)&&(!until||until>=period)&&(!d.discountFrequency||d.discountFrequency==="Monthly"||!d.period||String(d.period)===period||String(d.period)===periodCompact||String(d.period)===period.slice(0,4)+"-"+period.slice(5,7))};
  const discountAmount=(base,type,value)=>{const v=Math.max(0,Number(value)||0);return Math.min(base,type==="Percentage"?base*Math.min(100,v)/100:v)};
  function selectedDiscounts(student,admissionNo,period){return discounts.filter(d=>activeDiscount(d,admissionNo,student,period))}
  function compute(){
@@ -1898,9 +1898,8 @@ async function renderBillGenerationWorkspace(){
   const totals=calculateFeeTotals({charges:ownCharges,payments:ownPayments,discounts:ownDiscounts});
   const currentPeriodDiscounts=selectedDiscounts(student,admissionNo,period);
   const recurringDiscount=currentPeriodDiscounts.reduce((sum,d)=>{
-   const eligible=lines.filter(c=>!d.feeHead||String(c.feeHead||"").toLowerCase()===String(d.feeHead).toLowerCase());
-   const base=eligible.reduce((n,c)=>n+c.amount,0);
-   return sum+discountAmount(base,d.discountType==="Percentage"?"Percentage":"Fixed amount",d.discountValue??d.amount);
+   const eligibleDiscount=calculateFeeTotals({charges:lines,discounts:[{...d,period:periodCompact}]}).discount;
+   return sum+eligibleDiscount;
   },0);
   const gross=lines.reduce((sum,c)=>sum+c.amount,0);
   const priorCharges=ownCharges.filter(c=>String(c.period||"").replace("-","")!==periodCompact);
