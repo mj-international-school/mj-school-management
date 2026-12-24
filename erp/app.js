@@ -335,9 +335,9 @@ const navGroups=[
  {id:"communication",label:"Communication",icon:"✉",items:["Communication"]},
  {id:"reports",label:"Reports",icon:"▥",items:["Reports"]},
  {id:"dailyops",label:"Daily School Operations",icon:"✦",items:["Substitute Teacher Management","Parent–Teacher Meetings","Student Health & First Aid","School Inspection & Compliance"]},
- {id:"academics2",label:"Examination & Events",icon:"▧",items:["Examination Duty Management","School Events"]},
+ {id:"academics2",label:"Examination & Events",icon:"▧",items:["Examination Duty Management"]},
  {id:"staffdev",label:"Staff Development",icon:"✦",items:["Staff Training & Development"]},
- {id:"records2",label:"Documents & Library",icon:"▤",items:["Document & Certificate Management","Library","Library Circulation"]},
+ {id:"records2",label:"Documents & Library",icon:"▤",items:["Document & Certificate Management","Library Circulation"]},
  {id:"backup",label:"Data Protection",icon:"⤓",items:["Data Backup & Recovery","ERP Health & Monitoring"]},
  {id:"admin",label:"Settings & Administration",icon:"⚙",items:["Class & Section Management","ERP Configuration","Approvals","Audit Trail","ERP Validation Centre","School Assets","Visitor Register","Complaints & Grievances","Staff Tasks","Settings","School Profile"]}
 ];
