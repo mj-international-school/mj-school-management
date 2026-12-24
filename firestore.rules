@@ -243,7 +243,7 @@ service cloud.firestore {
     function permissionModuleName(collectionName) {
       return collectionName in ['assignments','academicSyllabus','academicResources','homework','classwork','holidayHomework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
         collectionName in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' :
-        collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs','feeStructures','feeDiscounts','studentTransportFees'] ? 'fees' :
+        collectionName in ['charges','payments','ledgerPayments','discounts','miscBills','uniformPrices','bookPrices','otherChargeDefs','feeStructures','feeDiscounts','studentTransportFees','billDrafts'] ? 'fees' :
         collectionName in ['stockMovements'] ? 'inventory' :
         collectionName in ['expenses','vendors','vendorTransactions','accountSettings','schoolOtherIncome','cashSales','salesReturns','cashClosings','cashbook','bankReconciliations'] ? 'accounts' :
         collectionName == 'schoolAssets' ? 'assets' :
