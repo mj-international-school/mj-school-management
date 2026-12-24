@@ -56,7 +56,7 @@ const checks = [
   ["Director-managed ERP dropdown configuration is available", app.includes("async function renderDynamicConfiguration") && app.includes("ERP Configuration") && app.includes("erpConfigurations")],
   ["Configured dropdown options apply to both new and edited forms", app.includes('x.moduleName===current&&x.fieldKey===select.name') && app.includes('x.moduleName===current&&x.fieldKey===f.key')],
   ["Only Director can create, update and delete dynamic ERP configuration", rules.includes("'erpConfigurations'") && (rules.match(/module == 'erpConfigurations' \? schoolDirector\(\)/g)||[]).length >= 3],
-  ["Timetable teaching days are Director-configurable and consumed by timetable editor", app.includes('schemas["Timetable"]') && app.includes('x.moduleName==="Timetable"&&x.fieldKey==="days"')],
+  ["Dynamic timetable planner exposes settings, subject targets, teacher eligibility, class and teacher views, and workload checks", app.includes('async function renderTimetableManager()') && app.includes('"Settings","Subjects","Teacher Assignments","Class Timetable","Teacher Timetable","Workload & Checks"') && app.includes('fieldKey==="plannerSettings"') && app.includes('fieldKey==="plannerSubjects"') && app.includes('fieldKey==="teacherAssignments"') && app.includes("const validate=rows=>") && app.includes("const renderWorkload=")],
   ["ERP Configuration navigation remains Director-only", app.includes('m[0]==="ERP Configuration"?isDirector():')],
   ["Workflow-critical dropdowns are protected from unsafe custom values", app.includes("const DYNAMIC_OPTION_FIELDS=") && app.includes("function isDynamicOptionFieldAllowed(moduleName,fieldKey)") && app.includes("Workflow-critical statuses, finance codes and attendance codes remain protected.")],
 
@@ -67,7 +67,7 @@ for (const [name, ok] of checks) {
 }
 console.log(`ERP browser/security smoke checks passed: ${checks.length}`);
 
-assert.ok(app.includes('label:"Billing & Fees"') && app.includes('items:["Billing Dashboard","Fees & Payments","Fee Receipts","Student Ledger","Fee Configuration","Fee Discounts"]') && !app.includes('label:"Fee Setup"') && !app.includes('label:"Bill Generation"') && !app.includes('label:"Fee Collection & Receipts"'), "billing tasks are grouped under one simple Billing & Fees menu");
+assert.ok(app.includes('label:"Billing & Collection"') && app.includes('items:["Billing Dashboard"]') && app.includes('"Bill Generation"') && app.includes('"Fee Collection"') && app.includes('"Fee Setup"') && app.includes('"Student Ledger"'), "billing tasks are grouped under one Billing & Collection menu with workspaces on the screen");
 assert.ok(app.includes('items:["Inventory","Cash Sales","Vendor Bills","Suppliers","Sales Returns"]'), "inventory and counter sales remain under Inventory & Store");
 assert.ok(app.includes("async function renderBillingDashboard()") && app.includes('id="billingStudentSearch"') && app.includes('id="billingFindStudent"') && app.includes('id="billingBulkPosting"'), "Billing Home provides student lookup and direct core actions");
 assert.ok(app.includes('let billingLedgerAdmissionNo=null;') && app.includes('if(current==="Student Ledger"){const admissionNo=billingLedgerAdmissionNo;billingLedgerAdmissionNo=null;await showStudentFeeLedger(admissionNo);return}'), "student lookup opens the existing ledger with the selected admission number");
