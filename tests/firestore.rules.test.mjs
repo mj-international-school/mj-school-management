@@ -308,6 +308,26 @@ try {
   await assertSucceeds(getDoc(validationRef));
   await assertFails(getDoc(doc(principal, "schoolDataFresh2027/validationCentre/records/current")));
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/validationCentre/records/unauthorised"), { summary: { pct: 100 } }));
+  console.log("TEST isolated dummy timetable entry: Director create, read, class view, teacher view and cleanup");
+  const dummyTimetableRef = doc(director, "schoolDataFresh2027/personSchedules/records/__dummy_timetable_verification__");
+  const dummyTimetable = {
+    id: "__dummy_timetable_verification__",
+    className: "Class 5", section: "A", day: "Monday", period: 1,
+    startTime: "09:30", endTime: "10:10", subject: "Mathematics",
+    teacherId: "DUMMY-TEACHER-001", teacherName: "Dummy Teacher",
+    recordType: "personSchedules", verificationOnly: true
+  };
+  await assertSucceeds(setDoc(dummyTimetableRef, dummyTimetable));
+  const dummyRead = await assertSucceeds(getDoc(dummyTimetableRef));
+  assert.equal(dummyRead.data().subject, "Mathematics");
+  assert.equal(dummyRead.data().className, "Class 5");
+  assert.equal(dummyRead.data().section, "A");
+  const classView = await assertSucceeds(getDocs(query(collection(director, "schoolDataFresh2027/personSchedules/records"), where("className", "==", "Class 5"), where("section", "==", "A"))));
+  assert.ok(classView.docs.some(x => x.id === "__dummy_timetable_verification__"));
+  const teacherView = await assertSucceeds(getDocs(query(collection(director, "schoolDataFresh2027/personSchedules/records"), where("teacherId", "==", "DUMMY-TEACHER-001"))));
+  assert.ok(teacherView.docs.some(x => x.id === "__dummy_timetable_verification__"));
+  await assertSucceeds(deleteDoc(dummyTimetableRef));
+  assert.equal((await getDoc(dummyTimetableRef)).exists(), false);
   console.log("TEST append-only Director audit trail and actor validation");
   const auditEntry = doc(principal, "schoolDataFresh2027/auditLogs/records/audit-principal");
   await assertSucceeds(setDoc(auditEntry, {
