@@ -1515,6 +1515,9 @@ async function renderTimetableManager(){
         const eligible=eligibleTeachers(target.name,cls);
         for(const teacher of eligible){
          const tid=String(teacher.staffId||teacher.id),tk=[tid,slot.day,slot.period].join("|");if(!tid||teacherBusy.has(tk))continue;
+         const overlaps=(a,b)=>String(a.day)===String(b.day)&&String(a.startTime||"")<String(b.endTime||"")&&String(b.startTime||"")<String(a.endTime||"");
+         const collides=(q)=>overlaps(slot,q)&&((q.className===slot.className&&String(q.section||"A")===String(slot.section||"A"))||String(q.teacherId||q.personId||"")===tid);
+         if(saved.some(collides)||rows.some(collides))continue;
          const rules=assignments.filter(a=>String(a.teacherId)===tid&&a.subject===target.name&&(!a.classes?.length||a.classes.some(c=>normalizeClassName(c)===normalizeClassName(cls))));
          const maxes=rules.map(a=>Number(a.maxWeekly)||0).filter(v=>v>0),max=maxes.length?Math.min(...maxes):30;
          const load=teacherLoad.get(tid)||0,dayLoad=teacherDayLoad.get(tid+"|"+slot.day)||0;
@@ -1539,8 +1542,16 @@ async function renderTimetableManager(){
     if(!isDirector())throw Error("Only the Director can approve a generated timetable.");
     if(!can("personSchedules","add")&&!can("personSchedules","edit"))throw Error("You do not have timetable add/edit permission.");
     const list=draftList(),d=list[list.length-1];if(!d||d.status==="Approved")throw Error("There is no pending draft to approve.");
-    const occupiedClass=new Set(saved.map(r=>[r.className,r.section,r.day,r.period].join("|"))),occupiedTeacher=new Set(saved.map(r=>[r.teacherId||r.personId,r.day,r.period].join("|")));
-    for(const r of d.rows||[]){const ck=[r.className,r.section,r.day,r.period].join("|"),tk=[r.teacherId,r.day,r.period].join("|");if(occupiedClass.has(ck)||occupiedTeacher.has(tk))throw Error("The active timetable changed after draft generation. Refresh and generate a new draft; no records were written.");occupiedClass.add(ck);occupiedTeacher.add(tk)}
+    const latestSaved=await getRows("personSchedules",10000);
+    const occupiedClass=new Set(latestSaved.map(r=>[r.className,r.section||"A",r.day,r.period].join("|"))),occupiedTeacher=new Set(latestSaved.map(r=>[r.teacherId||r.personId,r.day,r.period].join("|")));
+    const accepted=[];
+    const overlaps=(a,b)=>String(a.day)===String(b.day)&&String(a.startTime||"")<String(b.endTime||"")&&String(b.startTime||"")<String(a.endTime||"");
+    for(const r of d.rows||[]){
+     const ck=[r.className,r.section||"A",r.day,r.period].join("|"),tk=[r.teacherId,r.day,r.period].join("|");
+     const collides=q=>overlaps(r,q)&&((q.className===r.className&&String(q.section||"A")===String(r.section||"A"))||String(q.teacherId||q.personId||"")===String(r.teacherId));
+     if(occupiedClass.has(ck)||occupiedTeacher.has(tk)||latestSaved.some(collides)||accepted.some(collides))throw Error("The active timetable has a class or teacher conflict, including an overlapping time. No records were written.");
+     occupiedClass.add(ck);occupiedTeacher.add(tk);accepted.push(r);
+    }
     const batch=writeBatch(db);for(const r of d.rows||[]){const id=encodeURIComponent([r.className,r.section,r.day,r.period].join("_")).replace(/%/g,"_");batch.set(doc(db,ROOT,"personSchedules","records",id),{...r,id,approvedAt:serverTimestamp(),approvedBy:user.uid,updatedAt:serverTimestamp(),updatedBy:user.uid,recordType:"personSchedules"})}
     await batch.commit();d.status="Approved";d.approvedAt=new Date().toISOString();d.approvedBy=user.uid;await saveConfig("plannerDrafts",list);
     const fresh=await getRows("personSchedules",10000);saved.splice(0,saved.length,...fresh);status.textContent="Approved. "+(d.rows?.length||0)+" new periods added; existing records were not deleted.";draw();
