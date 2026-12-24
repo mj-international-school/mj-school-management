@@ -1909,11 +1909,11 @@ if(!itemBillingSaved){if(!id)id=crypto.randomUUID();const held=await holdTransac
 function normalizeBillingMonth(value){
  const raw=String(value??"").trim();
  let year="",month="";
- if(/^\\d{4}-(0[1-9]|1[0-2])$/.test(raw)){year=raw.slice(0,4);month=raw.slice(5,7)}
- else if(/^(0[1-9]|1[0-2])\\d{4}$/.test(raw)){month=raw.slice(0,2);year=raw.slice(2)}
- else if(/^\\d{4}\\/(0[1-9]|1[0-2])$/.test(raw)){year=raw.slice(0,4);month=raw.slice(5,7)}
+ if(/^\d{4}-(0[1-9]|1[0-2])$/.test(raw)){year=raw.slice(0,4);month=raw.slice(5,7)}
+ else if(/^(0[1-9]|1[0-2])\d{4}$/.test(raw)){month=raw.slice(0,2);year=raw.slice(2)}
+ else if(/^\d{4}\/(0[1-9]|1[0-2])$/.test(raw)){year=raw.slice(0,4);month=raw.slice(5,7)}
  else return "";
- if(!/^20\\d{2}$/.test(year))return "";
+ if(!/^20\d{2}$/.test(year))return "";
  return month+year;
 }
 async function generateMonthlyCharges(monthOverride=null,silent=false){
@@ -1928,7 +1928,7 @@ async function generateMonthlyCharges(monthOverride=null,silent=false){
  $("#previewBulkFees").onclick=async()=>{const raw=$("#bulkFeeMonth")?.value||defaultMonth,month=normalizeBillingMonth(raw);if(!month){alert("Please choose a billing month and year, then try again.");$("#bulkFeeMonth")?.focus();return}await runMonthlyChargePosting(month,classEl.value||null,sectionEl.value||null,false,true)};
 }
 async function runMonthlyChargePosting(month,className=null,section=null,silent=false,showPreview=false){
- if(!/^(0[1-9]|1[0-2])\d{4}$/.test(String(month||""))){if(!silent)alert("Select a valid billing month.");return}
+  month=normalizeBillingMonth(month);if(!month){if(!silent)alert("Please choose a valid billing month and year.");return}
  try{
   const [students,structures,transportFees,existingCharges,discounts]=await Promise.all([getRows("students",10000),getRows("feeStructures",5000),getRows("studentTransportFees",10000),getRows("charges",20000),getRows("feeDiscounts",10000)]);
   const eligible=students.filter(s=>(!className||String(s.className||s.officeClassAllotted||"")===String(className))&&(!section||String(s.section||s.officeSectionAllotted||"")===String(section)));
