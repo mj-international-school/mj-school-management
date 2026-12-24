@@ -1866,7 +1866,7 @@ async function renderBillGenerationWorkspace(){
  const studentEl=$("#billStudent"),periodEl=$("#billPeriod"),lineArea=$("#billLineArea"),discountArea=$("#billDiscountArea"),totalsArea=$("#billTotalsArea"),saveBtn=$("#billSaveDraft"),printBtn=$("#billPrintPreview");
  let state=null;
  $("#billBack").onclick=()=>go("Billing Dashboard");
- const activeDiscount=(d,admissionNo,student,period)=>{const status=String(d.status||"Approved");if(status!=="Approved")return false;if(String(d.admissionNo||"")!==admissionNo&&!(student.familyId&&String(d.familyId||"")===String(student.familyId)))return false;const from=String(d.effectiveFrom||"").slice(0,7),until=String(d.effectiveUntil||"").slice(0,7);return (!from||from<=period)&&(!until||until>=period)&&(!d.discountFrequency||d.discountFrequency==="Monthly"||!d.period||String(d.period)===period||String(d.period)===period.replace("-",""))};
+ const activeDiscount=(d,admissionNo,student,period)=>{const status=String(d.status||"Approved");if(status!=="Approved")return false;if(String(d.admissionNo||"")!==admissionNo&&!(student.familyId&&String(d.familyId||"")===String(student.familyId)))return false;const from=String(d.effectiveFrom||"").slice(0,7),until=String(d.effectiveUntil||"").slice(0,7);return (!from||from<=period)&&(!until||until>=period)&&(!d.discountFrequency||d.discountFrequency==="Monthly"||!d.period||String(d.period)===period||String(d.period)===periodCompact||String(d.period)===period.slice(0,4)+"-"+period.slice(5,7))};
  const discountAmount=(base,type,value)=>{const v=Math.max(0,Number(value)||0);return Math.min(base,type==="Percentage"?base*Math.min(100,v)/100:v)};
  function selectedDiscounts(student,admissionNo,period){return discounts.filter(d=>activeDiscount(d,admissionNo,student,period))}
  function compute(){
@@ -1893,7 +1893,7 @@ async function renderBillGenerationWorkspace(){
   const ownCharges=charges.filter(c=>String(c.admissionNo||"")===admissionNo);
   const ownPayments=payments.filter(p=>String(p.admissionNo||"")===admissionNo&&!["Reversed","Cancelled","Pending"].includes(String(p.status||"")));
   const ownDiscounts=discounts.filter(d=>String(d.admissionNo||"")===admissionNo||(student.familyId&&String(d.familyId||"")===String(student.familyId)));
-  const periodCompact=period.replace("-","");
+  const periodCompact=period.slice(5,7)+period.slice(0,4);
   const lines=ownCharges.filter(c=>String(c.period||"").replace("-","")===periodCompact&& !["Cancelled","Reversed","Draft"].includes(String(c.status||""))).map(c=>({...c,amount:Number(c.amount)||0}));
   const totals=calculateFeeTotals({charges:ownCharges,payments:ownPayments,discounts:ownDiscounts});
   const currentPeriodDiscounts=selectedDiscounts(student,admissionNo,period);
