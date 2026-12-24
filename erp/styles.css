@@ -204,3 +204,6 @@ tbody tr:hover{background:#f8faff}
  .billing-action-card p{font-size:10px}
  .billing-summary-panel .stats{grid-template-columns:1fr}
 }
+
+
+.bill-gen-panel{max-width:1100px}.bill-gen-panel .form-grid{margin-bottom:12px}.bill-gen-panel .field select,.bill-gen-panel .field input{min-height:40px}.bill-totals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}.bill-totals-grid>div{display:flex;justify-content:space-between;gap:12px;padding:13px;border:1px solid #e7ebf2;border-radius:9px;background:#fff;font-size:12px}.bill-totals-grid span{color:#65738a}.bill-totals-grid b{white-space:nowrap}.bill-totals-grid .bill-grand-total{grid-column:1/-1;background:#edf3ff;border-color:#b8c9f3;font-size:15px}.bill-totals-grid .bill-grand-total b{color:#173d8a;font-size:19px}@media(max-width:650px){.bill-totals-grid{grid-template-columns:1fr}.bill-totals-grid .bill-grand-total{grid-column:auto}.bill-gen-panel{padding:14px}.bill-gen-panel .form-grid{grid-template-columns:minmax(0,1fr)}}
