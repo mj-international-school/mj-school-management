@@ -37,7 +37,7 @@ const LEGACY_GROUPS = {
 };
 
 export function legacyPermissionKey(moduleKey) {
-  for ( (const [group, members] of Object.entries(LEGACY_GROUPS)) ) {
+  for (const [group, members] of Object.entries(LEGACY_GROUPS)) {
     if (members.includes(moduleKey)) return group;
   }
   return moduleKey;
