@@ -307,8 +307,12 @@ service cloud.firestore {
       let uid = signedIn() ? request.auth.uid : '';
       let userModules = settings.get('users', {}).get(uid, {});
       let roleModules = settings.get('roles', {}).get(currentRole, {});
-      let userAction = userModules.get(key, {}).get(actionName, null);
-      let roleAction = roleModules.get(key, {}).get(actionName, null);
+      let userDirect = userModules.get(moduleName, {}).get(actionName, null);
+      let roleDirect = roleModules.get(moduleName, {}).get(actionName, null);
+      let userLegacy = userModules.get(key, {}).get(actionName, null);
+      let roleLegacy = roleModules.get(key, {}).get(actionName, null);
+      let userAction = userDirect is bool ? userDirect : userLegacy;
+      let roleAction = roleDirect is bool ? roleDirect : roleLegacy;
       let isDirector = signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || currentRole == 'director');
       return isDirector || (currentRole != '' && ((userAction is bool && userAction == true) || (!(userAction is bool) && roleAction is bool && roleAction == true)));
     }
