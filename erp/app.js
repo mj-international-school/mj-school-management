@@ -1525,7 +1525,7 @@ async function renderCommunicationCentre(){
 }
 async function renderTimetableManager(){
  if(!can("personSchedules","view")){content.innerHTML='<div class="notice">You do not have permission to view timetable.</div>';return}
- const [staff,saved,optionConfigs]=await Promise.all([getRows("staff",3000),getRows("personSchedules",10000),getRows("erpConfigurations",2000)]);
+ const [staff,allSaved,optionConfigs]=await Promise.all([getRows("staff",3000),getRows("personSchedules",10000),getRows("erpConfigurations",2000)]);const saved=allSaved.filter(x=>x.plannerVersion!=="complete-v1");
  const active=staff.filter(x=>!["Inactive","Left","Terminated","Resigned"].includes(String(x.status||"Active")));
  const configuredClasses=await getActiveClassSettings(),classOptions=configuredClasses.map(x=>x.name);
  const cfg=(field)=>optionConfigs.find(x=>x.moduleName==="Timetable"&&x.fieldKey===field);
