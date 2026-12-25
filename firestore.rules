@@ -546,6 +546,7 @@ service cloud.firestore {
       allow update: if module == 'proxyAttendanceRequests' ? (schoolDirector() && resource.data.status == 'Pending' && request.resource.data.status in ['Approved','Rejected'] && request.resource.data.requestedByUid == resource.data.requestedByUid && request.resource.data.staffId == resource.data.staffId && request.resource.data.date == resource.data.date && request.resource.data.decisionByUid == request.auth.uid) :
         module == 'classSettings' ? schoolDirector() :
         module == 'erpConfigurations' ? schoolDirector() :
+        module in ['moduleRegistry','permanentDeletionArchive'] ? schoolDirector() :
         module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ? false :
         module == 'staffAttendance' ? false :
@@ -558,6 +559,7 @@ service cloud.firestore {
       allow delete: if module == 'proxyAttendanceRequests' ? false :
         module == 'classSettings' ? schoolDirector() :
         module == 'erpConfigurations' ? schoolDirector() :
+        module in ['moduleRegistry','permanentDeletionArchive'] ? schoolDirector() :
         module == 'validationCentre' ? schoolDirector() :
         module == 'staffLeaveLocks' ? false :
         module == 'auditLogs' ? schoolDirector() :
