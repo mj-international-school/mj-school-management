@@ -343,7 +343,7 @@ const navGroups=[
  {id:"communication",label:"Communication",icon:"✉",items:["Communication"]},
  {id:"reports",label:"Reports",icon:"▥",items:["Reports"]},
  {id:"dailyops",label:"Daily School Operations",icon:"✦",items:["Substitute Teacher Management","Parent–Teacher Meetings","Student Health & First Aid","School Inspection & Compliance"]},
- {id:"academics2",label:"Examination & Events",icon:"▧",items:["Examination Duty Management"]},
+ {id:"examination-management",label:"Examination Management",icon:"▧",items:["Examination Duty Management","Examination Seating Planner"]},
  {id:"staffdev",label:"Staff Development",icon:"✦",items:["Staff Training & Development"]},
  {id:"records2",label:"Documents & Library",icon:"▤",items:["Document & Certificate Management","Library Circulation"]},
  {id:"backup",label:"Data Protection",icon:"⤓",items:["Data Backup & Recovery","ERP Health & Monitoring"]},
