@@ -167,4 +167,4 @@ A feature is production-ready only after the release gates above pass and the re
 
 Validation performed: JavaScript syntax parse after removing the 13 top-level ES module import declarations; source checks confirmed the new tab, draft action, approval action and draft persistence key are present. A live browser/Firestore dummy-data test has **not** been run in this change.
 
-Remaining timetable work before calling this complete: combined-class/group scheduling, activity/yoga/dance weekly caps, configurable consecutive-period and teacher unavailability constraints, smarter subject distribution/regeneration, substitution recommendations, and user-selected print filters. These are not claimed as implemented by this change.
+Remaining timetable work before calling this complete: combined-class/group scheduling, configurable consecutive-period and teacher unavailability constraints, smarter subject distribution/regeneration, substitution recommendations, and user-selected print filters. Activities such as yoga, dance, art or robotics are optional timetable choices; there are no mandatory activity periods or weekly activity caps.
