@@ -278,6 +278,15 @@ try {
   const image = new Blob(["attendance-photo"], { type: "image/jpeg" });
   await assertSucceeds(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-1/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
   await assertFails(uploadBytes(storageRef(teacherStorage, "schoolSettings/staffAttendance/teacher-2/18122026/arrival/arrival.jpg"), image, { contentType: "image/jpeg" }));
+  console.log("TEST academic attachment MIME and size restrictions");
+  const academicPdf = new Blob(["sample-pdf"], { type: "application/pdf" });
+  await assertSucceeds(uploadBytes(storageRef(teacherStorage, "academicAttachments/test-attachment/sample.pdf"), academicPdf, { contentType: "application/pdf" }));
+  const executablePayload = new Blob(["not-a-pdf"], { type: "text/html" });
+  await assertFails(uploadBytes(storageRef(teacherStorage, "academicAttachments/test-attachment/payload.html"), executablePayload, { contentType: "text/html" }));
+  const oversizedPayload = new Blob([new Uint8Array(15 * 1024 * 1024 + 1)], { type: "application/pdf" });
+  await assertFails(uploadBytes(storageRef(teacherStorage, "academicAttachments/test-attachment/oversized.pdf"), oversizedPayload, { contentType: "application/pdf" }));
+  const anonymousStorage = env.unauthenticatedContext().storage();
+  await assertFails(uploadBytes(storageRef(anonymousStorage, "academicAttachments/test-attachment/anonymous.pdf"), academicPdf, { contentType: "application/pdf" }));
 
   const director = env.authenticatedContext("director-a").firestore();
   console.log("TEST additive backup restore never overwrites existing records");
