@@ -381,4 +381,19 @@ test("timetable allows parallel classes and different sections when times do not
   assert.equal(result.ok, true);
 });
 
+test("timetable overlap detection normalizes weekday case and rejects malformed clock times", () => {
+  const row = (day, className, teacherId, startTime = "09:30", endTime = "10:00") => ({
+    className, section: "A", day, period: 1, startTime, endTime, subject: "Maths", teacherId
+  });
+  const overlap = validateTimetableRows([
+    row("Monday", "Class 5", "T1"),
+    row("monday", "Class 6", "T1")
+  ]);
+  assert.equal(overlap.ok, false);
+  assert.ok(overlap.issues.some(x => x.code === "teacher-overlap"));
+  const malformed = validateTimetableRows([row("Tuesday", "Class 5", "T1", "9:30", "10:00")]);
+  assert.equal(malformed.ok, false);
+  assert.ok(malformed.issues.some(x => x.code === "incomplete"));
+});
+
 console.log(`ERP dummy engine tests passed: ${passed}`);
