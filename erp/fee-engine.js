@@ -174,3 +174,20 @@ export function calculateLateFine(charge, asOfDate) {
 
 function finite(value) { const n = Number(value); return Number.isFinite(n) ? n : 0; }
 function money(value) { return Math.round((value + Number.EPSILON) * 100) / 100; }
+
+export function validateFeeReceipt({ admissionNo = "", paymentDate = "", amount = 0, today = "" } = {}) {
+  const id = String(admissionNo).trim();
+  if (!id) return { ok: false, message: "Select a valid student admission number." };
+  const date = String(paymentDate).slice(0, 10);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00"))) {
+    return { ok: false, message: "Enter a valid payment date." };
+  }
+  if (today && date > String(today).slice(0, 10)) {
+    return { ok: false, message: "Future payment dates are not allowed." };
+  }
+  const value = Number(amount);
+  if (!Number.isFinite(value) || value <= 0 || Math.round(value * 100) !== value * 100) {
+    return { ok: false, message: "Receipt amount must be greater than zero and have no more than two decimal places." };
+  }
+  return { ok: true, message: "" };
+}
