@@ -292,11 +292,12 @@ test("settlement amount rejects invalid precision and non-positive or full-balan
 console.log(`ERP dummy engine tests passed: ${passed}`);
 
 
-test("timetable validates teacher/class overlaps and weekly activity, yoga and dance caps", () => {
+test("timetable allows optional activities, yoga and dance without mandatory weekly caps", () => {
   const subjects = [
-    { name: "Art", type: "Activity", className: "Class 5" },
-    { name: "Yoga", type: "Core", className: "Class 5" },
-    { name: "Dance", type: "Core", className: "Class 5" }
+    { name: "Art Club", type: "Activity", className: "Class 5" },
+    { name: "Yoga", type: "Optional", className: "Class 5" },
+    { name: "Dance", type: "Optional", className: "Class 5" },
+    { name: "Robotics", type: "Optional", className: "Class 5" }
   ];
   const base = (period, subject, teacherId = "T1") => ({
     className: "Class 5", section: "A", day: "Monday", period,
@@ -304,9 +305,11 @@ test("timetable validates teacher/class overlaps and weekly activity, yoga and d
     endTime: String(8 + period).padStart(2, "0") + ":40",
     subject, teacherId
   });
-  assert.equal(validateTimetableRows([base(1, "Art"), base(2, "Art"), base(3, "Yoga"), base(4, "Dance")], { subjects }).ok, true);
-  assert.match(validateTimetableRows([base(1, "Art"), base(2, "Art"), base(3, "Art")], { subjects }).issues[0].message, /Activity.*maximum is 2/i);
-  assert.match(validateTimetableRows([base(1, "Yoga"), base(2, "Yoga")], { subjects }).issues[0].message, /Yoga.*maximum is 1/i);
-  assert.match(validateTimetableRows([base(1, "Dance"), base(2, "Dance")], { subjects }).issues[0].message, /Dance.*maximum is 1/i);
-  assert.match(validateTimetableRows([base(1, "Art", "T1"), { ...base(1, "Maths", "T1"), className: "Class 6" }], { subjects }).issues[0].message, /overlapping time/i);
+  const optionalRows = [
+    base(1, "Art Club"), base(2, "Art Club"), base(3, "Art Club"),
+    base(4, "Yoga"), base(5, "Yoga"), base(6, "Dance"), base(7, "Dance"),
+    base(8, "Robotics"), base(9, "Robotics")
+  ];
+  assert.equal(validateTimetableRows(optionalRows, { subjects }).ok, true);
+  assert.match(validateTimetableRows([base(1, "Art Club", "T1"), { ...base(1, "Maths", "T1"), className: "Class 6" }]).issues[0].message, /overlapping time/i);
 });
