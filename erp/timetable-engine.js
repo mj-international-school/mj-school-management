@@ -16,7 +16,7 @@ export function validateTimetableRows(rows = []) {
     subject: String(row.subject ?? "").trim(),
     teacherId: String(row.teacherId ?? row.personId ?? "").trim()
   }));
-  const validTime = value => /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  const validTime = value => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
   for (const row of clean) {
     if (!row.className || !row.section || !row.day || !Number.isInteger(row.period) || row.period < 1 || !validTime(row.startTime) || !validTime(row.endTime) || row.endTime <= row.startTime || !row.subject || !row.teacherId) {
       issues.push({ code: "incomplete", message: "Complete every timetable row and ensure the end time is after the start time." });
