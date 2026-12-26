@@ -401,6 +401,7 @@ test("fee receipt validates student, date, future-date lock and positive currenc
   assert.equal(validateFeeReceipt(base).ok, true);
   assert.equal(validateFeeReceipt({ ...base, paymentDate: "2026-12-25" }).ok, true);
   assert.equal(validateFeeReceipt({ ...base, paymentDate: "2026-12-27" }).ok, false);
+  assert.equal(validateFeeReceipt({ ...base, paymentDate: "2026-02-31" }).ok, false);
   assert.equal(validateFeeReceipt({ ...base, admissionNo: "" }).ok, false);
   assert.equal(validateFeeReceipt({ ...base, amount: 0 }).ok, false);
   assert.equal(validateFeeReceipt({ ...base, amount: 1.234 }).ok, false);
