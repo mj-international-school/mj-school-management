@@ -1746,7 +1746,7 @@ async function renderTransportWorkspace(){
 async function renderBackupCentre(){
  if(profile?.role!=="director"){content.innerHTML='<div class="notice">Only the Director can access full ERP backup and recovery.</div>';return}
  const names=[...new Set([...modules.map(m=>m[3]).filter(x=>x&&x!=="dashboard"&&x!=="backupCentre"&&x!=="reports"&&x!=="validationCentre"),"staffLeaveLocks","leavePolicies","permanentDeletionArchive"])];
- content.innerHTML='<div class="module-head"><div><p>Director-only data protection centre. Create a checksummed JSON backup of fresh ERP Firestore records, validate a backup before restoring, and restore missing records only.</p></div><div class="form-actions"><button class="action" id="backupHealth" type="button">Open health monitor</button></div></div><div class="grid two"><section class="panel"><h3>Download verified backup</h3><p class="sub">Exports '+names.length+' ERP record collections from the separate '+ROOT+' namespace. A SHA-256 digest is included to detect corruption or tampering.</p><button class="primary" id="createBackupBtn">Download full JSON backup</button><p class="sub" id="backupStatus" aria-live="polite"></p></section><section class="panel"><h3>Validate and restore backup</h3><p class="sub">Validate the file and preview what would be added or skipped. No data is written during validation.</p><input id="backupFile" type="file" accept=".json,application/json"><button class="action" id="validateBackupBtn" disabled>Validate backup & preview</button><button class="primary" id="restoreBackupBtn" disabled>Restore missing records</button><p class="sub" id="restoreStatus" aria-live="polite"></p></section></div><section class="panel"><h3>Backup scope and safeguards</h3><ul><li>Includes Firestore records in the fresh ERP namespace only.</li><li>Does not migrate, modify or delete legacy school data.</li><li>Private uploaded files stored separately are not embedded in this JSON backup; their references remain in records.</li><li>Restore is additive only: records already present are skipped. It does not replace or delete current records.</li><li>Keep backup files in a secure, access-controlled location because they may contain confidential student and staff information.</li></ul></section><section class="panel"><h3>Recycle Bin · deleted records</h3><p class="sub">Director-only recovery of records previously archived before permanent deletion. Restore is allowed only when the original record ID is still absent. The archive entry is retained.</p><div class="form-actions"><button class="action" id="loadDeletedArchive" type="button">Load deleted records</button></div><div class="table-wrap" id="deletedArchiveTable"><p class="sub">Load the archive to review deleted records.</p></div></section>';
+ content.innerHTML='<div class="module-head"><div><p>Director-only data protection centre. Create a checksummed JSON backup of fresh ERP Firestore records, validate a backup before restoring, and restore missing records only.</p></div><div class="form-actions"><button class="action" id="backupHealth" type="button">Open health monitor</button></div></div><div class="grid two"><section class="panel"><h3>Download encrypted backup</h3><p class="sub">Exports '+names.length+' ERP record collections from the separate '+ROOT+' namespace. Each export is protected with AES-256-GCM using a password you set and includes a SHA-256 integrity checksum.</p><button class="primary" id="createBackupBtn">Download encrypted JSON backup</button><p class="sub" id="backupStatus" aria-live="polite"></p></section><section class="panel"><h3>Validate and restore backup</h3><p class="sub">Validate the file and preview what would be added or skipped. No data is written during validation.</p><input id="backupFile" type="file" accept=".json,application/json"><button class="action" id="validateBackupBtn" disabled>Validate backup & preview</button><button class="primary" id="restoreBackupBtn" disabled>Restore missing records</button><p class="sub" id="restoreStatus" aria-live="polite"></p></section></div><section class="panel"><h3>Backup scope and safeguards</h3><ul><li>Includes Firestore records in the fresh ERP namespace only.</li><li>Does not migrate, modify or delete legacy school data.</li><li>Private uploaded files stored separately are not embedded in this JSON backup; their references remain in records.</li><li>Restore is additive only: records already present are skipped. It does not replace or delete current records.</li><li>New backups are password-encrypted. Keep both the file and password secure; the password cannot be recovered.</li><li>Older unencrypted v1/v2 backups can still be imported; protect them as confidential files.</li></ul></section><section class="panel"><h3>Recycle Bin · deleted records</h3><p class="sub">Director-only recovery of records previously archived before permanent deletion. Restore is allowed only when the original record ID is still absent. The archive entry is retained.</p><div class="form-actions"><button class="action" id="loadDeletedArchive" type="button">Load deleted records</button></div><div class="table-wrap" id="deletedArchiveTable"><p class="sub">Load the archive to review deleted records.</p></div></section>';
  const status=$("#backupStatus"),file=$("#backupFile"),validate=$("#validateBackupBtn"),restore=$("#restoreBackupBtn"),restoreStatus=$("#restoreStatus");
  const archiveHost=$("#deletedArchiveTable"),restoreCollections=new Set(names);
  const loadDeletedArchive=async()=>{
@@ -1785,11 +1785,32 @@ async function renderBackupCentre(){
  loadDeletedArchive();
  let validatedPayload=null,validatedFile=null,preview=null;
  const digest=async value=>{if(!globalThis.crypto?.subtle)throw Error("Secure SHA-256 verification is unavailable in this browser. Open the ERP over HTTPS in an up-to-date browser.");const bytes=new TextEncoder().encode(JSON.stringify(value));const hash=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("")};
+ const toBase64=bytes=>{let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)};
+ const fromBase64=value=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+ const deriveBackupKey=async(passphrase,salt,usage)=>{
+  const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(passphrase),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,[usage]);
+ };
+ const encryptBackup=async(payload,passphrase)=>{
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),key=await deriveBackupKey(passphrase,salt,"encrypt");
+  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+  return {format:"MJ-ERP-ENCRYPTED-BACKUP",version:1,algorithm:"AES-256-GCM",kdf:"PBKDF2-SHA-256",iterations:310000,salt:toBase64(salt),iv:toBase64(iv),ciphertext:toBase64(new Uint8Array(encrypted))};
+ };
  const basePayload=p=>({format:p.format,version:p.version,namespace:p.namespace,createdAt:p.createdAt,repository:p.repository,records:p.records});
  const parseAndValidate=async selected=>{
   if(!selected)throw Error("Select a backup JSON file first.");
   if(selected.size>100*1024*1024)throw Error("Backup file exceeds the 100 MB browser safety limit.");
-  const payload=JSON.parse(await selected.text());
+  let payload=JSON.parse(await selected.text());
+  if(payload?.format==="MJ-ERP-ENCRYPTED-BACKUP"){
+   if(payload.version!==1||payload.algorithm!=="AES-256-GCM"||payload.kdf!=="PBKDF2-SHA-256"||payload.iterations!==310000||typeof payload.salt!=="string"||typeof payload.iv!=="string"||typeof payload.ciphertext!=="string")throw Error("Encrypted backup envelope is invalid.");
+   const passphrase=prompt("Enter the backup password. It is not stored by the ERP.");
+   if(passphrase===null)throw Error("Backup validation cancelled.");
+   try{
+    const key=await deriveBackupKey(passphrase,fromBase64(payload.salt),"decrypt");
+    const clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromBase64(payload.iv)},key,fromBase64(payload.ciphertext));
+    payload=JSON.parse(new TextDecoder().decode(clear));
+   }catch{throw Error("Backup password is incorrect or the encrypted file is damaged. Nothing was restored.");}
+  }
   if(payload.format!=="MJ-ERP-FIRESTORE-BACKUP"||![1,2].includes(Number(payload.version))||payload.namespace!==ROOT||!payload.records||typeof payload.records!=="object"||Array.isArray(payload.records))throw Error("This is not a supported backup for the fresh ERP namespace.");
   if(Number(payload.version)===2){
    if(payload.integrity?.algorithm!=="SHA-256"||typeof payload.integrity.digest!=="string")throw Error("Backup integrity metadata is missing.");
@@ -1808,15 +1829,16 @@ async function renderBackupCentre(){
  };
  $("#backupHealth").onclick=()=>go("ERP Health & Monitoring");
  $("#createBackupBtn").onclick=async()=>{
-  const btn=$("#createBackupBtn");btn.disabled=true;status.textContent="Collecting records…";
+  const btn=$("#createBackupBtn");const password=prompt("Create a password for this encrypted backup (at least 12 characters). Keep it safely; the ERP cannot recover it.");if(password===null)return;if(password.length<12){status.textContent="Use a backup password of at least 12 characters.";return}const confirmPassword=prompt("Confirm the backup password.");if(confirmPassword===null)return;if(password!==confirmPassword){status.textContent="Passwords did not match. No backup was created.";return}btn.disabled=true;status.textContent="Collecting records…";
   try{
    const records={};let total=0;
    for(let i=0;i<names.length;i++){const rows=await getAllRows(names[i]);records[names[i]]=rows.map(({id,...data})=>({id,data}));total+=rows.length;status.textContent="Collected "+(i+1)+" / "+names.length+" collections…"}
    const base={format:"MJ-ERP-FIRESTORE-BACKUP",version:2,namespace:ROOT,createdAt:new Date().toISOString(),repository:"mj-international-school/mj-school-management",records};
    const payload={...base,integrity:{algorithm:"SHA-256",digest:await digest(base)}};
-   const blob=new Blob([JSON.stringify(payload)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
-   link.href=url;link.download="mj-erp-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
-   status.textContent="Verified backup downloaded. "+total+" records across "+names.length+" collections. SHA-256 checksum included.";
+   const encrypted=await encryptBackup(payload,password);
+   const blob=new Blob([JSON.stringify(encrypted)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+   link.href=url;link.download="mj-erp-encrypted-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+   status.textContent="Encrypted backup downloaded. "+total+" records across "+names.length+" collections. AES-256-GCM encryption and SHA-256 integrity checksum included.";
   }catch(err){status.textContent="Backup failed: "+err.message}
   finally{btn.disabled=false}
  };
