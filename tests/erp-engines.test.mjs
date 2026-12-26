@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { calculateFeeTotals, buildMonthlyChargePlan, buildPeriodicChargePlan, calculateLateFine, calculateSettlementDiscount } from "../erp/fee-engine.js";
+import { calculateFeeTotals, buildMonthlyChargePlan, buildPeriodicChargePlan, calculateLateFine, calculateSettlementDiscount, validateFeeReceipt } from "../erp/fee-engine.js";
 import { calculatePayrollRow, isPayrollLocked } from "../erp/payroll-engine.js";
 import { normalizeApprovalPolicy, policyMatches, canApprove, nextApprovalState } from "../erp/approval-engine.js";
 import { validateExamMark } from "../erp/exam-engine.js";
@@ -394,6 +394,16 @@ test("timetable overlap detection normalizes weekday case and rejects malformed 
   const malformed = validateTimetableRows([row("Tuesday", "Class 5", "T1", "9:30", "10:00")]);
   assert.equal(malformed.ok, false);
   assert.ok(malformed.issues.some(x => x.code === "incomplete"));
+});
+
+test("fee receipt validates student, date, future-date lock and positive currency amount", () => {
+  const base = { admissionNo: "DUMMY-001", paymentDate: "2026-12-26", amount: 125.50, today: "2026-12-26" };
+  assert.equal(validateFeeReceipt(base).ok, true);
+  assert.equal(validateFeeReceipt({ ...base, paymentDate: "2026-12-25" }).ok, true);
+  assert.equal(validateFeeReceipt({ ...base, paymentDate: "2026-12-27" }).ok, false);
+  assert.equal(validateFeeReceipt({ ...base, admissionNo: "" }).ok, false);
+  assert.equal(validateFeeReceipt({ ...base, amount: 0 }).ok, false);
+  assert.equal(validateFeeReceipt({ ...base, amount: 1.234 }).ok, false);
 });
 
 console.log(`ERP dummy engine tests passed: ${passed}`);
