@@ -1745,9 +1745,44 @@ async function renderTransportWorkspace(){
 
 async function renderBackupCentre(){
  if(profile?.role!=="director"){content.innerHTML='<div class="notice">Only the Director can access full ERP backup and recovery.</div>';return}
- const names=[...new Set([...modules.map(m=>m[3]).filter(x=>x&&x!=="dashboard"&&x!=="backupCentre"&&x!=="reports"&&x!=="validationCentre"),"staffLeaveLocks","leavePolicies"])];
- content.innerHTML='<div class="module-head"><div><p>Director-only data protection centre. Create a checksummed JSON backup of fresh ERP Firestore records, validate a backup before restoring, and restore missing records only.</p></div><div class="form-actions"><button class="action" id="backupHealth" type="button">Open health monitor</button></div></div><div class="grid two"><section class="panel"><h3>Download verified backup</h3><p class="sub">Exports '+names.length+' ERP record collections from the separate '+ROOT+' namespace. A SHA-256 digest is included to detect corruption or tampering.</p><button class="primary" id="createBackupBtn">Download full JSON backup</button><p class="sub" id="backupStatus" aria-live="polite"></p></section><section class="panel"><h3>Validate and restore backup</h3><p class="sub">Validate the file and preview what would be added or skipped. No data is written during validation.</p><input id="backupFile" type="file" accept=".json,application/json"><button class="action" id="validateBackupBtn" disabled>Validate backup & preview</button><button class="primary" id="restoreBackupBtn" disabled>Restore missing records</button><p class="sub" id="restoreStatus" aria-live="polite"></p></section></div><section class="panel"><h3>Backup scope and safeguards</h3><ul><li>Includes Firestore records in the fresh ERP namespace only.</li><li>Does not migrate, modify or delete legacy school data.</li><li>Private uploaded files stored separately are not embedded in this JSON backup; their references remain in records.</li><li>Restore is additive only: records already present are skipped. It does not replace or delete current records.</li><li>Keep backup files in a secure, access-controlled location because they may contain confidential student and staff information.</li></ul></section>';
+ const names=[...new Set([...modules.map(m=>m[3]).filter(x=>x&&x!=="dashboard"&&x!=="backupCentre"&&x!=="reports"&&x!=="validationCentre"),"staffLeaveLocks","leavePolicies","permanentDeletionArchive"])];
+ content.innerHTML='<div class="module-head"><div><p>Director-only data protection centre. Create a checksummed JSON backup of fresh ERP Firestore records, validate a backup before restoring, and restore missing records only.</p></div><div class="form-actions"><button class="action" id="backupHealth" type="button">Open health monitor</button></div></div><div class="grid two"><section class="panel"><h3>Download verified backup</h3><p class="sub">Exports '+names.length+' ERP record collections from the separate '+ROOT+' namespace. A SHA-256 digest is included to detect corruption or tampering.</p><button class="primary" id="createBackupBtn">Download full JSON backup</button><p class="sub" id="backupStatus" aria-live="polite"></p></section><section class="panel"><h3>Validate and restore backup</h3><p class="sub">Validate the file and preview what would be added or skipped. No data is written during validation.</p><input id="backupFile" type="file" accept=".json,application/json"><button class="action" id="validateBackupBtn" disabled>Validate backup & preview</button><button class="primary" id="restoreBackupBtn" disabled>Restore missing records</button><p class="sub" id="restoreStatus" aria-live="polite"></p></section></div><section class="panel"><h3>Backup scope and safeguards</h3><ul><li>Includes Firestore records in the fresh ERP namespace only.</li><li>Does not migrate, modify or delete legacy school data.</li><li>Private uploaded files stored separately are not embedded in this JSON backup; their references remain in records.</li><li>Restore is additive only: records already present are skipped. It does not replace or delete current records.</li><li>Keep backup files in a secure, access-controlled location because they may contain confidential student and staff information.</li></ul></section><section class="panel"><h3>Recycle Bin · deleted records</h3><p class="sub">Director-only recovery of records previously archived before permanent deletion. Restore is allowed only when the original record ID is still absent. The archive entry is retained.</p><div class="form-actions"><button class="action" id="loadDeletedArchive" type="button">Load deleted records</button></div><div class="table-wrap" id="deletedArchiveTable"><p class="sub">Load the archive to review deleted records.</p></div></section>';
  const status=$("#backupStatus"),file=$("#backupFile"),validate=$("#validateBackupBtn"),restore=$("#restoreBackupBtn"),restoreStatus=$("#restoreStatus");
+ const archiveHost=$("#deletedArchiveTable"),restoreCollections=new Set(names);
+ const loadDeletedArchive=async()=>{
+  archiveHost.innerHTML='<p class="sub">Loading deletion archive…</p>';
+  try{
+   const rows=await getRows("permanentDeletionArchive",5000);
+   rows.sort((a,b)=>String(b.deletedAtLocal||"").localeCompare(String(a.deletedAtLocal||"")));
+   archiveHost.innerHTML=rows.length?'<table><thead><tr><th>Original collection</th><th>Record ID</th><th>Deleted by</th><th>Deleted at</th><th>Status</th><th>Action</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHtml(x.sourceCollection)+'</td><td>'+escapeHtml(x.sourceRecordId)+'</td><td>'+escapeHtml(x.deletedByName||x.deletedByUid)+'</td><td>'+escapeHtml(x.deletedAtLocal)+'</td><td>'+(x.restoredAt?'Restored':'Deleted / recoverable')+'</td><td>'+(x.restoredAt?'—':'<button class="action" data-recycle-restore="'+escapeHtml(x.id)+'">Restore</button>')+'</td></tr>').join("")+'</tbody></table>':'<p class="sub">No archived deletions found.</p>';
+   archiveHost.querySelectorAll("[data-recycle-restore]").forEach(button=>button.onclick=async()=>{
+    const item=rows.find(x=>x.id===button.dataset.recycleRestore);
+    if(!item||item.restoredAt)return;
+    const collectionName=String(item.sourceCollection||"");
+    const recordId=String(item.sourceRecordId||"");
+    if(!restoreCollections.has(collectionName)||!recordId||!item.recordSnapshot||typeof item.recordSnapshot!=="object"||Array.isArray(item.recordSnapshot)){alert("This archive entry cannot be restored safely. Check its source collection and snapshot.");return}
+    if(!confirm("Restore "+recordId+" to "+collectionName+"? The current record will never be overwritten. The archive copy will be retained."))return;
+    button.disabled=true;
+    try{
+     const originalRef=doc(db,ROOT,collectionName,"records",recordId),archiveRef=doc(db,ROOT,"permanentDeletionArchive","records",item.id);
+     const restored=await runTransaction(db,async tx=>{
+      const [current,archive]=await Promise.all([tx.get(originalRef),tx.get(archiveRef)]);
+      if(current.exists())return false;
+      if(!archive.exists()||archive.data().restoredAt)return false;
+      tx.set(originalRef,{...item.recordSnapshot,restoredFromRecycleBin:true,restoredAt:serverTimestamp(),restoredByUid:user.uid});
+      tx.update(archiveRef,{restoredAt:serverTimestamp(),restoredByUid:user.uid,restoreStatus:"Restored"});
+      return true;
+     });
+     if(!restored)throw Error("The original record already exists or this archive entry has already been restored. No existing record was overwritten.");
+     await writeAuditLog("RESTORE_DELETED_RECORD",collectionName,recordId);
+     alert("Record restored successfully. The deletion archive entry has been retained.");
+     await loadDeletedArchive();
+    }catch(error){button.disabled=false;alert("Restore failed: "+error.message)}
+   });
+  }catch(error){archiveHost.innerHTML='<p class="sub">Could not load deletion archive: '+escapeHtml(error.message)+'</p>'}
+ };
+ $("#loadDeletedArchive").onclick=loadDeletedArchive;
+ loadDeletedArchive();
  let validatedPayload=null,validatedFile=null,preview=null;
  const digest=async value=>{if(!globalThis.crypto?.subtle)throw Error("Secure SHA-256 verification is unavailable in this browser. Open the ERP over HTTPS in an up-to-date browser.");const bytes=new TextEncoder().encode(JSON.stringify(value));const hash=await crypto.subtle.digest("SHA-256",bytes);return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("")};
  const basePayload=p=>({format:p.format,version:p.version,namespace:p.namespace,createdAt:p.createdAt,repository:p.repository,records:p.records});
