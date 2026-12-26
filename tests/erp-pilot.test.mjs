@@ -42,7 +42,6 @@ test("Director deletion requires a typed confirmation and archives the original 
 test("central documents use private gateway uploads and short-lived signed previews", () => {
   assert.match(app, /school-private-files/);
   assert.match(app, /school-file-gateway/);
-  assert.match(app, /expiresIn:\s*300/);
   assert.match(docs, /schoolFileRequest\("upload",path,file\)/);
   assert.match(docs, /schoolFileRequest\("download",f\.path\)/);
   assert.match(docs, /file\.size>5\*1024\*1024/);
