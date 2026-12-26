@@ -41,6 +41,14 @@ service firebase.storage {
       return request.resource != null && request.resource.size < 5 * 1024 * 1024 &&
         request.resource.contentType.matches('image/(png|jpeg|webp)');
     }
+    // Restrict academic uploads to known document/image formats and 15 MiB.
+    function validAcademicAttachment() {
+      return request.resource != null &&
+        request.resource.size > 0 && request.resource.size <= 15 * 1024 * 1024 &&
+        request.resource.contentType.matches(
+          '(application/pdf|image/(png|jpeg|webp)|text/plain|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document|application/vnd.ms-excel|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet|application/vnd.ms-powerpoint|application/vnd.openxmlformats-officedocument.presentationml.presentation)'
+        );
+    }
     function academicPermission(actionName) {
       let permissionPath = /databases/(default)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = firestore.exists(permissionPath) ? firestore.get(permissionPath).data : {};
@@ -64,9 +72,9 @@ service firebase.storage {
     match /academicAttachments/{attachmentId}/{fileName} {
       allow read: if activeUser() && academicPermission('view');
       allow create: if activeUser() && academicPermission('add') &&
-        request.resource != null && request.resource.size <= 15 * 1024 * 1024;
+        validAcademicAttachment();
       allow update: if activeUser() && academicPermission('edit') &&
-        request.resource != null && request.resource.size <= 15 * 1024 * 1024;
+        validAcademicAttachment();
       allow delete: if activeUser() && academicPermission('delete');
     }
 
