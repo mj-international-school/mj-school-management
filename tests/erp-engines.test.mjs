@@ -5,6 +5,7 @@ import { normalizeApprovalPolicy, policyMatches, canApprove, nextApprovalState }
 import { validateExamMark } from "../erp/exam-engine.js";
 import { stockMovementDelta, calculateAvailableStock } from "../erp/inventory-engine.js";
 import { isStaffOnLeave } from "../erp/attendance-engine.js";
+import { validateTimetableRows } from "../erp/timetable-engine.js";
 
 let passed = 0;
 function test(name, fn) {
@@ -289,3 +290,23 @@ test("settlement amount rejects invalid precision and non-positive or full-balan
 });
 
 console.log(`ERP dummy engine tests passed: ${passed}`);
+
+
+test("timetable validates teacher/class overlaps and weekly activity, yoga and dance caps", () => {
+  const subjects = [
+    { name: "Art", type: "Activity", className: "Class 5" },
+    { name: "Yoga", type: "Core", className: "Class 5" },
+    { name: "Dance", type: "Core", className: "Class 5" }
+  ];
+  const base = (period, subject, teacherId = "T1") => ({
+    className: "Class 5", section: "A", day: "Monday", period,
+    startTime: String(8 + period).padStart(2, "0") + ":00",
+    endTime: String(8 + period).padStart(2, "0") + ":40",
+    subject, teacherId
+  });
+  assert.equal(validateTimetableRows([base(1, "Art"), base(2, "Art"), base(3, "Yoga"), base(4, "Dance")], { subjects }).ok, true);
+  assert.match(validateTimetableRows([base(1, "Art"), base(2, "Art"), base(3, "Art")], { subjects }).issues[0].message, /Activity.*maximum is 2/i);
+  assert.match(validateTimetableRows([base(1, "Yoga"), base(2, "Yoga")], { subjects }).issues[0].message, /Yoga.*maximum is 1/i);
+  assert.match(validateTimetableRows([base(1, "Dance"), base(2, "Dance")], { subjects }).issues[0].message, /Dance.*maximum is 1/i);
+  assert.match(validateTimetableRows([base(1, "Art", "T1"), { ...base(1, "Maths", "T2"), className: "Class 6" }], { subjects }).issues[0].message, /overlapping time/i);
+});
