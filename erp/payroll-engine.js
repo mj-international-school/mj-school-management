@@ -8,7 +8,7 @@ export function calculatePayrollRow(person, attendanceRows = [], advances = [], 
   const monthEnd = new Date(Number(month.slice(2)), Number(month.slice(0,2)), 0).toISOString().slice(0,10);
   const eligible = rules.filter(r => r.enabled !== false && (!r.validFrom || r.validFrom <= monthEnd) && (!r.validTo || r.validTo >= monthStart) && (r.scope === "all" || (r.scope === "staff" && String(r.staffId) === staffId) || (r.scope === "category" && String(r.staffCategory) === category))).sort((a,b) => (a.scope === "staff" ? 3 : a.scope === "category" ? 2 : 1) - (b.scope === "staff" ? 3 : b.scope === "category" ? 2 : 1));
   const rule = eligible[eligible.length-1] || {};
-  const exempt = ["Driver","Staff","Sweeper","Other Staff"].includes(category) && !eligible.length;
+  const exempt = ["Driver","Sweeper"].includes(category);
   const monthRows = attendanceRows.filter(x => {const d=String(x.date??"").replace(/-/g,"");return String(x.staffId??"")===staffId && /^\d{8}$/.test(d) && d.slice(4,6)+d.slice(0,4)===month}).map(x=>({...x,date:String(x.date??"").replace(/-/g,"")}));
   const byDate = new Map(); for (const row of monthRows) byDate.set(row.date,row);
   const leaveImpact = calculateLeavePayrollImpact(person, leaveRows, leavePolicies, month);
