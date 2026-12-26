@@ -179,7 +179,8 @@ export function validateFeeReceipt({ admissionNo = "", paymentDate = "", amount 
   const id = String(admissionNo).trim();
   if (!id) return { ok: false, message: "Select a valid student admission number." };
   const date = String(paymentDate).slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00"))) {
+  const parsedDate = new Date(date + "T00:00:00");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
     return { ok: false, message: "Enter a valid payment date." };
   }
   if (today && date > String(today).slice(0, 10)) {
