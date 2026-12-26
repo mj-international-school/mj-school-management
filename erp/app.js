@@ -203,7 +203,7 @@ async function renderValidationCentre(){
  const duplicateModules=[...new Map(modules.filter(m=>m[0]!=="Overview"&&!["ERP Validation Centre","Audit Trail","Director Intelligence Dashboard","Student Achievement & Portfolio","Settings","School Profile","Reports","Data Backup & Recovery"].includes(m[0])&&m[3]&&m[3]!=="dashboard").map(m=>[m[3],{name:m[0],collection:m[3]}])).values()];
  const actions=["view","add","edit","delete"];
  const makePermission=()=>permissionModules.flatMap(m=>actions.map(a=>({id:"P-"+m.key+"-"+a,module:m.name,key:m.key,action:a,status:"Not Tested",notes:"",evidence:""})));
- const makeDuplicate=()=>duplicateModules.map(m=>({id:"D-"+m.collection,module:m.name,collection:m.collection,status:"Not Tested",notes:"",evidence:""})));
+ const makeDuplicate=()=>duplicateModules.map(m=>({id:"D-"+m.collection,module:m.name,collection:m.collection,status:"Not Tested",notes:"",evidence:""}));
  const reconcileChecks=(generated,existing=[])=>{const byId=new Map(existing.filter(x=>x&&typeof x.id==="string").map(x=>[x.id,x]));return generated.map(item=>({...item,...(byId.get(item.id)||{}),id:item.id,module:item.module,key:item.key??byId.get(item.id)?.key,collection:item.collection??byId.get(item.id)?.collection,action:item.action??byId.get(item.id)?.action,status:statusValue(byId.get(item.id)?.status),notes:String(byId.get(item.id)?.notes||""),evidence:String(byId.get(item.id)?.evidence||"")}))};
  const statusValue=value=>["Not Tested","Pass","Fail"].includes(value)?value:"Not Tested";
  const ref=doc(db,ROOT,"validationCentre","records","current");
