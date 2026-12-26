@@ -1,26 +1,10 @@
-const DEFAULT_CAPS = Object.freeze({ activity: 2, yoga: 1, dance: 1 });
-
 function normalized(value) {
   return String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 
-function subjectKind(subject, subjects) {
-  const name = normalized(subject);
-  if (name.includes("yoga")) return "yoga";
-  if (name.includes("dance")) return "dance";
-  const metadata = subjects.find(item => normalized(item.name) === name);
-  return normalized(metadata?.type) === "activity" ? "activity" : "";
-}
-
-export function validateTimetableRows(rows = [], options = {}) {
-  const subjects = Array.isArray(options.subjects) ? options.subjects : [];
-  const caps = {
-    activity: Number.isFinite(Number(options.activityWeeklyCap)) ? Number(options.activityWeeklyCap) : DEFAULT_CAPS.activity,
-    yoga: Number.isFinite(Number(options.yogaWeeklyCap)) ? Number(options.yogaWeeklyCap) : DEFAULT_CAPS.yoga,
-    dance: Number.isFinite(Number(options.danceWeeklyCap)) ? Number(options.danceWeeklyCap) : DEFAULT_CAPS.dance
-  };
+export function validateTimetableRows(rows = []) {
   const issues = [];
-  const classSlots = new Set(), teacherSlots = new Set(), weeklyCounts = new Map();
+  const classSlots = new Set(), teacherSlots = new Set();
   const clean = rows.map(row => ({
     ...row,
     className: String(row.className ?? "").trim(),
@@ -53,15 +37,6 @@ export function validateTimetableRows(rows = [], options = {}) {
       }
     }
     classSlots.add(classKey); teacherSlots.add(teacherKey);
-    const kind = subjectKind(row.subject, subjects);
-    if (kind) {
-      const key = [normalized(row.className), normalized(row.section), kind].join("|");
-      weeklyCounts.set(key, (weeklyCounts.get(key) || 0) + 1);
-      if (weeklyCounts.get(key) > caps[kind]) {
-        const label = kind === "activity" ? "Activity" : kind[0].toUpperCase() + kind.slice(1);
-        issues.push({ code: "weekly-cap", message: label + " weekly maximum is " + caps[kind] + " period(s) for " + row.className + " / " + row.section + "." });
-      }
-    }
   }
-  return { ok: issues.length === 0, issues, counts: Object.fromEntries(weeklyCounts), caps };
+  return { ok: issues.length === 0, issues };
 }
