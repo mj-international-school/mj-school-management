@@ -80,7 +80,7 @@ test("parent portal queries each child's records by linked admission number", ()
   assert.match(parent, /admissionNos/);
   assert.match(parent, /where\(field,\"==\",value\)/);
   assert.match(parent, /resultStatus\",\"Published\"/);
-  assert.match(parent, /linked student account/);
+  assert.match(parent, /No students are linked to this parent account/);
 });
 
 test("offline queue rejects sensitive identity, bank and document payloads", () => {
