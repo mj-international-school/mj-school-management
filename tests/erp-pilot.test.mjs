@@ -65,6 +65,10 @@ test("backup validation checks integrity and restores only missing records", () 
   assert.match(app, /if\(existing\.exists\(\)\)return false/);
   assert.match(app, /Restore missing records/);
   assert.match(app, /Private uploaded files stored separately are not embedded/);
+  assert.match(app, /permanentDeletionArchive/);
+  assert.match(app, /Recycle Bin · deleted records/);
+  assert.match(app, /tx\.set\(originalRef/);
+  assert.match(app, /tx\.update\(archiveRef/);
 });
 
 test("validation centre provides live dummy Firebase and core CRUD diagnostics", () => {
