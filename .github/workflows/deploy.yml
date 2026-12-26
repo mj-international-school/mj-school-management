@@ -35,11 +35,11 @@ jobs:
           node --check firebase-config.js
           test -f erp/index.html
           test -f erp/styles.css
-      - name: Validate Firestore and Storage rules
+      - name: Run Firestore and Storage emulator security tests
         run: |
-          npm install --global firebase-tools
-          firebase emulators:exec --only firestore,storage --project demo-mj-school "echo Firestore and Storage rules validated"
-      - name: Deploy Firestore rules to live Firebase project
+          npm install --no-save firebase-tools @firebase/rules-unit-testing firebase
+          npx firebase emulators:exec --only firestore,storage --project demo-mj-school "node tests/firestore.rules.test.mjs"
+      - name: Deploy Firestore and Storage rules to live Firebase project
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -49,7 +49,7 @@ jobs:
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
-          firebase deploy --only firestore:rules --project mj-international-sch --non-interactive
+          firebase deploy --only firestore:rules,storage --project mj-international-sch --non-interactive
           rm -f "$RUNNER_TEMP/firebase-service-account.json"
       - name: Configure Pages
         uses: actions/configure-pages@v5
