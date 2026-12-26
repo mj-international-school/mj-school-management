@@ -31,6 +31,8 @@ jobs:
         run: node --test tests/documents-engine.test.mjs
       - name: Run Human Resources dummy regression tests
         run: node --test tests/hr-master.test.mjs
+      - name: Run ERP pilot acceptance and security contract tests
+        run: node --test tests/erp-pilot.test.mjs
       - name: Run ERP browser, backup and health smoke checks
         run: |
           echo "Checking Director-managed ERP configuration and staff attendance authorization."
