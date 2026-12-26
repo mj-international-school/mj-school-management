@@ -308,5 +308,5 @@ test("timetable validates teacher/class overlaps and weekly activity, yoga and d
   assert.match(validateTimetableRows([base(1, "Art"), base(2, "Art"), base(3, "Art")], { subjects }).issues[0].message, /Activity.*maximum is 2/i);
   assert.match(validateTimetableRows([base(1, "Yoga"), base(2, "Yoga")], { subjects }).issues[0].message, /Yoga.*maximum is 1/i);
   assert.match(validateTimetableRows([base(1, "Dance"), base(2, "Dance")], { subjects }).issues[0].message, /Dance.*maximum is 1/i);
-  assert.match(validateTimetableRows([base(1, "Art", "T1"), { ...base(1, "Maths", "T2"), className: "Class 6" }], { subjects }).issues[0].message, /overlapping time/i);
+  assert.match(validateTimetableRows([base(1, "Art", "T1"), { ...base(1, "Maths", "T1"), className: "Class 6" }], { subjects }).issues[0].message, /overlapping time/i);
 });
