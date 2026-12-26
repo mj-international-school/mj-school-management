@@ -289,8 +289,6 @@ test("settlement amount rejects invalid precision and non-positive or full-balan
   assert.throws(() => calculateSettlementDiscount(1000, 1000), /less than the outstanding balance/i);
 });
 
-console.log(`ERP dummy engine tests passed: ${passed}`);
-
 
 test("timetable allows optional activities, yoga and dance without mandatory weekly caps", () => {
   const subjects = [
@@ -313,3 +311,74 @@ test("timetable allows optional activities, yoga and dance without mandatory wee
   assert.equal(validateTimetableRows(optionalRows, { subjects }).ok, true);
   assert.match(validateTimetableRows([base(1, "Art Club", "T1"), { ...base(1, "Maths", "T1"), className: "Class 6" }]).issues[0].message, /overlapping time/i);
 });
+
+
+test("payroll applies the 15-minute late threshold and one-day deduction after three late days", () => {
+  const person = { staffId: "DUMMY-LATE-BOUNDARY", staffCategory: "Teacher", salary: 30000 };
+  const rows = [1,2,3].map(day => ({
+    staffId: person.staffId, date: `2026-12-0${day}`, status: "Present",
+    checkInTime: "09:45", checkOutTime: "14:15"
+  }));
+  const row = calculatePayrollRow(person, rows, [], "122026", [{
+    enabled: true, scope: "all", arrivalTime: "09:30", departureTime: "14:15",
+    lateThresholdMinutes: 15, halfDayAfterMinutes: 60, lateDeductAfter: 3,
+    lateDeductDays: 1, salaryDivisor: 30
+  }]);
+  assert.equal(row.late, 3);
+  assert.equal(row.half, 0);
+  assert.equal(row.lateDeduction, 1);
+  close(row.attendanceDeduction, 1000);
+});
+
+test("payroll treats more than one hour late or early departure as half day", () => {
+  const person = { staffId: "DUMMY-HALF-BOUNDARY", staffCategory: "Teacher", salary: 30000 };
+  const rows = [
+    { staffId: person.staffId, date: "2026-12-01", status: "Present", checkInTime: "10:31", checkOutTime: "14:15" },
+    { staffId: person.staffId, date: "2026-12-02", status: "Present", checkInTime: "09:30", checkOutTime: "13:14" }
+  ];
+  const row = calculatePayrollRow(person, rows, [], "122026", [{
+    enabled: true, scope: "all", arrivalTime: "09:30", departureTime: "14:15",
+    lateThresholdMinutes: 15, halfDayAfterMinutes: 60, salaryDivisor: 30
+  }]);
+  assert.equal(row.half, 2);
+  assert.equal(row.late, 0);
+  close(row.attendanceDeduction, 1000);
+});
+
+test("driver and sweeper remain exempt from late deductions even with a global rule", () => {
+  const rule = { enabled: true, scope: "all", arrivalTime: "09:30", departureTime: "14:15", lateThresholdMinutes: 15, halfDayAfterMinutes: 60, lateDeductAfter: 3, lateDeductDays: 1, salaryDivisor: 30 };
+  for (const staffCategory of ["Driver", "Sweeper"]) {
+    const person = { staffId: "DUMMY-" + staffCategory.toUpperCase(), staffCategory, salary: 18000 };
+    const rows = [1,2,3].map(day => ({ staffId: person.staffId, date: `2026-12-0${day}`, status: "Late", lateMinutes: 90 }));
+    const row = calculatePayrollRow(person, rows, [], "122026", [rule]);
+    assert.equal(row.late, 0);
+    assert.equal(row.half, 0);
+    assert.equal(row.attendanceDeduction, 0);
+  }
+});
+
+test("timetable rejects duplicate class periods and teacher double-booking", () => {
+  const row = (className, section, period, teacherId, startTime = "09:30", endTime = "10:00") => ({
+    className, section, day: "Monday", period, startTime, endTime, subject: "Maths", teacherId
+  });
+  const duplicateClass = validateTimetableRows([row("Class 5", "A", 1, "T1"), row("Class 5", "A", 1, "T2")]);
+  assert.equal(duplicateClass.ok, false);
+  assert.ok(duplicateClass.issues.some(x => x.code === "class-slot"));
+  const teacherDoubleBooked = validateTimetableRows([row("Class 5", "A", 1, "T1"), row("Class 6", "A", 1, "T1")]);
+  assert.equal(teacherDoubleBooked.ok, false);
+  assert.ok(teacherDoubleBooked.issues.some(x => x.code === "teacher-slot"));
+});
+
+test("timetable allows parallel classes and different sections when times do not overlap", () => {
+  const row = (className, section, teacherId, startTime, endTime) => ({
+    className, section, day: "Monday", period: 1, startTime, endTime, subject: "Maths", teacherId
+  });
+  const result = validateTimetableRows([
+    row("Class 5", "A", "T1", "09:30", "10:00"),
+    row("Class 5", "B", "T2", "09:30", "10:00"),
+    row("Class 6", "A", "T3", "10:00", "10:30")
+  ]);
+  assert.equal(result.ok, true);
+});
+
+console.log(`ERP dummy engine tests passed: ${passed}`);
