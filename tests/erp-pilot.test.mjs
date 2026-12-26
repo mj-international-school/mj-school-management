@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync("erp/app.js", "utf8");
+const docs = readFileSync("erp/documents-engine.js", "utf8");
+const gateway = readFileSync("supabase/functions/school-file-gateway/index.ts", "utf8");
+const firestore = readFileSync("firestore.rules", "utf8");
+const storage = readFileSync("storage.rules", "utf8");
+const offline = readFileSync("erp/offline-store.js", "utf8");
+const parent = readFileSync("erp/parent/parent.js", "utf8");
+
+test("pilot uses the isolated fresh ERP namespace", () => {
+  assert.match(app, /const ROOT="schoolDataFresh2027"/);
+  assert.match(parent, /ROOT="schoolDataFresh2027"/);
+  assert.doesNotMatch(app, /ROOT="schoolData"\s*[,;]/);
+});
+
+test("record retrieval paginates instead of silently stopping at one page", () => {
+  assert.match(app, /async function getRows\(collectionName,max=80\)/);
+  assert.match(app, /startAfter\(cursor\)/);
+  assert.match(app, /limit\(pageSize\)/);
+});
+
+test("role permissions and module settings are read from Director-managed records", () => {
+  assert.match(app, /rolePermissions.*records.*settings/s);
+  assert.match(app, /moduleRegistry.*records.*settings/s);
+  assert.match(app, /mergePermissionOverrides\(roleBase,matrix\.users\?\./);
+});
+
+test("Director deletion requires a typed confirmation and archives the original record first", () => {
+  const start = app.indexOf("async function deleteRecord(");
+  const end = app.indexOf("\nfunction exportCurrentRows", start);
+  assert.ok(start >= 0 && end > start, "deleteRecord function is present");
+  const body = app.slice(start, end);
+  assert.match(body, /DELETE "\+id/);
+  assert.match(body, /permanentDeletionArchive/);
+  assert.ok(body.indexOf("permanentDeletionArchive") < body.indexOf("firestoreDeleteDoc(recordRef)"), "snapshot is written before source deletion");
+  assert.match(body, /writeAuditLog\("PERMANENT_DELETE"/);
+});
+
+test("central documents use private gateway uploads and short-lived signed previews", () => {
+  assert.match(app, /school-private-files/);
+  assert.match(app, /school-file-gateway/);
+  assert.match(app, /expiresIn:\s*300/);
+  assert.match(docs, /schoolFileRequest\("upload",path,file\)/);
+  assert.match(docs, /schoolFileRequest\("download",f\.path\)/);
+  assert.match(docs, /file\.size>5\*1024\*1024/);
+  assert.match(docs, /fileList\.length\+existingFiles\.length>10/);
+  assert.match(gateway, /createSignedUrl\(path, 300\)/);
+  assert.match(gateway, /school-documents/);
+  assert.match(gateway, /Your Central Documents permission does not allow this action/);
+});
+
+test("private gateway verifies Firebase identity and active account before file operations", () => {
+  assert.match(gateway, /jwtVerify\(firebaseToken/);
+  assert.match(gateway, /user\.active !== true/);
+  assert.match(gateway, /school-private-files/);
+  assert.match(gateway, /operation === "delete"/);
+  assert.match(gateway, /permissionAllowed\(settings, uid, role/);
+});
+
+test("backup validation checks integrity and restores only missing records", () => {
+  assert.match(app, /algorithm:"SHA-256"/);
+  assert.match(app, /Backup integrity check failed/);
+  assert.match(app, /if\(existing\.exists\(\)\)return false/);
+  assert.match(app, /Restore missing records/);
+  assert.match(app, /Private uploaded files stored separately are not embedded/);
+});
+
+test("validation centre provides live dummy Firebase and core CRUD diagnostics", () => {
+  assert.match(app, /Test live Firebase dummy record/);
+  assert.match(app, /Test Student \/ Staff \/ Fee CRUD/);
+  assert.match(app, /MJIS-ERP-LIVE-FIREBASE-TEST/);
+  assert.match(app, /MJIS-CORE-CRUD-TEST/);
+  assert.match(app, /Temporary IDs:/);
+});
+
+test("parent portal queries each child's records by linked admission number", () => {
+  assert.match(parent, /admissionNos/);
+  assert.match(parent, /where\(field,\"==\",value\)/);
+  assert.match(parent, /resultStatus\",\"Published\"/);
+  assert.match(parent, /linked student account/);
+});
+
+test("offline queue rejects sensitive identity, bank and document payloads", () => {
+  assert.match(offline, /operation\.sensitive===true/);
+  assert.match(offline, /aadhaar\|aadhar\|pan\|bank\|accountNumber\|ifsc/);
+});
+
+test("Firestore and Storage default-deny unapproved access", () => {
+  assert.match(storage, /allow read, write: if false/);
+  assert.match(firestore, /function director\(\)/);
+  assert.match(firestore, /permanentDeletionArchive/);
+  assert.match(firestore, /function schoolPermission/);
+});
