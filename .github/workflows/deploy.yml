@@ -51,6 +51,9 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
           npx firebase deploy --only firestore:rules --project mj-international-sch --non-interactive
           rm -f "$RUNNER_TEMP/firebase-service-account.json"
+      - name: Remove temporary test dependencies before publishing
+        run: |
+          rm -rf node_modules package-lock.json firestore-debug.log storage-debug.log ui-debug.log
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload management app
@@ -63,3 +66,14 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify published ERP entry point and assets
+        run: |
+          set -e
+          BASE="https://mj-international-school.github.io/mj-school-management/erp"
+          curl --fail --silent --show-error --retry 8 --retry-delay 10 --retry-all-errors "$BASE/" -o /tmp/erp-live.html
+          grep -q 'MJ International School | ERP' /tmp/erp-live.html
+          grep -q 'styles.css' /tmp/erp-live.html
+          grep -q 'app.js' /tmp/erp-live.html
+          curl --fail --silent --show-error "$BASE/styles.css" -o /dev/null
+          curl --fail --silent --show-error "$BASE/app.js" -o /dev/null
+          echo "Live ERP HTML, stylesheet and application module are reachable."
