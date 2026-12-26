@@ -1,0 +1,30 @@
+name: Firestore and Storage security tests
+
+on:
+  push:
+    branches: [fresh-app-rebuild]
+    paths:
+      - "firestore.rules"
+      - "storage.rules"
+      - "tests/**"
+      - ".github/workflows/security-emulators.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-emulators:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install test dependencies
+        run: npm install --no-save firebase-tools @firebase/rules-unit-testing firebase
+      - name: Run Firestore and Storage emulator security tests
+        run: npx firebase emulators:exec --only firestore,storage --project demo-mj-school "node tests/firestore.rules.test.mjs"
