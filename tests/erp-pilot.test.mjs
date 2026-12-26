@@ -71,6 +71,15 @@ test("backup validation checks integrity and restores only missing records", () 
   assert.match(app, /tx\.update\(archiveRef/);
 });
 
+test("new backups are password-encrypted and reject incorrect passwords", () => {
+  assert.match(app, /MJ-ERP-ENCRYPTED-BACKUP/);
+  assert.match(app, /AES-256-GCM/);
+  assert.match(app, /PBKDF2-SHA-256/);
+  assert.match(app, /iterations:310000/);
+  assert.match(app, /Backup password is incorrect or the encrypted file is damaged/);
+  assert.match(app, /at least 12 characters/);
+});
+
 test("validation centre provides live dummy Firebase and core CRUD diagnostics", () => {
   assert.match(app, /Test live Firebase dummy record/);
   assert.match(app, /Test Student \/ Staff \/ Fee CRUD/);
