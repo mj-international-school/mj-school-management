@@ -88,6 +88,23 @@ test("validation centre provides live dummy Firebase and core CRUD diagnostics",
   assert.match(app, /Temporary IDs:/);
 });
 
+
+test("validation centre reconciles current checks by stable unique screen IDs without losing evidence", () => {
+  assert.match(app, /modulePermissionId\(m\[0\],m\[3\]\)/);
+  assert.match(app, /const reconcileChecks=/);
+  assert.match(app, /retiredChecks/);
+  assert.match(app, /permissionChecks:reconcileChecks\(generatedPermission,v\.permissionChecks\)/);
+  assert.match(app, /duplicateChecks:reconcileChecks\(generatedDuplicate,v\.duplicateChecks\)/);
+});
+
+test("approval workflow matches the actual transaction type, never the policy's own type", () => {
+  assert.match(app, /actualTransactionType=String\(transactionType\|\|data\.transactionType/);
+  assert.match(app, /policyMatches\(p,\{module:moduleName,transactionType:actualTransactionType,amount\}\)/);
+  assert.doesNotMatch(app, /policyMatches\(p,\{module:moduleName,transactionType:p\.transactionType,amount\}\)/);
+  assert.match(app, /const transactionType="Inventory sale"/);
+  assert.match(app, /transactionType,amount\}\)\)/);
+});
+
 test("parent portal queries each child's records by linked admission number", () => {
   assert.match(parent, /admissionNos/);
   assert.match(parent, /where\(field,\"==\",value\)/);
