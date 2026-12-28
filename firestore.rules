@@ -28,6 +28,16 @@ service cloud.firestore {
         (hasProfile() && role() == 'director'));
     }
     function principal() { return hasProfile() && role() == 'principal'; }
+    
+    function teacher() { return hasProfile() && role() == 'teacher'; }
+    function student() { return hasProfile() && role() == 'student'; }
+    
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || director() || schoolPermission('users', 'view'));
+      // Only the Director can create, activate, deactivate, or change roles.
+      allow create, update, delete: if director();
+    }
 
     // Canonical school records. Role access is constrained by document fields.
     // The client must use matching where() filters; unfiltered staff queries fail.
@@ -96,7 +106,7 @@ service cloud.firestore {
             (resource.data.get('staffUid','') == request.auth.uid ||
              ownStaffAccount(resource.data.get('staffId',''), exists(staffRecordPath(resource.data.get('staffId',''))) ? get(staffRecordPath(resource.data.get('staffId',''))).data : {}))) ||
            (name == 'staffLeaveLocks' &&
-            (recordId == profile().get('staffId', profile().get('employeeId', profile().get('employeeID', profile().get('loginId','')))))))) ||
+            ownStaffAccount(recordId, exists(staffRecordPath(recordId)) ? get(staffRecordPath(recordId)).data : {}))))) ||
         (currentRole in ['staff','other_staff'] && name == 'staff' &&
           (resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))) ||
            resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))));
@@ -121,7 +131,7 @@ service cloud.firestore {
       return currentRole == 'director' ||
         (currentRole == 'teacher' && name == 'academicAttachments');
     }
-
+    
     function studentReadableCollection(name) {
       return name in ['attendance', 'exams', 'homework', 'assessments', 'fees', 'charges', 'payments', 'discounts', 'examMarks'];
     }
@@ -131,10 +141,6 @@ service cloud.firestore {
       let userData = exists(userPath) ? get(userPath).data : {};
       let currentRole = role();
       let assigned = userData.get('assignedClasses', []);
-      let key = name in ['homework','teachingDiary','remedialPlans','assignments','academicResources','academicAttachments','academicTests','questionBank','assignmentSubmissions'] ? 'aiAcademics' :
-        (name in ['examPlans','examPapers','examMarks','examSchemes','examReportDetails'] ? 'exams' : name);
-      let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
-      let settings = exists(permissionPath) ? get(permissionPath).data : {};
       let allowed = schoolPermission(name, 'view');
       return currentRole == 'teacher' && userData.get('active', false) == true && allowed &&
         (name == 'academicAttachments' ||
@@ -204,10 +210,14 @@ service cloud.firestore {
         request.resource.data.subject == get(assignmentPath).data.subject &&
         recordId == 'SUB-' + request.resource.data.assignmentId + '-' + request.auth.uid;
     }
-
+    
+    
     // Fresh application data model. Records are stored separately from legacy collections.
     function schoolRole(roleName) { return role() == roleName; }
-
+    
+    function schoolDirector() {
+      return signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || schoolRole('director'));
+    }
     function permissionModuleName(collectionName) {
       return collectionName in ['seatingRooms','seatingPlans'] ? 'exams' :
         collectionName in ['assignments','academicSyllabus','academicResources','homework','classwork','holidayHomework','assessments','remedialPlans','academicAttachments','academicTests','questionBank','teachingDiary','assignmentSubmissions'] ? 'aiAcademics' :
@@ -251,13 +261,32 @@ service cloud.firestore {
       let roleAction = settings.get('roles', {}).get(role(), {}).get(key, {}).get(actionName, null);
       return userAction is bool ? userAction : (roleAction is bool ? roleAction : null);
     }
-
+    
     function permissionGranted(moduleName, actionName) {
       let value = permissionValue(moduleName, actionName);
       return value is bool && value == true;
     }
     function schoolPrincipal() { return schoolRole('principal'); }
+    
+    function schoolTeacher() { return schoolRole('teacher'); }
+    
 
+    // One permission resolver for every authenticated role. No role receives
+    // implicit module/action grants; Director-controlled user overrides take
+    // precedence over the role matrix. Unconfigured permissions are denied.
+    function schoolPermission(moduleName, actionName) {
+      let currentRole = role();
+      let permissionPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = exists(permissionPath) ? get(permissionPath).data : {};
+      let key = permissionModuleName(moduleName);
+      let uid = signedIn() ? request.auth.uid : '';
+      let userModules = settings.get('users', {}).get(uid, {});
+      let roleModules = settings.get('roles', {}).get(currentRole, {});
+      let userAction = userModules.get(moduleName, userModules.get(key, {})).get(actionName, null);
+      let roleAction = roleModules.get(moduleName, roleModules.get(key, {})).get(actionName, null);
+      let isDirector = signedIn() && (request.auth.uid == 'RBOpftGUzKhH5LZZmZsFYQzCb9s2' || currentRole == 'director');
+      return isDirector || (currentRole != '' && ((userAction is bool && userAction == true) || (!(userAction is bool) && roleAction is bool && roleAction == true)));
+    }
     function staffRecordPath(staffId) {
       return /databases/$(database)/documents/schoolDataFresh2027/staff/records/$(staffId);
     }
@@ -285,7 +314,7 @@ service cloud.firestore {
       return staffId is string && date is string && exists(lockPath) &&
         date in get(lockPath).data.get('blockedDates', []);
     }
-
+    
     function leaveRequestLockContains(recordId, data) {
       let lockPath = staffLeaveLockPath(data.employeeId);
       let lockData = get(lockPath).data;
@@ -324,7 +353,7 @@ service cloud.firestore {
          userData.get('loginId','') == staffId ||
          (request.auth.token.get('email','') is string && request.auth.token.get('email','') != '' && staffData.get('email','') == request.auth.token.get('email','')));
     }
-
+    
     // Staff attendance uses a focused permission lookup. Avoid the generic
     // module-name resolver here: this path is evaluated alongside staff ownership,
     // leadership-target and leave-lock checks and previously exceeded the Rules
