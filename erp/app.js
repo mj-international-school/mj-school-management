@@ -1366,14 +1366,22 @@ async function renderAcademicWork(){
 
 async function renderStaffAttendance(){
  if(!can("staffAttendance","view")){content.innerHTML='<div class="notice">No permission to view staff attendance.</div>';return}
- const [staffRows,allAttendanceRows,leaveRows]=await Promise.all([getRows("staff",5000),getRows("staffAttendance",10000),getRows("leaveRequests",10000)]),today=isoToday(),allowed=can("staffAttendance","add"),esc=escapeHtml;
- const nm=p=>p.name||p.staffName||p.employeeName||p.staffId||p.employeeId||p.id;
- const actorName=String(profile?.displayName||profile?.name||profile?.staffName||profile?.employeeName||user?.displayName||user?.email||user?.uid||"Signed-in user").trim();
+ const today=isoToday(),esc=escapeHtml;
  const role=String(profile?.role||"").trim().toLowerCase().replace(/[_-]+/g," ");
  const isTeacher=role==="teacher";
+ const ownStaffIds=[profile?.staffId,profile?.employeeId,profile?.loginId,profile?.employeeID,profile?.staffID].filter(v=>v!==undefined&&v!==null&&String(v).trim()!=="").map(v=>String(v).trim());
+ const ownStaffId=ownStaffIds[0]||"";
+ // Teachers must never load unrestricted staff, attendance or leave collections.
+ // Read only the signed-in teacher's attendance and leave-lock documents.
+ const [staffRows,allAttendanceRows,leaveRows]=await Promise.all([
+  isTeacher?Promise.resolve([]):getRows("staff",5000),
+  isTeacher?(ownStaffId?getDocs(query(path("staffAttendance"),where("staffId","==",ownStaffId),limit(10000))).then(s=>s.docs.map(d=>({id:d.id,...d.data()}))):Promise.resolve([])):getRows("staffAttendance",10000),
+  isTeacher?(ownStaffId?getDoc(doc(path("staffLeaveLocks"),ownStaffId)).then(s=>s.exists()?(s.data().blockedDates||[]).map(date=>({employeeId:ownStaffId,fromDate:date,toDate:date,status:"Approved"})):[]):Promise.resolve([])):getRows("leaveRequests",10000)
+ ]),allowed=can("staffAttendance","add");
+ const nm=p=>p.name||p.staffName||p.employeeName||p.staffId||p.employeeId||p.id;
+ const actorName=String(profile?.displayName||profile?.name||profile?.staffName||profile?.employeeName||user?.displayName||user?.email||user?.uid||"Signed-in user").trim();
  const isDirector=role==="director";
  const isLeadership=role==="principal"||role==="vice principal"||role==="vice-principal";
- const ownStaffIds=[profile?.staffId,profile?.employeeId,profile?.loginId,profile?.employeeID].filter(v=>v!==undefined&&v!==null&&String(v).trim()!=="").map(v=>String(v).trim());
  const activeStaff=staffRows.filter(p=>!["inactive","left","terminated","resigned"].includes(String(p.status||"Active").trim().toLowerCase()));
  const sameId=p=>ownStaffIds.includes(String(p.staffId||p.employeeId||p.id||p.loginId||"").trim());
  const sameUid=p=>String(p.uid||p.userId||p.authUid||p.authUID||"")===String(user.uid);
