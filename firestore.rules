@@ -405,14 +405,25 @@ service cloud.firestore {
     }
     function shortCircuitReadAccess(module) {
       let currentRole = role();
+      // Keep common student and parent self-service reads on narrow paths.
+      // The generic role-scope tree is intentionally avoided here because its
+      // repeated role/profile/permission predicates exceeded the Rules expression
+      // budget on a simple student fee document read.
       return currentRole == 'parent' ?
         (module == 'homework' ?
           (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework()) :
-         module == 'attendance' ?
-          (schoolPermission('attendance', 'view') && parentOwnsRecord(module)) : false) :
+         module in ['charges','payments','attendance','examMarks'] ?
+          parentCanReadLinkedRecord(module) : false) :
         currentRole == 'student' ?
           (module in ['homework','classwork','holidayHomework'] ?
-            (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module)) : false) :
+            (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module)) :
+           module in ['charges','payments'] ?
+            (schoolPermission('fees', 'view') && studentOwnsRecord()) :
+           module == 'attendance' ?
+            (schoolPermission('attendance', 'view') && studentOwnsRecord()) :
+           module == 'examMarks' ?
+            (schoolPermission('exams', 'view') && studentOwnsRecord() &&
+             resource.data.get('resultStatus', '') == 'Published') : false) :
         currentRole in ['teacher','principal','vice_principal'] && module == 'attendance' ?
           (staffAttendancePermission('view') &&
            (currentRole != 'teacher' ||
@@ -510,7 +521,7 @@ service cloud.firestore {
       allow get, list: if module == 'staffAttendance' ? false : (
         (module == 'staffLeaveLocks' && role() == 'teacher' &&
          ownStaffAccount(recordId, exists(staffRecordPath(recordId)) ? get(staffRecordPath(recordId)).data : {})) ||
-        (module in ['homework','classwork','holidayHomework','attendance'] && shortCircuitReadAccess(module)) || (
+        (module in ['homework','classwork','holidayHomework','attendance','charges','payments','examMarks'] && shortCircuitReadAccess(module)) || (
         module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
           module == 'classSettings' ? (schoolDirector() || hasProfile()) :
           module == 'proxyAttendanceRequests' ? (schoolDirector() || (signedIn() && resource.data.requestedByUid == request.auth.uid && schoolPermission('attendance', 'view'))) :
