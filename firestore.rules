@@ -392,7 +392,7 @@ service cloud.firestore {
       return signedIn() && currentRole != '' && staffId is string &&
         (currentRole == 'director' ||
          (manager && staffAttendancePermission(actionName)) ||
-         (currentRole in ['principal','vice_principal','teacher'] &&
+         (currentRole in ['principal','vice_principal','teacher','staff','other_staff','employee','support_staff'] &&
           ownStaffAccount(staffId, staffData) && staffAttendancePermission(actionName)));
     }
     function teacherOwnsStaffAttendanceRecord(recordId) {
@@ -482,7 +482,8 @@ service cloud.firestore {
     match /schoolDataFresh2027/staffAttendance/records/{recordId} {
       allow get, list: if schoolDirector() ||
         (role() in ['principal','vice_principal'] && staffAttendancePermission('view')) ||
-        teacherOwnsStaffAttendanceRecord(recordId);
+        teacherOwnsStaffAttendanceRecord(recordId) ||
+        (signedIn() && staffAttendancePermission('view') && resource.data.get('staffUid','') == request.auth.uid);
       allow create: if canWriteStaffAttendance(request.resource.data.staffId, 'add') &&
         request.resource.data.date is string &&
         recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
