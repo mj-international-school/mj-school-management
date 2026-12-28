@@ -182,7 +182,14 @@ Deno.serve(async (request) => {
     const accessToken = await googleAccessToken();
     const user = await getFirestoreDocument(`users/${uid}`, accessToken);
     if (!user || user.active !== true) return respond(403, { error: "School account is inactive" });
-    const role = String(user.role || "");
+    // The ERP client normalizes legacy staff accounts from their staff category.
+    // Apply the same normalization here: otherwise a Teacher stored as role="staff"
+    // can sign in successfully but the attendance-photo gateway rejects the upload.
+    const storedRole = String(user.role || "").trim().toLowerCase().replace(/[_-]+/g, " ");
+    const staffCategory = String(user.staffCategory || user.designation || user.category || user.staffType || "").trim().toLowerCase().replace(/[_-]+/g, " ");
+    const role = storedRole === "staff"
+      ? (staffCategory === "teacher" ? "teacher" : staffCategory === "principal" ? "principal" : staffCategory === "vice principal" ? "vice_principal" : staffCategory === "other staff" ? "other_staff" : "staff")
+      : storedRole === "vice principal" ? "vice_principal" : storedRole;
     const action = operation === "upload" ? "add" : operation === "delete" ? "delete" : "view";
     const settings = await getFirestoreDocument("schoolDataFresh2027/rolePermissions/records/settings", accessToken) || {};
     const isDirector = uid === DIRECTOR_BOOTSTRAP_UID || role === "director";
@@ -276,7 +283,10 @@ Deno.serve(async (request) => {
       const email = typeof payload.email === "string" ? payload.email : "";
       const linkedTeacher = role === "teacher" &&
         (staffId === uid || staff.userId === uid || staff.uid === uid || staff.authUid === uid ||
-         (!!email && staff.email === email));
+         staff.authUID === uid || staff.userUid === uid || staff.authUserId === uid ||
+         user.staffId === staffId || user.staffID === staffId || user.staff_id === staffId ||
+         user.employeeId === staffId || user.employeeID === staffId || user.employee_id === staffId ||
+         user.loginId === staffId || (!!email && staff.email === email));
       const manager = isDirector || ["principal", "vice_principal"].includes(role);
       const managerCanMark = isDirector || (manager && !["Principal", "Vice Principal"].includes(String(staff.staffCategory || "")));
       const canRead = manager || linkedTeacher;
