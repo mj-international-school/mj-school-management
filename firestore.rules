@@ -106,7 +106,7 @@ service cloud.firestore {
             (resource.data.get('staffUid','') == request.auth.uid ||
              ownStaffAccount(resource.data.get('staffId',''), exists(staffRecordPath(resource.data.get('staffId',''))) ? get(staffRecordPath(resource.data.get('staffId',''))).data : {}))) ||
            (name == 'staffLeaveLocks' &&
-            ownStaffAccount(recordId, exists(staffRecordPath(recordId)) ? get(staffRecordPath(recordId)).data : {}))))) ||
+            ownStaffAccount(recordId, exists(staffRecordPath(recordId)) ? get(staffRecordPath(recordId)).data : {})))) ||
         (currentRole in ['staff','other_staff'] && name == 'staff' &&
           (resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))) ||
            resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))));
