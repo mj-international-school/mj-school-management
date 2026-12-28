@@ -393,8 +393,19 @@ service cloud.firestore {
       let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = exists(settingsPath) ? get(settingsPath).data : {};
       let uid = request.auth.uid;
-      let userAction = settings.get('users', {}).get(uid, {}).get('attendance', {}).get(actionName, null);
-      let roleAction = settings.get('roles', {}).get(currentRole, {}).get('attendance', {}).get(actionName, null);
+      let userModules = settings.get('users', {}).get(uid, {});
+      let roleModules = settings.get('roles', {}).get(currentRole, {});
+      let screenKey = 'screen_staff_attendance_staffAttendance';
+      let userScreenAction = userModules.get(screenKey, {}).get(actionName, null);
+      let userCollectionAction = userModules.get('staffAttendance', {}).get(actionName, null);
+      let userLegacyAction = userModules.get('attendance', {}).get(actionName, null);
+      let roleScreenAction = roleModules.get(screenKey, {}).get(actionName, null);
+      let roleCollectionAction = roleModules.get('staffAttendance', {}).get(actionName, null);
+      let roleLegacyAction = roleModules.get('attendance', {}).get(actionName, null);
+      let userAction = userScreenAction is bool ? userScreenAction :
+        (userCollectionAction is bool ? userCollectionAction : userLegacyAction);
+      let roleAction = roleScreenAction is bool ? roleScreenAction :
+        (roleCollectionAction is bool ? roleCollectionAction : roleLegacyAction);
       return signedIn() && (currentRole == 'director' ||
         (currentRole != '' && (userAction is bool ? userAction == true :
           (roleAction is bool && roleAction == true))));
