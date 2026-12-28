@@ -504,15 +504,18 @@ service cloud.firestore {
            !staffLeaveLocked(resource.data.staffId, resource.data.date) &&
            (role() == 'teacher' ?
              ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
-              request.resource.data.checkOutAt is string &&
-              resource.data.checkInAt is string &&
-              request.resource.data.checkInAt == resource.data.checkInAt &&
-              request.resource.data.checkOutAt > resource.data.checkInAt &&
-              request.resource.data.checkOutTime is string &&
-              request.resource.data.checkOutTime > resource.data.checkInTime &&
+              request.resource.data.get('checkOutAt', '') is string &&
+              resource.data.get('checkInAt', '') is string &&
+              resource.data.get('checkInAt', '') != '' &&
+              request.resource.data.get('checkInAt', '') == resource.data.get('checkInAt', '') &&
+              request.resource.data.get('checkOutAt', '') > resource.data.get('checkInAt', '') &&
+              request.resource.data.get('checkOutTime', '') is string &&
+              resource.data.get('checkInTime', '') is string &&
+              request.resource.data.get('checkOutTime', '') > resource.data.get('checkInTime', '') &&
               request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
-              request.resource.data.status == 'Pending Verification' &&
-              request.resource.data.updatedAt is timestamp) : true)));
+              request.resource.data.get('checkOutPhoto', {}).get('path', '') != '' &&
+              request.resource.data.get('status', '') == 'Pending Verification' &&
+              request.resource.data.get('updatedAt', null) is timestamp) : true)));
     }
 
     match /schoolDataFresh2027/{module}/records/{recordId} {
