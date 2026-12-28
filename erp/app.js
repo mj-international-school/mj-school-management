@@ -1489,7 +1489,8 @@ async function renderStaffAttendance(){
     await setDoc(ref,data);
    }else{
     data.checkOutAt=eventAt;data.checkOutTime=t;data.checkOutPhoto=photo;data.status="Pending Verification";
-    try { await updateDoc(ref,data); }
+    // Send only the checkout fields. Keep the saved check-in and staff identity untouched.
+    try { await updateDoc(ref,{checkOutAt:data.checkOutAt,checkOutTime:data.checkOutTime,checkOutPhoto:data.checkOutPhoto,status:data.status,updatedAt:serverTimestamp(),updatedBy:user.uid}); }
     catch(writeError) { throw Error("ATTENDANCE_CHECKOUT_WRITE_DENIED: Firestore rejected the check-out update. " + (writeError?.message||String(writeError))); }
    }
    el("saPhoto").value="";
