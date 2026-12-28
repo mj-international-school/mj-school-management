@@ -101,7 +101,12 @@ service cloud.firestore {
            (name == 'personSchedules' &&
             ((resource.data.get('personId','') is string && teacherOwnsStaff(resource.data.get('personId',''))) ||
              (resource.data.get('personId','') == '' && resource.data.get('category','') in ['Teachers','All','Regular Teacher','Part-time Teacher','Non-academic Instructor']))) ||
-           (name == 'staff' && teacherOwnStaffRecord(recordId)))) ||
+           (name == 'staff' && teacherOwnStaffRecord(recordId)) ||
+           (name == 'staffAttendance' &&
+            (resource.data.get('staffUid','') == request.auth.uid ||
+             ownStaffAccount(resource.data.get('staffId',''), exists(staffRecordPath(resource.data.get('staffId',''))) ? get(staffRecordPath(resource.data.get('staffId',''))).data : {}))) ||
+           (name == 'staffLeaveLocks' &&
+            (recordId == profile().get('staffId', profile().get('employeeId', profile().get('employeeID', profile().get('loginId','')))))))) ||
         (currentRole in ['staff','other_staff'] && name == 'staff' &&
           (resource.data.get('employeeId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId',''))) ||
            resource.data.get('staffId','') == profile().get('staffId', profile().get('employeeId', profile().get('loginId','')))));
@@ -373,7 +378,11 @@ service cloud.firestore {
          staffData.get('uid','') == request.auth.uid ||
          staffData.get('authUid','') == request.auth.uid ||
          userData.get('staffId','') == staffId ||
+         userData.get('staffID','') == staffId ||
+         userData.get('staff_id','') == staffId ||
          userData.get('employeeId','') == staffId ||
+         userData.get('employeeID','') == staffId ||
+         userData.get('employee_id','') == staffId ||
          userData.get('loginId','') == staffId ||
          (request.auth.token.get('email','') is string && request.auth.token.get('email','') != '' && staffData.get('email','') == request.auth.token.get('email','')));
     }
