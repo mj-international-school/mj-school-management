@@ -33,6 +33,7 @@ try {
     await setDoc(doc(db, "users/vice-principal-b"), { role: "staff", category: "Vice Principal", active: true });
     await setDoc(doc(db, "users/vice-principal-display"), { role: "vice principal", active: true });
     await setDoc(doc(db, "users/teacher-category-a"), { role: "staff", designation: "Teacher", employeeID: "teacher-employee", active: true, assignedClasses: ["Class 5"] });
+    await setDoc(doc(db, "users/teacher-no-attendance-permission"), { role: "teacher", active: true });
     await setDoc(doc(db, "users/other-staff-a"), { role: "staff", staffType: "Other Staff", active: true });
     await setDoc(doc(db, "users/accountant-a"), { role: "accountant", active: true });
     await setDoc(doc(db, "users/custom-a"), { role: "staff", staffCategory: "Accountant", active: true });
@@ -74,6 +75,13 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal", userId: "principal-a" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/vp-002"), { staffId: "vp-002", staffCategory: "Vice Principal", userId: "vice-principal-a" });
     await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
+    await setDoc(doc(db, "schoolDataFresh2027/staffAttendance/records/staff-no-permission-2026-12-29"), {
+      id: "staff-no-permission-2026-12-29", staffId: "staff-no-permission", staffUid: "teacher-no-attendance-permission",
+      date: "2026-12-29", entryType: "Self", status: "Attendance Incomplete",
+      checkInAt: "2026-12-29T09:00:00.000Z", checkInTime: "09:00",
+      checkInPhoto: { path: "schoolSettings/staffAttendance/staff-no-permission/2026-12-29/in/test.jpg" },
+      updatedAt: new Date(), updatedBy: "teacher-no-attendance-permission"
+    });
     await setDoc(doc(db, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22"), {
       id: "teacher-1-2026-12-22", staffId: "teacher-1", staffUid: "teacher-a", staffName: "Teacher One",
       date: "2026-12-22", entryType: "Self", status: "Pending Verification",
@@ -229,6 +237,13 @@ try {
     checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-employee/2026-12-28/in/test.jpg" },
     updatedAt: serverTimestamp(), updatedBy: "teacher-category-a"
   }).catch(error => { throw error; });
+  console.log("TEST self check-out remains possible for an already checked-in staff UID");
+  const noPermissionStaff = env.authenticatedContext("teacher-no-attendance-permission").firestore();
+  await assertSucceeds(updateDoc(doc(noPermissionStaff, "schoolDataFresh2027/staffAttendance/records/staff-no-permission-2026-12-29"), {
+    checkOutAt: "2026-12-29T14:15:00.000Z", checkOutTime: "14:15",
+    checkOutPhoto: { path: "schoolSettings/staffAttendance/staff-no-permission/2026-12-29/out/test.jpg" },
+    status: "Pending Verification", updatedAt: serverTimestamp(), updatedBy: "teacher-no-attendance-permission"
+  }));
   console.log("TEST teacher photo check-in and check-out");
   const attendanceRef = doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026");
   await assertSucceeds(setDoc(attendanceRef, {
