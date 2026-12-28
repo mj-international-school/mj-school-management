@@ -568,19 +568,20 @@ service cloud.firestore {
         module == 'validationCentre' ? schoolDirector() :
         module == 'auditLogs' ? false :
         module == 'staffAttendance' ?
-          (resource.data.staffId is string &&
-           resource.data.staffUid == request.auth.uid &&
-           request.resource.data.staffId == resource.data.staffId &&
-           request.resource.data.staffUid == resource.data.staffUid &&
-           request.resource.data.id == recordId &&
-           request.resource.data.date == resource.data.date &&
-           resource.data.checkInAt is string &&
-           !(resource.data.checkOutAt is string) &&
-           request.resource.data.checkOutAt is string &&
-           request.resource.data.checkOutTime is string &&
-           request.resource.data.checkOutPhoto is map &&
-           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy']) &&
-           canWriteStaffAttendance(resource.data.staffId, 'edit')) :
+          (schoolDirector() ||
+           (resource.data.staffId is string &&
+            resource.data.staffUid == request.auth.uid &&
+            request.resource.data.staffId == resource.data.staffId &&
+            request.resource.data.staffUid == resource.data.staffUid &&
+            request.resource.data.id == recordId &&
+            request.resource.data.date == resource.data.date &&
+            resource.data.checkInAt is string &&
+            !(resource.data.checkOutAt is string) &&
+            request.resource.data.checkOutAt is string &&
+            request.resource.data.checkOutTime is string &&
+            request.resource.data.checkOutPhoto is map &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy']) &&
+            canWriteStaffAttendance(resource.data.staffId, 'edit'))) :
         module == 'staffLeaveLocks' ? false :
         module == 'leaveRequests' ? false :
         schoolPermission(module, 'edit') && !directorOnlyCollection(module) &&
