@@ -100,6 +100,41 @@ async function findStudentByAdmissionNo(admissionNo: string, accessToken: string
   return document ? firestoreFields(document) : null;
 }
 
+async function findStaffByIdentifier(staffId: string, accessToken: string) {
+  // Staff IDs are business identifiers (for example, 0001), not guaranteed
+  // to be Firestore document IDs. Resolve both the legacy direct-document
+  // layout and records whose Firestore document IDs were generated separately.
+  const direct = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
+  if (direct) return direct;
+
+  const parent = `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/schoolDataFresh2027/staff`;
+  for (const fieldName of ["staffId", "employeeId", "staffID", "employeeID", "loginId", "loginID"]) {
+    const response = await fetch(`https://firestore.googleapis.com/v1/${parent}:runQuery`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: "records" }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: fieldName },
+              op: "EQUAL",
+              value: { stringValue: staffId },
+            },
+          },
+          limit: 2,
+        },
+      }),
+    });
+    if (!response.ok) throw new Error("Could not resolve the staff master record");
+    const results = await response.json();
+    const documents = Array.isArray(results) ? results.filter((item: any) => item.document).map((item: any) => item.document) : [];
+    if (documents.length > 1) throw new Error("Duplicate staff identifiers found. Ask the Director to correct the Staff master.");
+    if (documents.length === 1) return firestoreFields(documents[0]);
+  }
+  return null;
+}
+
 function permissionModule(folder: string) {
   if (folder === "academicAttachments" || folder === "academic-work") return "aiAcademics";
   if (folder === "school-documents") return "schoolDocuments";
@@ -269,7 +304,7 @@ Deno.serve(async (request) => {
 
     if (isStaffProfile) {
       const staffId = parts[1];
-      const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
+      const staff = await findStaffByIdentifier(staffId, accessToken);
       if (!staff) return respond(403, { error: "Staff record not found" });
       const allowed = isDirector || permissionAllowed(settings, uid, role, "staff", operation === "download" ? "view" : operation === "delete" ? "delete" : "add") || (operation === "upload" && permissionAllowed(settings, uid, role, "staff", "edit"));
       if (!allowed) return respond(403, { error: "Your staff profile document permission does not allow this action" });
