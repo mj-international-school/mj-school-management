@@ -396,10 +396,7 @@ service cloud.firestore {
           ownStaffAccount(staffId, staffData) && staffAttendancePermission(actionName)));
     }
     function shortCircuitReadAccess(module) {
-      let userData = profile();
-      let storedRole = userData.get('role', '');
-      let category = userData.get('staffCategory', userData.get('designation', userData.get('category', userData.get('staffType', ''))));
-      let currentRole = storedRole == 'staff' && category in ['Teacher','teacher'] ? 'teacher' : storedRole;
+      let currentRole = role();
       return currentRole == 'parent' ?
         (module == 'homework' ?
           (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework()) :
@@ -408,8 +405,10 @@ service cloud.firestore {
         currentRole == 'student' ?
           (module in ['homework','classwork','holidayHomework'] ?
             (schoolPermission(module, 'view') && studentCanReadPublishedAcademicWork(module)) : false) :
-        currentRole == 'teacher' && module == 'attendance' ?
-          (schoolPermission('attendance', 'view') && resource.data.get('className', resource.data.get('cls', '')) in profile().get('assignedClasses', [])) :
+        currentRole in ['teacher','principal','vice_principal'] && module == 'attendance' ?
+          (staffAttendancePermission('view') &&
+           (currentRole != 'teacher' ||
+            resource.data.get('className', resource.data.get('cls', '')) in profile().get('assignedClasses', []))) :
         false;
     }
     // Keep staff attendance writes on a dedicated, narrow rule path. The
