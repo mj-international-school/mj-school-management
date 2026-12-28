@@ -25,17 +25,52 @@ service firebase.storage {
     function staffRecord(staffId) {
       return firestore.get(staffPath(staffId)).data;
     }
-    function linkedTeacher(staffId) {
-      return activeUser() && userRole() == 'teacher' && firestore.exists(staffPath(staffId)) &&
-        (staffId == request.auth.uid || staffRecord(staffId).get('userId','') == request.auth.uid ||
-         staffRecord(staffId).get('uid','') == request.auth.uid ||
-         staffRecord(staffId).get('authUid','') == request.auth.uid ||
+    function linkedStaff(staffId) {
+      let userDoc = /databases/(default)/documents/users/$(request.auth.uid);
+      let staffDocExists = firestore.exists(staffPath(staffId));
+      let staffData = staffDocExists ? staffRecord(staffId) : {};
+      let userData = firestore.exists(userDoc) ? firestore.get(userDoc).data : {};
+      return activeUser() && staffId is string &&
+        (staffId == request.auth.uid ||
+         staffData.get('userId','') == request.auth.uid ||
+         staffData.get('uid','') == request.auth.uid ||
+         staffData.get('authUid','') == request.auth.uid ||
+         userData.get('staffId','') == staffId ||
+         userData.get('staffID','') == staffId ||
+         userData.get('staff_id','') == staffId ||
+         userData.get('employeeId','') == staffId ||
+         userData.get('employeeID','') == staffId ||
+         userData.get('employee_id','') == staffId ||
+         userData.get('loginId','') == staffId ||
          (request.auth.token.get('email','') is string &&
-          request.auth.token.get('email','') != '' && staffRecord(staffId).get('email','') == request.auth.token.get('email','')));
+          request.auth.token.get('email','') != '' && staffData.get('email','') == request.auth.token.get('email','')));
+    }
+    function staffAttendancePermission(actionName) {
+      let settingsPath = /databases/(default)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = firestore.exists(settingsPath) ? firestore.get(settingsPath).data : {};
+      let userModules = settings.get('users', {}).get(request.auth.uid, {});
+      let roleModules = settings.get('roles', {}).get(userRole(), {});
+      let userScreenAction = userModules.get('screen_staff_attendance_staffAttendance', {}).get(actionName, null);
+      let userCollectionAction = userModules.get('staffAttendance', {}).get(actionName, null);
+      let userLegacyAction = userModules.get('attendance', {}).get(actionName, null);
+      let roleScreenAction = roleModules.get('screen_staff_attendance_staffAttendance', {}).get(actionName, null);
+      let roleCollectionAction = roleModules.get('staffAttendance', {}).get(actionName, null);
+      let roleLegacyAction = roleModules.get('attendance', {}).get(actionName, null);
+      let userAction = userScreenAction is bool ? userScreenAction :
+        (userCollectionAction is bool ? userCollectionAction : userLegacyAction);
+      let roleAction = roleScreenAction is bool ? roleScreenAction :
+        (roleCollectionAction is bool ? roleCollectionAction : roleLegacyAction);
+      return schoolDirector() || (userRole() != '' &&
+        (userAction is bool ? userAction == true : roleAction == true));
     }
     function managerCanMark(staffId) {
       return schoolDirector() || (schoolManager() && firestore.exists(staffPath(staffId)) &&
         !(staffRecord(staffId).get('staffCategory','') in ['Principal','Vice Principal']));
+    }
+    function canUploadStaffAttendance(staffId) {
+      return schoolDirector() ||
+        (linkedStaff(staffId) && staffAttendancePermission('add')) ||
+        (managerCanMark(staffId) && staffAttendancePermission('add'));
     }
     function validImage() {
       return request.resource != null && request.resource.size < 5 * 1024 * 1024 &&
@@ -62,9 +97,8 @@ service firebase.storage {
 
     // Teacher attendance selfies: teachers may access only their linked staff record.
     match /schoolSettings/staffAttendance/{staffId}/{date}/{kind}/{fileName} {
-      allow read: if schoolManager() || linkedTeacher(staffId);
-      allow create, update: if validImage() &&
-        (schoolDirector() || managerCanMark(staffId) || linkedTeacher(staffId));
+      allow read: if schoolManager() || linkedStaff(staffId);
+      allow create, update: if validImage() && canUploadStaffAttendance(staffId);
       allow delete: if schoolDirector();
     }
 
