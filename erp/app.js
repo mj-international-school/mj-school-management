@@ -1468,7 +1468,9 @@ async function renderStaffAttendance(){
    // collection snapshot captured when this page was rendered.
    let old=null;
    if(kind==="out"){
-    const fresh=await getDoc(ref);
+    let fresh;
+    try { fresh=await getDoc(ref); }
+    catch(readError) { throw Error("ATTENDANCE_READ_DENIED: could not read your saved check-in. " + (readError?.message||String(readError))); }
     old=fresh.exists()?fresh.data():null;
     if(!old?.checkInAt)throw Error("Check-in must be recorded before check-out.");
     if(old.checkOutAt)throw Error("Check-out already exists. Refresh attendance to see the saved record.");
@@ -1478,14 +1480,17 @@ async function renderStaffAttendance(){
    const now=new Date(),eventAt=now.toISOString(),t=now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:false});
    if(kind==="out"){const savedInAt=old.checkInAt?.toDate?old.checkInAt.toDate():new Date(old.checkInAt);if(!old.checkInTime||t<=old.checkInTime||!Number.isFinite(savedInAt.getTime())||new Date(eventAt).getTime()<=savedInAt.getTime())throw Error("Check-out must be later than the saved check-in. Refresh attendance if the saved check-in time is invalid.");}
    msg.textContent=kind==="in"?"Uploading check-in photo…":"Uploading check-out photo…";
-   const photo=await up(photoFile,id,date,kind);
+   let photo;
+   try { photo=await up(photoFile,id,date,kind); }
+   catch(uploadError) { throw Error("ATTENDANCE_PHOTO_UPLOAD_FAILED: " + (uploadError?.message||String(uploadError))); }
    const data={id,staffId:id,staffName:nm(p),date,entryType:"Self",status:"Attendance Incomplete",updatedAt:serverTimestamp(),updatedBy:user.uid,staffUid:user.uid};
    if(kind==="in"){
     data.checkInAt=eventAt;data.checkInTime=t;data.checkInPhoto=photo;data.createdAt=serverTimestamp();
     await setDoc(ref,data);
    }else{
     data.checkOutAt=eventAt;data.checkOutTime=t;data.checkOutPhoto=photo;data.status="Pending Verification";
-    await updateDoc(ref,data);
+    try { await updateDoc(ref,data); }
+    catch(writeError) { throw Error("ATTENDANCE_CHECKOUT_WRITE_DENIED: Firestore rejected the check-out update. " + (writeError?.message||String(writeError))); }
    }
    el("saPhoto").value="";
    msg.textContent=kind==="in"?"Check-in saved; check-out is now available.":"Check-out saved; pending verification.";
