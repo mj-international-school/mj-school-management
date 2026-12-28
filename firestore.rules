@@ -395,6 +395,14 @@ service cloud.firestore {
          (currentRole in ['principal','vice_principal','teacher'] &&
           ownStaffAccount(staffId, staffData) && staffAttendancePermission(actionName)));
     }
+    function teacherOwnsStaffAttendanceRecord(recordId) {
+      let staffId = resource.data.get('staffId', '');
+      let staffPath = staffRecordPath(staffId);
+      let staffData = exists(staffPath) ? get(staffPath).data : {};
+      return role() == 'teacher' && staffAttendancePermission('view') &&
+        (resource.data.get('staffUid', '') == request.auth.uid ||
+         ownStaffAccount(staffId, staffData));
+    }
     function shortCircuitReadAccess(module) {
       let currentRole = role();
       return currentRole == 'parent' ?
@@ -497,6 +505,7 @@ service cloud.firestore {
       // Keep published academic-work access on a short path. This avoids
       // evaluating the full generic role-scope tree for every student read.
       allow get, list: if
+        (module == 'staffAttendance' && teacherOwnsStaffAttendanceRecord(recordId)) ||
         (module == 'staffLeaveLocks' && role() == 'teacher' &&
          ownStaffAccount(recordId, exists(staffRecordPath(recordId)) ? get(staffRecordPath(recordId)).data : {})) ||
         (module in ['homework','classwork','holidayHomework','attendance'] && shortCircuitReadAccess(module)) || (
