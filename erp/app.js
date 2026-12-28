@@ -1455,7 +1455,7 @@ async function renderStaffAttendance(){
    if(kind==="out"){
     const fresh=await getDoc(ref);
     old=fresh.exists()?fresh.data():null;
-    if(!old?.checkInAt)throw Error("Check-in must be recorded before check-out. Refresh attendance and try again.");
+    if(!old?.checkInAt)throw Error("Check-in must be recorded before check-out.");
     if(old.checkOutAt)throw Error("Check-out already exists. Refresh attendance to see the saved record.");
    }
    const photoFile=el("saPhoto").files[0];
