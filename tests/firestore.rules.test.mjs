@@ -32,7 +32,7 @@ try {
     await setDoc(doc(db, "users/vice-principal-a"), { role: "staff", staffCategory: "Vice Principal", employeeId: "vp-002", active: true });
     await setDoc(doc(db, "users/vice-principal-b"), { role: "staff", category: "Vice Principal", active: true });
     await setDoc(doc(db, "users/vice-principal-display"), { role: "vice principal", active: true });
-    await setDoc(doc(db, "users/teacher-category-a"), { role: "staff", designation: "Teacher", active: true, assignedClasses: ["Class 5"] });
+    await setDoc(doc(db, "users/teacher-category-a"), { role: "staff", designation: "Teacher", employeeID: "teacher-employee", active: true, assignedClasses: ["Class 5"] });
     await setDoc(doc(db, "users/other-staff-a"), { role: "staff", staffType: "Other Staff", active: true });
     await setDoc(doc(db, "users/accountant-a"), { role: "accountant", active: true });
     await setDoc(doc(db, "users/custom-a"), { role: "staff", staffCategory: "Accountant", active: true });
