@@ -216,6 +216,19 @@ try {
   await assertFails(setDoc(doc(vicePrincipalSelfDb, "schoolDataFresh2027/staffAttendance/records/principal-1-2026-12-17"), {
     staffId: "principal-1", staffName: "Principal One", staffCategory: "Principal", date: "2026-12-17", entryType: "Proxy", recordType: "staffAttendance"
   }));
+  console.log("TEST teacher can read only own staff attendance and own leave lock");
+  await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-2026-12-22")));
+  await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-2-2026-12-22")));
+  await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/staffLeaveLocks/records/teacher-1")));
+  await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/staffLeaveLocks/records/teacher-2")));
+  const teacherCategoryDb = env.authenticatedContext("teacher-category-a").firestore();
+  await setDoc(doc(teacherCategoryDb, "schoolDataFresh2027/staffAttendance/records/teacher-employee-2026-12-28"), {
+    id: "teacher-employee-2026-12-28", staffId: "teacher-employee", staffUid: "teacher-category-a",
+    date: "2026-12-28", entryType: "Self", status: "Attendance Incomplete",
+    checkInAt: "2026-12-28T09:30:00.000Z", checkInTime: "09:30",
+    checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-employee/2026-12-28/in/test.jpg" },
+    updatedAt: serverTimestamp(), updatedBy: "teacher-category-a"
+  }).catch(error => { throw error; });
   console.log("TEST teacher photo check-in and check-out");
   const attendanceRef = doc(teacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026");
   await assertSucceeds(setDoc(attendanceRef, {
