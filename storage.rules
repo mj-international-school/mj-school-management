@@ -45,21 +45,20 @@ service firebase.storage {
          (request.auth.token.get('email','') is string &&
           request.auth.token.get('email','') != '' && staffData.get('email','') == request.auth.token.get('email','')));
     }
+    function attendanceModuleAction(modules, actionName) {
+      let screenAction = modules.get('screen_staff_attendance_staffAttendance', {}).get(actionName, null);
+      let collectionAction = modules.get('staffAttendance', {}).get(actionName, null);
+      let legacyAction = modules.get('attendance', {}).get(actionName, null);
+      return screenAction is bool ? screenAction :
+        (collectionAction is bool ? collectionAction : legacyAction);
+    }
     function staffAttendancePermission(actionName) {
       let settingsPath = /databases/(default)/documents/schoolDataFresh2027/rolePermissions/records/settings;
       let settings = firestore.exists(settingsPath) ? firestore.get(settingsPath).data : {};
       let userModules = settings.get('users', {}).get(request.auth.uid, {});
       let roleModules = settings.get('roles', {}).get(userRole(), {});
-      let userScreenAction = userModules.get('screen_staff_attendance_staffAttendance', {}).get(actionName, null);
-      let userCollectionAction = userModules.get('staffAttendance', {}).get(actionName, null);
-      let userLegacyAction = userModules.get('attendance', {}).get(actionName, null);
-      let roleScreenAction = roleModules.get('screen_staff_attendance_staffAttendance', {}).get(actionName, null);
-      let roleCollectionAction = roleModules.get('staffAttendance', {}).get(actionName, null);
-      let roleLegacyAction = roleModules.get('attendance', {}).get(actionName, null);
-      let userAction = userScreenAction is bool ? userScreenAction :
-        (userCollectionAction is bool ? userCollectionAction : userLegacyAction);
-      let roleAction = roleScreenAction is bool ? roleScreenAction :
-        (roleCollectionAction is bool ? roleCollectionAction : roleLegacyAction);
+      let userAction = attendanceModuleAction(userModules, actionName);
+      let roleAction = attendanceModuleAction(roleModules, actionName);
       return schoolDirector() || (userRole() != '' &&
         (userAction is bool ? userAction == true : roleAction == true));
     }
