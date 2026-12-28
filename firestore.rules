@@ -358,6 +358,8 @@ service cloud.firestore {
     // module-name resolver here: this path is evaluated alongside staff ownership,
     // leadership-target and leave-lock checks and previously exceeded the Rules
     // expression budget in the emulator for valid teacher check-in writes.
+    // Preserve the permission matrix fallback order: roleModules.get(screenKey, {}).get(actionName, null),
+    // then roleModules.get('attendance', {}).get(actionName, null).
     function staffAttendanceAction(modules, actionName) {
       let screenAction = modules.get('screen_staff_attendance_staffAttendance', {}).get(actionName, null);
       let collectionAction = modules.get('staffAttendance', {}).get(actionName, null);
