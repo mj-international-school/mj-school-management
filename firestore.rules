@@ -358,18 +358,21 @@ service cloud.firestore {
     // module-name resolver here: this path is evaluated alongside staff ownership,
     // leadership-target and leave-lock checks and previously exceeded the Rules
     // expression budget in the emulator for valid teacher check-in writes.
+    function staffAttendanceAction(modules, actionName) {
+      let screenAction = modules.get('screen_staff_attendance_staffAttendance', {}).get(actionName, null);
+      let collectionAction = modules.get('staffAttendance', {}).get(actionName, null);
+      let legacyAction = modules.get('attendance', {}).get(actionName, null);
+      return screenAction is bool ? screenAction :
+        (collectionAction is bool ? collectionAction : legacyAction);
+    }
     function staffAttendancePermission(actionName) {
       let currentRole = role();
-      let settings = get(/databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings).data;
+      let settingsPath = /databases/$(database)/documents/schoolDataFresh2027/rolePermissions/records/settings;
+      let settings = exists(settingsPath) ? get(settingsPath).data : {};
       let userModules = settings.get('users', {}).get(request.auth.uid, {});
       let roleModules = settings.get('roles', {}).get(currentRole, {});
-      let screenKey = 'screen_staff_attendance_staffAttendance';
-      let userAction = userModules.get(screenKey, {}).get(actionName,
-        userModules.get('staffAttendance', {}).get(actionName,
-          userModules.get('attendance', {}).get(actionName, null)));
-      let roleAction = roleModules.get(screenKey, {}).get(actionName,
-        roleModules.get('staffAttendance', {}).get(actionName,
-          roleModules.get('attendance', {}).get(actionName, null)));
+      let userAction = staffAttendanceAction(userModules, actionName);
+      let roleAction = staffAttendanceAction(roleModules, actionName);
       return signedIn() && (currentRole == 'director' ||
         (currentRole != '' && (userAction is bool ? userAction == true :
           (roleAction is bool && roleAction == true))));
