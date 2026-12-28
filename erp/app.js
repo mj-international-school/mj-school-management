@@ -1476,7 +1476,7 @@ async function renderStaffAttendance(){
    const photoFile=el("saPhoto").files[0];
    if(!photoFile||!photoFile.type.startsWith("image/"))throw Error("A photo is required for check-in and check-out.");
    const now=new Date(),eventAt=now.toISOString(),t=now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:false});
-   if(kind==="out"&&(!old.checkInTime||t<=old.checkInTime||new Date(eventAt).getTime()<=new Date(old.checkInAt).getTime()))throw Error("Check-out must be later than check-in.");
+   if(kind==="out"){const savedInAt=old.checkInAt?.toDate?old.checkInAt.toDate():new Date(old.checkInAt);if(!old.checkInTime||t<=old.checkInTime||!Number.isFinite(savedInAt.getTime())||new Date(eventAt).getTime()<=savedInAt.getTime())throw Error("Check-out must be later than the saved check-in. Refresh attendance if the saved check-in time is invalid.");}
    msg.textContent=kind==="in"?"Uploading check-in photo…":"Uploading check-out photo…";
    const photo=await up(photoFile,id,date,kind);
    const data={id,staffId:id,staffName:nm(p),date,entryType:"Self",status:"Attendance Incomplete",updatedAt:serverTimestamp(),updatedBy:user.uid,staffUid:user.uid};
