@@ -501,11 +501,12 @@ service cloud.firestore {
         (schoolDirector() ?
           (!staffLeaveLocked(resource.data.staffId, resource.data.date) || directorAbsentOverride()) :
           ((canWriteStaffAttendance(resource.data.staffId, 'add') ||
-            (role() == 'teacher' && resource.data.get('staffUid', '') == request.auth.uid &&
+            (role() in ['teacher','staff','other_staff','employee','support_staff'] &&
+             resource.data.get('staffUid', '') == request.auth.uid &&
              staffAttendancePermission('add'))) &&
            !staffLeaveLocked(resource.data.staffId, resource.data.date) &&
-           (role() == 'teacher' ?
-             ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
+           (role() in ['teacher','staff','other_staff','employee','support_staff'] ?
+             (resource.data.get('staffUid', '') == request.auth.uid &&
               request.resource.data.get('checkOutAt', '') is string &&
               (resource.data.get('checkInAt', null) is string || resource.data.get('checkInAt', null) is timestamp) &&
               request.resource.data.get('checkInAt', null) == resource.data.get('checkInAt', null) &&
