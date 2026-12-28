@@ -500,7 +500,9 @@ service cloud.firestore {
         recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
         (schoolDirector() ?
           (!staffLeaveLocked(resource.data.staffId, resource.data.date) || directorAbsentOverride()) :
-          (canWriteStaffAttendance(resource.data.staffId, 'add') &&
+          ((canWriteStaffAttendance(resource.data.staffId, 'add') ||
+            (role() == 'teacher' && resource.data.get('staffUid', '') == request.auth.uid &&
+             staffAttendancePermission('add'))) &&
            !staffLeaveLocked(resource.data.staffId, resource.data.date) &&
            (role() == 'teacher' ?
              ((!('staffUid' in resource.data) || resource.data.staffUid == request.auth.uid) &&
