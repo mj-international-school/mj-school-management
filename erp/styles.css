@@ -210,3 +210,6 @@ tbody tr:hover{background:#f8faff}
 
 /* Human Resources: mobile directory and editor usability */
 @media(max-width:650px){.module-head{align-items:stretch;flex-direction:column}.module-head>.form-actions{width:100%;display:grid;grid-template-columns:1fr}.module-head>.form-actions button{width:100%;min-height:44px}.hr-profile{scroll-margin-top:12px}.hr-profile .form-actions button{width:100%;min-height:44px}.hr-profile input,.hr-profile select{min-height:42px}}
+
+.mobile-table-hint{display:none}
+@media(max-width:650px){.mobile-table-hint{display:block;margin:7px 0 10px;font-size:10px;color:#78859a}.staff-attendance-table{overflow-x:auto;-webkit-overflow-scrolling:touch}}
