@@ -500,24 +500,30 @@ service cloud.firestore {
         recordId == request.resource.data.staffId + '-' + request.resource.data.date &&
         (schoolDirector() ?
           (!staffLeaveLocked(resource.data.staffId, resource.data.date) || directorAbsentOverride()) :
-          ((canWriteStaffAttendance(resource.data.staffId, 'add') ||
-            (role() in ['teacher','staff','other_staff','employee','support_staff'] &&
-             resource.data.get('staffUid', '') == request.auth.uid &&
-             staffAttendancePermission('add'))) &&
-           !staffLeaveLocked(resource.data.staffId, resource.data.date) &&
-           (role() in ['teacher','staff','other_staff','employee','support_staff'] ?
+          (!staffLeaveLocked(resource.data.staffId, resource.data.date) &&
+           (
+             // A staff member who successfully checked in must be able to check out
+             // their own record even if the permission matrix changes mid-shift.
+             // This path cannot edit identity, check-in evidence, or any other fields.
              (resource.data.get('staffUid', '') == request.auth.uid &&
+              request.resource.data.get('staffUid', '') == request.auth.uid &&
+              resource.data.get('checkInAt', null) is string &&
+              !(resource.data.get('checkOutAt', null) is string) &&
               request.resource.data.get('checkOutAt', '') is string &&
-              (resource.data.get('checkInAt', null) is string || resource.data.get('checkInAt', null) is timestamp) &&
-              request.resource.data.get('checkInAt', null) == resource.data.get('checkInAt', null) &&
-              (resource.data.get('checkInAt', null) is timestamp || request.resource.data.get('checkOutAt', '') > resource.data.get('checkInAt', '')) &&
+              request.resource.data.get('checkOutAt', '') > resource.data.get('checkInAt', '') &&
               request.resource.data.get('checkOutTime', '') is string &&
               resource.data.get('checkInTime', '') is string &&
               request.resource.data.get('checkOutTime', '') > resource.data.get('checkInTime', '') &&
               request.resource.data.get('checkOutPhoto', {}).get('path', '') is string &&
               request.resource.data.get('checkOutPhoto', {}).get('path', '') != '' &&
               request.resource.data.get('status', '') == 'Pending Verification' &&
-              request.resource.data.get('updatedAt', null) is timestamp) : true)));
+              request.resource.data.get('updatedAt', null) is timestamp &&
+              request.resource.data.get('updatedBy', '') == request.auth.uid &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy'])) ||
+             // Manager attendance corrections continue to use Director-controlled permissions.
+             (canWriteStaffAttendance(resource.data.staffId, 'add') &&
+              role() in ['principal','vice_principal'])
+           )));
     }
 
     match /schoolDataFresh2027/{module}/records/{recordId} {
