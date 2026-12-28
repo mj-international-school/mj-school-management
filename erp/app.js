@@ -1377,7 +1377,7 @@ async function renderStaffAttendance(){
   isTeacher?Promise.resolve([]):getRows("staff",5000),
   isTeacher?Promise.all([
    getDocs(query(path("staffAttendance"),where("staffUid","==",user.uid),limit(10000))).then(s=>s.docs.map(d=>({id:d.id,...d.data()}))),
-   ...ownStaffIds.map(id=>getDocs(query(path("staffAttendance"),where("staffId","==",id),limit(10000))).then(s=>s.docs.map(d=>({id:d.id,...d.data()})))
+   ...ownStaffIds.map(id=>getDocs(query(path("staffAttendance"),where("staffId","==",id),limit(10000))).then(s=>s.docs.map(d=>({id:d.id,...d.data()}))))
   ]).then(groups=>{const unique=new Map();groups.flat().forEach(row=>unique.set(row.id||String(row.staffId)+"-"+String(row.date),row));return [...unique.values()]}):getRows("staffAttendance",10000),
   isTeacher?Promise.resolve([]):getRows("leaveRequests",10000)
  ]),allowed=can("staffAttendance","add");
