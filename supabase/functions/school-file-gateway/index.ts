@@ -313,7 +313,7 @@ Deno.serve(async (request) => {
     if (isStaffAttendance) {
       const parts = path.split("/");
       const staffId = parts[2];
-      const staff = await getFirestoreDocument(`schoolDataFresh2027/staff/records/${staffId}`, accessToken);
+      const staff = await findStaffByIdentifier(staffId, accessToken);
       if (!staff) return respond(403, { error: "Staff record not found" });
       const email = typeof payload.email === "string" ? payload.email : "";
       const linkedTeacher = role === "teacher" &&
