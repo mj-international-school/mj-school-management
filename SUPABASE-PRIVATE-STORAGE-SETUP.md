@@ -28,7 +28,8 @@ The migration creates or updates only the private `school-private-files` bucket 
 
 - The app still uses Firebase Storage. No application file operation has been switched to Supabase.
 - Existing Firebase Storage files and Firestore references remain untouched. Legacy Firebase URLs must remain readable.
-- Academic attachment permissions are read from the Director-managed role-permission document. Their exact runtime behavior still needs tests against real test accounts.
+- Every non-Director file operation is deny-by-default and requires an explicit boolean grant in the Director-managed role-permission document. A user-specific boolean overrides the role setting; missing or non-boolean settings deny access. There are no Principal, Vice Principal, Teacher, Student or other staff defaults.
+- Academic attachments use the `aiAcademics` permission module; staff attendance photos use the `attendance` permission module; school artwork downloads use `schoolDetails.view`. Existing resource-specific restrictions remain additional checks, not alternate permission grants.
 - Staff attendance checks depend on the Firestore staff-record path and field names; those assumptions need runtime verification.
 - School identity artwork writes are Director-only. Student draft, student record and purchase-bill paths are not enabled by this gateway.
 - Upload uses `upsert: false`; replacing an existing object is not currently supported. This needs an explicit safe replacement design before app integration.
@@ -38,4 +39,4 @@ The migration creates or updates only the private `school-private-files` bucket 
 
 ## Deployment and verification
 
-Before deployment, validate the exact secret configuration and Firestore document paths. Then deploy only to the Supabase project, not the live school app. Use test accounts and sample files to verify authentication, upload, download, deletion, denied access, expiry and object privacy. Do not merge the feature branch or change the app's Firebase Storage integration until all relevant tests pass.
+Before deployment, validate the exact secret configuration and Firestore document paths. Then deploy only to the Supabase project, not the live school app. Use test accounts and sample files to verify authentication, explicit grants, missing-setting denial for every role, user-specific deny overrides, upload, download, deletion, signed-URL expiry and object privacy. Attendance photo uploads must be explicitly granted under `attendance.add`; downloads require `attendance.view`. Do not enable app integration until these runtime tests pass. Do not merge the feature branch or change the app's Firebase Storage integration until all relevant tests pass.
