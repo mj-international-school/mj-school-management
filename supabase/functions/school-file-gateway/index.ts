@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, importPKCS8, SignJWT, jwtVerify } from "npm:jose@5";
+import { permissionAllowed } from "./permissions.ts";
 
 const FIREBASE_PROJECT_ID = "mj-international-sch";
 const FIREBASE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
@@ -79,16 +80,6 @@ function permissionModule(folder: string) {
   if (folder === "academicAttachments") return "aiAcademics";
   if (folder === "schoolSettings") return "schoolDetails";
   return null;
-}
-
-// File access is deny-by-default. A user-specific boolean takes precedence
-// over the role setting; absent settings never inherit role-based defaults.
-function permissionAllowed(settings: any, uid: string, role: string, module: string, action: string) {
-  if (role === "director") return true;
-  const userValue = settings?.users?.[uid]?.[module]?.[action];
-  const roleValue = settings?.roles?.[role]?.[module]?.[action];
-  const explicit = typeof userValue === "boolean" ? userValue : roleValue;
-  return explicit === true;
 }
 
 function validPath(path: unknown) {
