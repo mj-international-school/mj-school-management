@@ -1388,6 +1388,21 @@ async function renderStaffAttendance(){
  const isDirector=role==="director";
  const isLeadership=role==="principal"||role==="vice principal"||role==="vice-principal";
  const activeStaff=staffRows.filter(p=>!["inactive","left","terminated","resigned"].includes(String(p.status||"Active").trim().toLowerCase()));
+ // Keep the restricted attendance directory synchronised from the Director's
+ // authoritative HR staff list whenever the Director opens Staff Attendance.
+ // Teachers read this projection only; they never receive access to HR records.
+ if(isDirector&&activeStaff.length){
+  const directoryBatch=firestoreWriteBatch(db);
+  for(const p of activeStaff){
+   const sid=String(p.id||p.staffId||p.employeeId||"").trim();if(!sid)continue;
+   directoryBatch.set(doc(path("staffAttendanceDirectory"),sid),{
+    staffId:String(p.employeeId||p.staffId||sid),name:String(p.name||p.staffName||p.employeeId||sid),
+    designation:String(p.designation||""),staffCategory:String(p.staffCategory||""),
+    status:String(p.status||"Active"),active:true,updatedAt:serverTimestamp()
+   },{merge:true});
+  }
+  await directoryBatch.commit();
+ }
  const sameId=p=>ownStaffIds.includes(String(p.staffId||p.employeeId||p.id||p.loginId||"").trim());
  const sameUid=p=>String(p.uid||p.userId||p.authUid||p.authUID||"")===String(user.uid);
  let selfStaff=activeStaff.find(p=>sameUid(p)||sameId(p));
