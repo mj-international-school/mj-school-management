@@ -479,6 +479,19 @@ service cloud.firestore {
       allow delete: if schoolDirector();
     }
 
+    // Restricted staff directory for attendance proxy selection. Never expose HR master records here.
+    match /schoolDataFresh2027/staffAttendanceDirectory/records/{recordId} {
+      allow get, list: if schoolDirector() ||
+        (role() == 'teacher' && staffAttendancePermission('view'));
+      allow create, update: if
+        (schoolDirector() || schoolPermission('staff', 'add') || schoolPermission('staff', 'edit')) &&
+        request.resource.data.keys().hasOnly(['staffId','name','designation','staffCategory','status','active','updatedAt']) &&
+        request.resource.data.staffId is string &&
+        request.resource.data.name is string &&
+        request.resource.data.active is bool;
+      allow delete: if schoolDirector();
+    }
+
     match /schoolDataFresh2027/staffAttendance/records/{recordId} {
       allow get, list: if schoolDirector() ||
         (role() in ['principal','vice_principal'] && staffAttendancePermission('view')) ||

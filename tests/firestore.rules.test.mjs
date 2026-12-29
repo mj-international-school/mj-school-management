@@ -44,7 +44,7 @@ try {
         accountant: { approvalRequests: { view: true, add: true, edit: true }, accounts: { view: true } },
         principal: { attendance: { view: true, add: true, edit: true } },
         vice_principal: { attendance: { view: true, add: true, edit: true }, students: { view: true }, aiAcademics: { view: true } },
-        teacher: { attendance: { view: true, add: true, edit: true }, aiAcademics: { view: true } },
+        teacher: { staffAttendance: { view: true, add: true }, attendance: { view: true, add: true, edit: true }, aiAcademics: { view: true } },
         other_staff: { attendance: { view: true } },
         staff: { attendance: { view: true } },
       },
@@ -74,6 +74,15 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-2"), { staffId: "teacher-2", staffCategory: "Teacher", userId: "teacher-b" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal", userId: "principal-a" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/vp-002"), { staffId: "vp-002", staffCategory: "Vice Principal", userId: "vice-principal-a" });
+    console.log("TEST teacher proxy attendance reads only the restricted attendance directory");
+    await setDoc(doc(db, "schoolDataFresh2027/staffAttendanceDirectory/records/teacher-1"), { staffId: "teacher-1", name: "Teacher One", designation: "Teacher", staffCategory: "Teacher", status: "Active", active: true });
+    await setDoc(doc(db, "schoolDataFresh2027/staffAttendanceDirectory/records/teacher-2"), { staffId: "teacher-2", name: "Teacher Two", designation: "Teacher", staffCategory: "Teacher", status: "Active", active: true });
+    await setDoc(doc(db, "schoolDataFresh2027/staffAttendanceDirectory/records/vp-002"), { staffId: "vp-002", name: "Vice Principal", designation: "Vice Principal", staffCategory: "Vice Principal", status: "Active", active: true });
+    const teacherDirectory = await assertSucceeds(getDocs(collection(teacher, "schoolDataFresh2027/staffAttendanceDirectory/records")));
+    assert.equal(teacherDirectory.size, 3);
+    assert.ok(teacherDirectory.docs.every(x => Object.keys(x.data()).every(k => ["staffId","name","designation","staffCategory","status","active","updatedAt"].includes(k))));
+    await assertFails(getDocs(collection(teacher, "schoolDataFresh2027/staff/records")));
+    await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/staffAttendanceDirectory/records/teacher-3"), { staffId: "teacher-3", displayName: "Hidden", active: true }));
     await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
     await setDoc(doc(db, "schoolDataFresh2027/staffAttendance/records/staff-no-permission-2026-12-29"), {
       id: "staff-no-permission-2026-12-29", staffId: "staff-no-permission", staffUid: "teacher-no-attendance-permission",
