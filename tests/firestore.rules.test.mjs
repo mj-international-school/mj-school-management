@@ -44,7 +44,7 @@ try {
         accountant: { approvalRequests: { view: true, add: true, edit: true }, accounts: { view: true } },
         principal: { attendance: { view: true, add: true, edit: true } },
         vice_principal: { attendance: { view: true, add: true, edit: true }, students: { view: true }, aiAcademics: { view: true } },
-        teacher: { attendance: { view: true, add: true, edit: true }, aiAcademics: { view: true } },
+        teacher: { staff: { view: true }, attendance: { view: true, add: true, edit: true }, aiAcademics: { view: true } },
         other_staff: { attendance: { view: true } },
         staff: { attendance: { view: true } },
       },
@@ -74,6 +74,11 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/teacher-2"), { staffId: "teacher-2", staffCategory: "Teacher", userId: "teacher-b" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal", userId: "principal-a" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/vp-002"), { staffId: "vp-002", staffCategory: "Vice Principal", userId: "vice-principal-a" });
+    console.log("TEST teacher Staff View permission allows the staff list needed by proxy attendance");
+    const teacherStaffList = await assertSucceeds(getDocs(collection(auth("teacher-a"), "schoolDataFresh2027/staff/records")));
+    assert.ok(teacherStaffList.docs.some(x => x.id === "teacher-1"));
+    assert.ok(teacherStaffList.docs.some(x => x.id === "teacher-2"));
+    assert.ok(teacherStaffList.docs.some(x => x.id === "vp-002"));
     await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
     await setDoc(doc(db, "schoolDataFresh2027/staffAttendance/records/staff-no-permission-2026-12-29"), {
       id: "staff-no-permission-2026-12-29", staffId: "staff-no-permission", staffUid: "teacher-no-attendance-permission",
