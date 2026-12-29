@@ -5,9 +5,11 @@ on:
     branches:
       - feature/supabase-private-file-storage
       - feature/supabase-private-storage-clean
+      - security/director-only-file-permissions
   pull_request:
     branches:
       - fresh-app-rebuild
+      - feature/supabase-private-storage-clean
     paths:
       - "supabase/functions/school-file-gateway/**"
       - "supabase/config.toml"
