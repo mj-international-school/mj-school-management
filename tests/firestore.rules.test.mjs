@@ -75,7 +75,7 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/principal-1"), { staffId: "principal-1", staffCategory: "Principal", userId: "principal-a" });
     await setDoc(doc(db, "schoolDataFresh2027/staff/records/vp-002"), { staffId: "vp-002", staffCategory: "Vice Principal", userId: "vice-principal-a" });
     console.log("TEST teacher Staff View permission allows the staff list needed by proxy attendance");
-    const teacherStaffList = await assertSucceeds(getDocs(collection(auth("teacher-a"), "schoolDataFresh2027/staff/records")));
+    const teacherStaffList = await assertSucceeds(getDocs(collection(teacher, "schoolDataFresh2027/staff/records")));
     assert.ok(teacherStaffList.docs.some(x => x.id === "teacher-1"));
     assert.ok(teacherStaffList.docs.some(x => x.id === "teacher-2"));
     assert.ok(teacherStaffList.docs.some(x => x.id === "vp-002"));
