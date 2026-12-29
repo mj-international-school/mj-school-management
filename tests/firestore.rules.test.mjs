@@ -78,11 +78,6 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/staffAttendanceDirectory/records/teacher-1"), { staffId: "teacher-1", name: "Teacher One", designation: "Teacher", staffCategory: "Teacher", status: "Active", active: true });
     await setDoc(doc(db, "schoolDataFresh2027/staffAttendanceDirectory/records/teacher-2"), { staffId: "teacher-2", name: "Teacher Two", designation: "Teacher", staffCategory: "Teacher", status: "Active", active: true });
     await setDoc(doc(db, "schoolDataFresh2027/staffAttendanceDirectory/records/vp-002"), { staffId: "vp-002", name: "Vice Principal", designation: "Vice Principal", staffCategory: "Vice Principal", status: "Active", active: true });
-    const teacherDirectory = await assertSucceeds(getDocs(collection(teacher, "schoolDataFresh2027/staffAttendanceDirectory/records")));
-    assert.equal(teacherDirectory.size, 3);
-    assert.ok(teacherDirectory.docs.every(x => Object.keys(x.data()).every(k => ["staffId","name","designation","staffCategory","status","active","updatedAt"].includes(k))));
-    await assertFails(getDocs(collection(teacher, "schoolDataFresh2027/staff/records")));
-    await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/staffAttendanceDirectory/records/teacher-3"), { staffId: "teacher-3", displayName: "Hidden", active: true }));
     await setDoc(doc(db, "schoolDataFresh2027/otherStaff/records/driver-1"), { staffId: "driver-1", designation: "Driver" });
     await setDoc(doc(db, "schoolDataFresh2027/staffAttendance/records/staff-no-permission-2026-12-29"), {
       id: "staff-no-permission-2026-12-29", staffId: "staff-no-permission", staffUid: "teacher-no-attendance-permission",
@@ -182,6 +177,11 @@ try {
   await assertFails(updateDoc(historyRef, { decision: "Rejected" }));
   console.log("TEST teacher assigned class scope");
   const teacher = env.authenticatedContext("teacher-a").firestore();
+  const teacherDirectory = await assertSucceeds(getDocs(collection(teacher, "schoolDataFresh2027/staffAttendanceDirectory/records")));
+  assert.equal(teacherDirectory.size, 3);
+  assert.ok(teacherDirectory.docs.every(x => Object.keys(x.data()).every(k => ["staffId","name","designation","staffCategory","status","active","updatedAt"].includes(k))));
+  await assertFails(getDocs(collection(teacher, "schoolDataFresh2027/staff/records")));
+  await assertFails(setDoc(doc(teacher, "schoolDataFresh2027/staffAttendanceDirectory/records/teacher-3"), { staffId: "teacher-3", name: "Hidden", active: true }));
   await assertSucceeds(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class5-a")));
   await assertFails(getDoc(doc(teacher, "schoolDataFresh2027/attendance/records/class6-a")));
 
