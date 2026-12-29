@@ -485,9 +485,9 @@ service cloud.firestore {
         (role() == 'teacher' && staffAttendancePermission('view'));
       allow create, update: if
         (schoolDirector() || schoolPermission('staff', 'add') || schoolPermission('staff', 'edit')) &&
-        request.resource.data.keys().hasOnly(['staffId','displayName','designation','staffCategory','status','active','updatedAt']) &&
+        request.resource.data.keys().hasOnly(['staffId','name','designation','staffCategory','status','active','updatedAt']) &&
         request.resource.data.staffId is string &&
-        request.resource.data.displayName is string &&
+        request.resource.data.name is string &&
         request.resource.data.active is bool;
       allow delete: if schoolDirector();
     }
