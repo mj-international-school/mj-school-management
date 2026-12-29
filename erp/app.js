@@ -1391,14 +1391,18 @@ async function renderStaffAttendance(){
  // Keep the restricted attendance directory synchronised from the Director's
  // authoritative HR staff list whenever the Director opens Staff Attendance.
  // Teachers read this projection only; they never receive access to HR records.
- if(isDirector&&activeStaff.length){
+ if(isDirector&&staffRows.length){
+  // Rebuild the restricted attendance projection from the authoritative HR list.
+  // Include inactive rows with active:false so stale directory entries cannot remain selectable.
   const directoryBatch=firestoreWriteBatch(db);
-  for(const p of activeStaff){
+  for(const p of staffRows){
    const sid=String(p.id||p.staffId||p.employeeId||"").trim();if(!sid)continue;
+   const status=String(p.status||"Active").trim();
+   const active=!["inactive","left","terminated","resigned"].includes(status.toLowerCase());
    directoryBatch.set(doc(path("staffAttendanceDirectory"),sid),{
     staffId:String(p.employeeId||p.staffId||sid),name:String(p.name||p.staffName||p.employeeId||sid),
     designation:String(p.designation||""),staffCategory:String(p.staffCategory||""),
-    status:String(p.status||"Active"),active:true,updatedAt:serverTimestamp()
+    status,active,updatedAt:serverTimestamp()
    },{merge:true});
   }
   await directoryBatch.commit();
@@ -1818,7 +1822,7 @@ async function renderTimetableManager(){
 async function renderHumanResources(){
  if(!can("staff","view")){content.innerHTML='<div class="notice">No permission to view Human Resources.</div>';return}
  const rows=await getRows("staff",5000);
- if(can("staff","add")||can("staff","edit")){for(const p of rows){const sid=String(p.id||p.staffId||p.employeeId||"").trim();if(!sid)continue;await setDoc(doc(path("staffAttendanceDirectory"),sid),{staffId:String(p.employeeId||p.staffId||sid),name:String(p.name||p.staffName||p.employeeId||sid),designation:String(p.designation||""),staffCategory:String(p.staffCategory||""),status:String(p.status||"Active"),active:!["inactive","left","terminated","resigned"].includes(String(p.status||"Active").trim().toLowerCase()),updatedAt:serverTimestamp()},{merge:true});}}
+ if(String(profile?.role||"").trim().toLowerCase()==="director"||can("staff","add")||can("staff","edit")){const directoryBatch=firestoreWriteBatch(db);for(const p of rows){const sid=String(p.id||p.staffId||p.employeeId||"").trim();if(!sid)continue;const status=String(p.status||"Active").trim();directoryBatch.set(doc(path("staffAttendanceDirectory"),sid),{staffId:String(p.employeeId||p.staffId||sid),name:String(p.name||p.staffName||p.employeeId||sid),designation:String(p.designation||""),staffCategory:String(p.staffCategory||""),status,active:!["inactive","left","terminated","resigned"].includes(status.toLowerCase()),updatedAt:serverTimestamp()},{merge:true});}if(rows.length)await directoryBatch.commit();}
  const active=rows.filter(x=>!["Inactive","Left","Terminated","Resigned"].includes(String(x.status||"Active")));
  content.innerHTML='<div class="module-head"><div><p>Central staff master file: personal details, family, bank, identity, education, documents and employment history. Files are stored privately.</p></div><div class="form-actions">'+(can("staff","add")?'<button class="primary" id="hrAdd">＋ Add staff profile</button>':"")+'<button class="action" id="hrPrint">Print directory</button></div></div><div class="stats">'+stat("Total staff",rows.length,"All employee records","♙")+stat("Active",active.length,"Currently employed","✓")+stat("With documents",rows.filter(x=>(x.documents||[]).length).length,"Private files attached","▤")+stat("Incomplete profiles",rows.filter(x=>!x.name||!x.employeeId||!x.staffCategory||!x.designation||!x.mobile||!x.joiningDate).length,"Review required","!")+'</div><div class="panel"><div class="form-grid"><div class="field"><label>Search staff</label><input id="hrSearch" placeholder="Name, employee ID, mobile, designation"></div><div class="field"><label>Category</label><select id="hrCategory"><option value="">All categories</option><option>Teacher</option><option>Principal</option><option>Vice Principal</option><option>Office Staff</option><option>Driver</option><option>Sweeper</option><option>Other Staff</option></select></div></div></div><div class="table-wrap"><table><thead><tr><th>Photo</th><th>Employee</th><th>Designation / Category</th><th>Mobile</th><th>Joining date</th><th>Status</th><th>Documents</th><th>Actions</th></tr></thead><tbody id="hrRows"></tbody></table></div><div id="hrEditor"></div>';
  const tbody=$("#hrRows"),editor=$("#hrEditor");
