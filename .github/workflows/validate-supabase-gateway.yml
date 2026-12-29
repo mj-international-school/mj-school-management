@@ -29,3 +29,5 @@ jobs:
           deno-version: v2.x
       - name: Check gateway types and imports
         run: deno check --node-modules-dir=auto supabase/functions/school-file-gateway/index.ts
+      - name: Test Director-managed file permissions
+        run: deno test supabase/functions/school-file-gateway/permissions_test.ts
