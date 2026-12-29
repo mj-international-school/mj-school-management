@@ -12,3 +12,8 @@ export function isStaffOnLeave(staffId, date, leaveRows = []) {
     return /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= day && day <= to;
   });
 }
+
+/** True when a canonical staff-attendance record already contains a check-in. */
+export function hasStaffCheckIn(record = {}) {
+  return Boolean(record && (record.checkInAt || String(record.checkInTime ?? "").trim()));
+}
