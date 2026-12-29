@@ -81,30 +81,14 @@ function permissionModule(folder: string) {
   return null;
 }
 
-function defaultPermission(role: string, module: string, action: string) {
-  return role === "director" ||
-    (role === "principal" && ["students", "fees", "income", "attendance", "aiAcademics", "exams", "staff", "leaveRequests", "holidays", "inventory", "reports"].includes(module) && ["view", "add", "edit"].includes(action)) ||
-    (role === "vice_principal" && ["students", "attendance", "aiAcademics", "exams", "leaveRequests", "holidays", "reports"].includes(module) && ["view", "add", "edit"].includes(action)) ||
-    (["principal", "vice_principal", "teacher"].includes(role) && module === "academicAttachments" && action === "delete") ||
-    (role === "teacher" && (
-      (["students", "attendance", "aiAcademics", "exams", "leaveRequests", "holidays"].includes(module) && action === "view") ||
-      (["students", "attendance", "aiAcademics", "exams", "leaveRequests"].includes(module) && action === "add") ||
-      (["attendance", "aiAcademics", "exams"].includes(module) && action === "edit")
-    )) ||
-    (role === "student" && ["aiAcademics", "exams", "holidays"].includes(module) && action === "view");
-}
-
+// File access is deny-by-default. A user-specific boolean takes precedence
+// over the role setting; absent settings never inherit role-based defaults.
 function permissionAllowed(settings: any, uid: string, role: string, module: string, action: string) {
   if (role === "director") return true;
   const userValue = settings?.users?.[uid]?.[module]?.[action];
   const roleValue = settings?.roles?.[role]?.[module]?.[action];
   const explicit = typeof userValue === "boolean" ? userValue : roleValue;
-  if (module === "schoolDetails" && action === "view") return true;
-  if (module === "aiAcademics" && action === "delete" && ["principal", "vice_principal", "teacher"].includes(role)) return typeof explicit === "boolean" ? explicit : true;
-  if (["feeStructures", "feeDiscounts", "studentTransportFees"].includes(module) && role === "principal" && ["view", "add"].includes(action)) {
-    return typeof explicit === "boolean" ? explicit : true;
-  }
-  return typeof explicit === "boolean" ? explicit : defaultPermission(role, module, action);
+  return explicit === true;
 }
 
 function validPath(path: unknown) {
@@ -156,13 +140,13 @@ Deno.serve(async (request) => {
     const action = operation === "upload" ? "add" : operation === "delete" ? "delete" : "view";
     const settings = await getFirestoreDocument("schoolDataFresh2027/rolePermissions/records/settings", accessToken) || {};
     const isDirector = uid === DIRECTOR_BOOTSTRAP_UID || role === "director";
-    // Match storage.rules: academic attachments are limited to Director,
-    // Principal, Vice Principal and Teacher accounts. Student overrides must
-    // never grant access to this storage path.
-    if (isAcademicAttachment && !isDirector &&
-        (!["principal", "vice_principal", "teacher"].includes(role) ||
-         !permissionAllowed(settings, uid, role, "aiAcademics", action))) {
-      return respond(403, { error: "The Director-managed academic attachment permission does not allow this action" });
+    // Every non-Director file operation requires an explicit Director-managed
+    // permission. Staff-attendance files use the attendance permission module;
+    // all other paths use their mapped file module. Resource-specific checks
+    // below remain additional restrictions, never alternate grants.
+    const accessModule = isStaffAttendance ? "attendance" : module;
+    if (!isDirector && !permissionAllowed(settings, uid, role, accessModule, action)) {
+      return respond(403, { error: "The Director has not granted this file permission" });
     }
     if (isSchoolArtwork && operation !== "download" && !isDirector) {
       return respond(403, { error: "Only the Director can change school identity artwork" });
