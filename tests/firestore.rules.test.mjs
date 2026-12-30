@@ -57,6 +57,7 @@ try {
     });
     await setDoc(doc(db, "schoolDataFresh2027/approvalPolicies/records/expense-rule"), { module: "expenses", transactionType: "Expense voucher", enabled: true, approverRoles: ["accountant"], steps: 2 });
     await setDoc(doc(db, "users/director-a"), { role: "director", active: true });
+    await setDoc(doc(db, "users/director-inactive"), { role: "director", active: false });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-a"), { admissionNo: "A-001", amount: 1000 });
     await setDoc(doc(db, "schoolDataFresh2027/charges/records/fee-b"), { admissionNo: "B-002", amount: 1200 });
     await setDoc(doc(db, "schoolDataFresh2027/payments/records/payment-a"), { admissionNo: "A-001", amount: 500 });
@@ -326,6 +327,16 @@ try {
   await assertFails(uploadBytes(storageRef(anonymousStorage, "academicAttachments/test-attachment/anonymous.pdf"), academicPdf, { contentType: "application/pdf" }));
 
   const director = env.authenticatedContext("director-a").firestore();
+  console.log("TEST active profile-based Director access");
+  await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/validationCentre/records/current")));
+  console.log("TEST inactive profile-based Director is denied Director-only access");
+  const inactiveDirector = env.authenticatedContext("director-inactive").firestore();
+  await assertFails(getDoc(doc(inactiveDirector, "schoolDataFresh2027/validationCentre/records/current")));
+  console.log("TEST confirmed bootstrap Director UID retains access even without a profile");
+  const bootstrapDirector = env.authenticatedContext("RBOpftGUzKhH5LZZmZsFYQzCb9s2").firestore();
+  await assertSucceeds(getDoc(doc(bootstrapDirector, "schoolDataFresh2027/validationCentre/records/current")));
+  await assertSucceeds(setDoc(doc(bootstrapDirector, "schoolDataFresh2027/validationCentre/records/bootstrap-uid-check"), { verificationOnly: true }));
+  await assertSucceeds(deleteDoc(doc(bootstrapDirector, "schoolDataFresh2027/validationCentre/records/bootstrap-uid-check")));
   console.log("TEST additive backup restore never overwrites existing records");
   const existingBackupRef = doc(director, "schoolDataFresh2027/students/records/restore-existing");
   const existingRestore = await runTransaction(director, async transaction => {
