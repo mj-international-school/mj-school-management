@@ -2542,7 +2542,8 @@ async function renderBillingDashboard(){
   $("#billingDashboardStats").innerHTML=stat("Total billed",total(billed+ledgerSaleTotal),"Fees and ledger sales","₹")+stat("Payments received",total(received),"Valid posted receipts","₹")+stat("Approved discounts",total(discount),"Recorded concessions","₹")+stat("Outstanding",total(Math.max(0,billed+ledgerSaleTotal-received-discount)),"Indicative total balance","₹");
   const dateValue=x=>x.paymentDate||x.receiptDate||x.date||x.createdAtLocal||x.createdAt||x.timestamp||"";
   const dateText=value=>{if(!value)return "—";let d=value?.toDate?value.toDate():value?.seconds?new Date(value.seconds*1000):new Date(value);return Number.isNaN(d.getTime())?String(value):String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()};
-  const recent=[...validPayments].sort((a,b)=>new Date(dateValue(b)||0)-new Date(dateValue(a)||0)).slice(0,8);
+  const dateMs=value=>{if(!value)return 0;const d=value?.toDate?value.toDate():value?.seconds?new Date(value.seconds*1000):new Date(value);return Number.isNaN(d.getTime())?0:d.getTime()};
+  const recent=[...validPayments].sort((a,b)=>dateMs(dateValue(b))-dateMs(dateValue(a))).slice(0,8);
   const paymentRows=recent.map(p=>'<tr><td>'+escapeHtml(dateText(dateValue(p)))+'</td><td><b>'+escapeHtml(p.studentName||p.name||p.admissionNo||"Student")+'</b><small class="table-sub">'+escapeHtml(p.admissionNo||"")+'</small></td><td>'+escapeHtml(p.receiptNo||p.receiptNumber||p.id||"—")+'</td><td>'+escapeHtml(p.paymentMode||p.mode||"—")+'</td><td class="right"><b>'+total(p.amount)+'</b></td></tr>').join("");
   const studentRows=students.filter(st=>st&&st.admissionNo).map(st=>{
     const no=String(st.admissionNo);
@@ -2551,7 +2552,12 @@ async function renderBillingDashboard(){
     const sd=discounts.filter(d=>String(d.admissionNo||"")===no&&!["Rejected","Expired","Pending","Cancelled","Void"].includes(String(d.status||"")));
     const gross=sc.reduce((n,c)=>n+Math.max(0,Number(c.amount)||0),0);
     const paid=sp.reduce((n,p)=>n+Math.max(0,Number(p.amount)||0),0);
-    const concession=sd.reduce((n,d)=>n+Math.max(0,Number(d.discountValue??d.amount??d.value)||0),0);
+    let concession=0;
+    for(const d of sd){
+      const eligible=sc.filter(c=>(!d.period||String(c.period||"")===String(d.period))&&(!d.feeHead||String(c.feeHead||"").toLowerCase()===String(d.feeHead).toLowerCase())).reduce((n,c)=>n+Math.max(0,Number(c.amount)||0),0);
+      const value=Number(d.discountValue??d.amount??d.value)||0;
+      concession+=String(d.discountType||"").toLowerCase().includes("percent")?eligible*Math.min(100,Math.max(0,value))/100:Math.max(0,value);
+    }
     return {st,balance:Math.max(0,gross-paid-Math.min(gross,concession))};
   }).filter(x=>x.balance>0).sort((a,b)=>b.balance-a.balance).slice(0,8);
   $("#billingDashboardStats").insertAdjacentHTML("afterend",'<div class="billing-register-grid"><section class="panel"><div class="billing-register-heading"><div><h3>Recent fee receipts</h3><p class="sub">Latest valid payment entries</p></div><button type="button" class="action" data-billing-go="Fee Receipts">View all</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Student</th><th>Receipt</th><th>Mode</th><th class="right">Amount</th></tr></thead><tbody>'+ (paymentRows||'<tr><td colspan="5">No posted receipts found.</td></tr>')+'</tbody></table></div></section><section class="panel"><div class="billing-register-heading"><div><h3>Students with outstanding dues</h3><p class="sub">Highest indicative balances first</p></div><button type="button" class="action" data-billing-go="Student Ledger">Open ledger</button></div><div class="table-wrap"><table><thead><tr><th>Student</th><th>Class</th><th class="right">Balance</th></tr></thead><tbody>'+ (studentRows.map(x=>'<tr><td><b>'+escapeHtml(x.st.name||x.st.studentName||"Student")+'</b><small class="table-sub">'+escapeHtml(x.st.admissionNo)+'</small></td><td>'+escapeHtml(x.st.className||x.st.officeClassAllotted||"—")+'</td><td class="right"><b>'+total(x.balance)+'</b></td></tr>').join("")||'<tr><td colspan="3">No outstanding balances found.</td></tr>')+'</tbody></table></div></section></div>');
