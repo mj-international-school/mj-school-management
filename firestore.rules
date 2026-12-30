@@ -192,6 +192,23 @@ service cloud.firestore {
         (legacyLink || linkedChild) &&
         resource.data.get('status', '') == 'Published';
     }
+    function parentCanReadNotice() {
+      let userData = profile();
+      let audience = resource.data.get('audience', '');
+      let recordClass = resource.data.get('className', '');
+      let studentId = resource.data.get('studentId', '');
+      let childClasses = userData.get('childClasses', []);
+      let studentIds = userData.get('studentIds', []);
+      let legacyClass = userData.get('className', '');
+      return userData.get('active', false) == true &&
+        resource.data.get('status', '') == 'Published' &&
+        schoolPermission('communication', 'view') &&
+        (audience == 'All' ||
+         (audience == 'Class' && recordClass is string &&
+          (recordClass == legacyClass || (childClasses is list && recordClass in childClasses))) ||
+         (audience == 'Student' && studentId is string &&
+          studentIds is list && studentId in studentIds));
+    }
     function parentCanReadLinkedRecord(moduleName) {
       let permissionKey = moduleName in ['charges','payments'] ? 'fees' :
         (moduleName == 'examMarks' ? 'exams' :
@@ -201,7 +218,8 @@ service cloud.firestore {
           parentOwnsRecord(moduleName)) ||
         (moduleName == 'homework' &&
           schoolPermission('aiAcademics', 'view') &&
-          parentOwnsPublishedHomework());
+          parentOwnsPublishedHomework()) ||
+        (moduleName == 'notices' && parentCanReadNotice());
     }
     function studentCanSubmitAssignment(recordId) {
       let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
