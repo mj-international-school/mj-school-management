@@ -18,7 +18,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check fresh app and ERP JavaScript syntax
+        run: |
+          node --check --input-type=module < fresh-app/app.js
+          node --check --input-type=module < erp/app.js
+          for file in erp/*-engine.js; do node --check --input-type=module < "$file"; done
+          node --check firebase-config.js
+          test -f erp/index.html
+          test -f erp/styles.css
+          node tests/erp-engines.test.mjs
+          node --test tests/erp-pilot.test.mjs
+          node tests/erp-smoke.test.mjs
+      - name: Run Firestore and Storage emulator security tests
+        run: |
+          npm install --no-save firebase-tools @firebase/rules-unit-testing firebase
+          npx firebase emulators:exec --only firestore,storage --project demo-mj-school "node tests/firestore.rules.test.mjs"
+
   deploy:
+    needs: test
     if: github.ref == 'refs/heads/fresh-app-rebuild' && github.event_name != 'pull_request'
     environment:
       name: github-pages
