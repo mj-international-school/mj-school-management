@@ -553,6 +553,7 @@ service cloud.firestore {
       // evaluating the full generic role-scope tree for every student read.
       allow get, list: if module == 'staffAttendance' ? false :
         (module in ['homework','classwork','holidayHomework','attendance','charges','payments','examMarks'] && role() in ['parent','student']) ? shortCircuitReadAccess(module) : (
+        (module in ['homework','classwork','holidayHomework','attendance','charges','payments','examMarks'] && shortCircuitReadAccess(module)) ||
         (module == 'staffLeaveLocks' && role() == 'teacher' &&
          ownStaffAccount(recordId, exists(staffRecordPath(recordId)) ? get(staffRecordPath(recordId)).data : {})) ||
         (
