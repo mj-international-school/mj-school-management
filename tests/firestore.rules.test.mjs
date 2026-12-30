@@ -25,6 +25,7 @@ try {
     await setDoc(doc(db, "users/student-a"), { role: "student", active: true, admissionNo: "A-001", className: "Class 5" });
     await setDoc(doc(db, "users/student-b"), { role: "student", active: true, admissionNo: "B-002", className: "Class 5" });
     await setDoc(doc(db, "users/parent-a"), { role: "parent", active: true, admissionNo: "A-001", className: "Class 5", section: "A", childClasses: ["Class 5"], childClassSections: ["Class 5|A"], studentIds: ["student-doc-a"] });
+    await setDoc(doc(db, "users/parent-multi"), { role: "parent", active: true, childClassSections: ["Class 5|A", "Class 6|B"] });
     await setDoc(doc(db, "users/teacher-a"), { role: "teacher", active: true, assignedClasses: ["Class 5"], assignedSubjects: ["Maths"] });
     await setDoc(doc(db, "users/teacher-b"), { role: "teacher", active: true, assignedClasses: ["Class 6"], assignedSubjects: ["Science"] });
     await setDoc(doc(db, "users/principal-a"), { role: "principal", staffId: "principal-1", active: true });
@@ -137,6 +138,9 @@ try {
   console.log("PARENT CHECK published class homework");
   await assertSucceeds(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class5")));
   await assertFails(getDoc(doc(parent, "schoolDataFresh2027/homework/records/homework-class6")));
+  const parentMulti = env.authenticatedContext("parent-multi").firestore();
+  await assertSucceeds(getDoc(doc(parentMulti, "schoolDataFresh2027/homework/records/homework-class6")));
+  await assertFails(getDoc(doc(parentMulti, "schoolDataFresh2027/homework/records/homework-class7")));
   console.log("PARENT QUERY CHECK linked fee ledger query");
   const parentFees = await getDocs(query(collection(parent, "schoolDataFresh2027/charges/records"), where("admissionNo", "==", "A-001"), limit(150)));
   assert.equal(parentFees.size, 1);
