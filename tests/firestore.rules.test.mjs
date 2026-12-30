@@ -337,6 +337,11 @@ try {
   await assertSucceeds(getDoc(doc(bootstrapDirector, "schoolDataFresh2027/validationCentre/records/current")));
   await assertSucceeds(setDoc(doc(bootstrapDirector, "schoolDataFresh2027/validationCentre/records/bootstrap-uid-check"), { verificationOnly: true }));
   await assertSucceeds(deleteDoc(doc(bootstrapDirector, "schoolDataFresh2027/validationCentre/records/bootstrap-uid-check")));
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), "users/RBOpftGUzKhH5LZZmZsFYQzCb9s2"), { role: "director", active: false });
+  });
+  console.log("TEST confirmed bootstrap Director UID retains access with an inactive profile");
+  await assertSucceeds(getDoc(doc(bootstrapDirector, "schoolDataFresh2027/validationCentre/records/current")));
   console.log("TEST additive backup restore never overwrites existing records");
   const existingBackupRef = doc(director, "schoolDataFresh2027/students/records/restore-existing");
   const existingRestore = await runTransaction(director, async transaction => {
