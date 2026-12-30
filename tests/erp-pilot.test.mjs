@@ -9,6 +9,7 @@ const firestore = readFileSync("firestore.rules", "utf8");
 const storage = readFileSync("storage.rules", "utf8");
 const offline = readFileSync("erp/offline-store.js", "utf8");
 const parent = readFileSync("erp/parent/parent.js", "utf8");
+const accountProvisioning = readFileSync("supabase/functions/account-provisioning/index.ts", "utf8");
 
 test("pilot uses the isolated fresh ERP namespace", () => {
   assert.match(app, /const ROOT="schoolDataFresh2027"/);
@@ -110,6 +111,20 @@ test("parent portal queries each child's records by linked admission number", ()
   assert.match(parent, /where\(field,\"==\",value\)/);
   assert.match(parent, /resultStatus\",\"Published\"/);
   assert.match(parent, /No students are linked to this parent account/);
+});
+
+
+test("parent accounts retain each linked child's class and section", () => {
+  assert.match(accountProvisioning, /children=linkedStudents\\.map/);
+  assert.match(accountProvisioning, /childClassSections/);
+  assert.match(accountProvisioning, /syncParentLinks/);
+  assert.match(app, /data-parent-sync/);
+  assert.match(firestore, /childClassSections is list/);
+});
+
+test("parent portal displays dates in DD/MM/YYYY format", () => {
+  assert.match(parent, /const dateText=/);
+  assert.match(parent, /slice\\(8,10\\).*slice\\(5,7\\).*slice\\(0,4\\)/);
 });
 
 test("offline queue rejects sensitive identity, bank and document payloads", () => {
