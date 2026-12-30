@@ -418,7 +418,8 @@ try {
     occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
   });
   await assertFails(failedAtomicBatch.commit());
-  await assertFails(getDoc(doc(principal, "schoolDataFresh2027/attendance/records/audit-should-not-commit")));
+  const notCommitted = await assertSucceeds(getDoc(doc(principal, "schoolDataFresh2027/attendance/records/audit-should-not-commit")));
+  assert.equal(notCommitted.exists(), false, "a rejected audit must roll back the business mutation in the same batch");
   console.log("Firestore and Storage authorization tests passed: student/parent academic and linked-child finance isolation, teacher class scope, staff attendance manager limits, teacher photo ownership, Director finance access and append-only Director audit access.");
 } finally {
   await env.cleanup();
