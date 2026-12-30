@@ -581,7 +581,13 @@ service cloud.firestore {
            (request.resource.data.action == 'DELETE' ?
              (exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
               !existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId))) :
-             request.resource.data.action in ['CREATE','UPDATE','SET'] ?
+            request.resource.data.action == 'CREATE' ?
+             (!exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
+              getAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)).data.get('_auditEventId','') == request.resource.data.auditId) :
+            request.resource.data.action == 'UPDATE' ?
+             (exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
+              getAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)).data.get('_auditEventId','') == request.resource.data.auditId) :
+            request.resource.data.action == 'SET' ?
              getAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)).data.get('_auditEventId','') == request.resource.data.auditId :
              true)) :
         module == 'staffAttendance' ?
