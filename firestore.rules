@@ -532,7 +532,7 @@ service cloud.firestore {
               request.resource.data.get('status', '') == 'Pending Verification' &&
               request.resource.data.get('updatedAt', null) is timestamp &&
               request.resource.data.get('updatedBy', '') == request.auth.uid &&
-              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy'])) ||
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy','_auditEventId'])) ||
              // Manager attendance corrections continue to use Director-controlled permissions.
              (canWriteStaffAttendance(resource.data.staffId, 'add') &&
               role() in ['principal','vice_principal'])
