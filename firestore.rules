@@ -624,7 +624,7 @@ service cloud.firestore {
             request.resource.data.checkOutAt is string &&
             request.resource.data.checkOutTime is string &&
             request.resource.data.checkOutPhoto is map &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy']) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkOutAt','checkOutTime','checkOutPhoto','status','updatedAt','updatedBy','_auditEventId']) &&
             canWriteStaffAttendance(resource.data.staffId, 'add'))) :
         module == 'staffLeaveLocks' ? false :
         module == 'leaveRequests' ? false :
