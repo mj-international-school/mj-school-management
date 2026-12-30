@@ -1690,7 +1690,7 @@ async function renderStaffAttendance(){
 
 async function renderLeaveWorkspace(){
  if(!can("leaveRequests","view")){content.innerHTML='<div class="notice">No permission to view leave records.</div>';return}
- content.innerHTML='<div class="module-head"><div><p>Configure monthly leave allowances. Earned leave is set to 1 day per completed working month; Staff Calendar determines the employee's payable working days.</p></div><div class="form-actions"><button class="primary" id="leavePolicyAdd">＋ Set leave allowance</button><button class="action" id="leaveRefresh">Refresh</button><button class="action" id="leavePrint">Print A4 report</button></div></div><div id="leavePolicyForm"></div><div id="leaveSummary" class="empty">Loading leave balances…</div><div id="leaveRequestsList"></div>';
+ content.innerHTML='<div class="module-head"><div><p>Configure monthly leave allowances. Earned leave is set to 1 day per completed working month; Staff Calendar determines the employee\'s payable working days.</p></div><div class="form-actions"><button class="primary" id="leavePolicyAdd">＋ Set leave allowance</button><button class="action" id="leaveRefresh">Refresh</button><button class="action" id="leavePrint">Print A4 report</button></div></div><div id="leavePolicyForm"></div><div id="leaveSummary" class="empty">Loading leave balances…</div><div id="leaveRequestsList"></div>';
  const [staff,policies,requests]=await Promise.all([getRows("staff",10000),getRows("leavePolicies",5000),getRows("leaveRequests",10000)]);
  const active=staff.filter(x=>!["Inactive","Left","Terminated","Resigned"].includes(String(x.status||"Active")));
  const fmt=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
