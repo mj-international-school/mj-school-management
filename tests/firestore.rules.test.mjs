@@ -405,8 +405,29 @@ try {
   await assertFails(getDoc(auditEntry));
   await assertFails(updateDoc(auditEntry, { action: "DELETE" }));
   await assertFails(deleteDoc(auditEntry));
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-spoof-existing"), {
+    action: "SET", collection: "attendance", recordId: "audit-atomic-attendance", auditId: "fabricated-audit-id",
+    actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
+    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
+  }));
+  const updateAuditBatch = writeBatch(director);
+  updateAuditBatch.update(auditedAttendance, { status: "Absent", _auditEventId: "audit-update" });
+  updateAuditBatch.set(doc(director, "schoolDataFresh2027/auditLogs/records/audit-update"), {
+    action: "UPDATE", collection: "attendance", recordId: "audit-atomic-attendance", auditId: "audit-update",
+    actorUid: "director-a", actorName: "Director A", actorRole: "director",
+    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:01:00.000Z", recordType: "auditLogs"
+  });
+  await assertSucceeds(updateAuditBatch.commit());
+  const deleteAuditBatch = writeBatch(director);
+  deleteAuditBatch.delete(auditedAttendance);
+  deleteAuditBatch.set(doc(director, "schoolDataFresh2027/auditLogs/records/audit-delete"), {
+    action: "DELETE", collection: "attendance", recordId: "audit-atomic-attendance", auditId: "audit-delete",
+    actorUid: "director-a", actorName: "Director A", actorRole: "director",
+    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:02:00.000Z", recordType: "auditLogs"
+  });
+  await assertSucceeds(deleteAuditBatch.commit());
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-spoof"), {
-    action: "CREATE", collection: "students", recordId: "STU-FAKE",
+    action: "CREATE", collection: "students", recordId: "STU-FAKE", auditId: "spoof-audit-id",
     actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
     occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
   }));
