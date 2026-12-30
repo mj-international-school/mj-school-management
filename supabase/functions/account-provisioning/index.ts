@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
         if(found.length!==1) return reply(400,{error:"Employee ID must match exactly one existing staff profile. Check the Employee ID in Human Resources first."},origin);
         linkedStudent=found[0];
       } else {
-        const admissionNos=[...new Set((Array.isArray(body.admissionNos)?body.admissionNos:[body.admissionNo]).map((x:any)=>String(x||"").trim()).filter(Boolean))];
+        const admissionNos: string[] = Array.from(new Set<string>((Array.isArray(body.admissionNos)?body.admissionNos:[body.admissionNo]).map((x:any)=>String(x||"").trim()).filter((x:string)=>x.length>0)));
         if(!admissionNos.length||admissionNos.length>20) return reply(400,{error:"Parent account requires 1–20 linked Admission Numbers"},origin);
         const linkedStudents=[];
         for(const admissionNo of admissionNos){
@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
     if(!["staff","student","parent"].includes(profile.role)) return reply(403,{error:"This account cannot be managed here"},origin);
     if(op==="syncParentLinks") {
       if(profile.role!=="parent") return reply(403,{error:"Only parent accounts can sync linked children"},origin);
-      const admissionNos=[...new Set((Array.isArray(profile.admissionNos)?profile.admissionNos:[profile.admissionNo]).map((x:any)=>String(x||"").trim()).filter(Boolean))];
+      const admissionNos: string[] = Array.from(new Set<string>((Array.isArray(profile.admissionNos)?profile.admissionNos:[profile.admissionNo]).map((x:any)=>String(x||"").trim()).filter((x:string)=>x.length>0)));
       if(!admissionNos.length||admissionNos.length>20) return reply(400,{error:"Parent account must have 1–20 linked Admission Numbers"},origin);
       const linked=[];
       for(const admissionNo of admissionNos){
