@@ -527,3 +527,41 @@ tbody tr:hover{background:#f8faff}
  #content:has(#rpType)>.panel,#content:has(#acRole)>.panel{padding:13px}
  #content:has(#rpType) .form-grid,#content:has(#acRole) .form-grid{grid-template-columns:1fr}
 }
+
+
+/* Academics, timetable, approvals, configuration and system-control screens */
+#content:has(#ctpPrint)>.module-head,#content:has(#tpPrint)>.module-head,#content:has(#backupHealth)>.module-head{padding:15px 18px;margin-bottom:13px;border:1px solid #dce6f2;border-radius:12px;background:linear-gradient(110deg,#f5f8ff,#fff)}
+#content:has(#ctpPrint)>.module-head p,#content:has(#tpPrint)>.module-head p,#content:has(#backupHealth)>.module-head p{margin:0;color:#536984;font-size:12px;line-height:1.5}
+#content:has(#ctpPrint)>.panel,#content:has(#tpPrint)>.panel,#content:has(#backupHealth) .panel,#content:has(#acRoleMode) .panel{padding:16px 18px;border:1px solid #e0e7f0;border-radius:12px;background:#fff;box-shadow:0 3px 12px rgba(25,48,83,.03)}
+#content:has(#ctpPrint) h3,#content:has(#tpPrint) h3,#content:has(#backupHealth) h3,#content:has(#acRoleMode) h3{margin:0 0 7px;color:#203858;font-size:14px}
+#content:has(#ctpPrint) .field label,#content:has(#tpPrint) .field label,#content:has(#backupHealth) .field label,#content:has(#acRoleMode) .field label{margin-bottom:6px;color:#4c607b;font-size:10px;font-weight:750}
+#content:has(#ctpPrint) input,#content:has(#ctpPrint) select,#content:has(#ctpPrint) textarea,#content:has(#tpPrint) input,#content:has(#tpPrint) select,#content:has(#tpPrint) textarea,#content:has(#backupHealth) input,#content:has(#backupHealth) select,#content:has(#acRoleMode) input,#content:has(#acRoleMode) select{min-height:39px;border:1px solid #d8e0eb;border-radius:8px;background:#fbfcfe;padding:9px 11px;font-size:12px}
+#content:has(#ctpPrint) .table-wrap,#content:has(#tpPrint) .table-wrap,#content:has(#backupHealth) .table-wrap{border:1px solid #e4eaf2;border-radius:9px;overflow:auto}
+#content:has(#ctpPrint) table,#content:has(#tpPrint) table,#content:has(#backupHealth) table{width:100%;border-collapse:separate;border-spacing:0}
+#content:has(#ctpPrint) th,#content:has(#tpPrint) th,#content:has(#backupHealth) th{background:#f1f5fb;color:#435a7b;font-size:10px;text-transform:uppercase}
+#content:has(#ctpPrint) td,#content:has(#tpPrint) td,#content:has(#backupHealth) td{font-size:11px;color:#344760}
+#content:has(#ctpPrint) tbody tr:nth-child(even),#content:has(#tpPrint) tbody tr:nth-child(even),#content:has(#backupHealth) tbody tr:nth-child(even){background:#fbfcfe}
+#content:has(#acRoleMode) .form-actions{gap:8px}
+#content:has(#acRoleMode) .permission-grid,#content:has(#acRoleMode) .permission-table{border:1px solid #e4eaf2;border-radius:9px;overflow:auto}
+#content:has(#acRoleMode) table{width:100%;border-collapse:separate;border-spacing:0}
+#content:has(#acRoleMode) th{background:#f1f5fb;color:#435a7b;font-size:10px;text-transform:uppercase}
+#content:has(#acRoleMode) td{font-size:11px;color:#344760}
+#content:has(#acRoleMode) tr:nth-child(even){background:#fbfcfe}
+#content:has(#backupHealth) .grid{gap:12px}
+#content:has(#backupHealth) .notice{border-radius:9px;line-height:1.55}
+#content:has(.cert-workspace)>.module-head{padding:15px 18px;margin-bottom:13px;border:1px solid #dce6f2;border-radius:12px;background:linear-gradient(110deg,#f5f8ff,#fff)}
+#content:has(.cert-workspace)>.module-head p{margin:0;color:#536984;font-size:12px}
+#content:has(.cert-workspace) .cert-workspace .panel{padding:17px;border:1px solid #e0e7f0;border-radius:13px;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#content:has(.cert-workspace) .cert-workspace h3{color:#203858;font-size:15px}
+#content:has(.cert-workspace) .cert-workspace label{color:#4c607b;font-size:10px;font-weight:750}
+#content:has(.cert-workspace) .cert-workspace input,#content:has(.cert-workspace) .cert-workspace select,#content:has(.cert-workspace) .cert-workspace textarea{min-height:39px;border:1px solid #d8e0eb;border-radius:8px;background:#fbfcfe;padding:9px 11px;font-size:12px}
+#content:has(.cert-workspace) .cert-workspace textarea{min-height:72px}
+@media(max-width:700px){
+ #content:has(#ctpPrint)>.module-head,#content:has(#tpPrint)>.module-head,#content:has(#backupHealth)>.module-head,#content:has(.cert-workspace)>.module-head{align-items:stretch;flex-direction:column;padding:13px}
+ #content:has(#ctpPrint)>.module-head .form-actions,#content:has(#tpPrint)>.module-head .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #content:has(#ctpPrint)>.panel,#content:has(#tpPrint)>.panel,#content:has(#backupHealth) .panel,#content:has(#acRoleMode) .panel{padding:13px}
+ #content:has(#ctpPrint) .form-grid,#content:has(#tpPrint) .form-grid,#content:has(#backupHealth) .form-grid,#content:has(#acRoleMode) .form-grid{grid-template-columns:1fr}
+ #content:has(#ctpPrint) .table-wrap,#content:has(#tpPrint) .table-wrap,#content:has(#backupHealth) .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #content:has(#ctpPrint) table,#content:has(#tpPrint) table,#content:has(#backupHealth) table{min-width:680px}
+ #content:has(.cert-workspace) .cert-workspace .panel{padding:13px}
+}
