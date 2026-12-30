@@ -35,8 +35,8 @@ test("Director deletion requires a typed confirmation and archives the original 
   const body = app.slice(start, end);
   assert.match(body, /DELETE "\+id/);
   assert.match(body, /permanentDeletionArchive/);
-  assert.ok(body.indexOf("permanentDeletionArchive") < body.indexOf("firestoreDeleteDoc(recordRef)"), "snapshot is written before source deletion");
-  assert.match(body, /writeAuditLog\("PERMANENT_DELETE"/);
+  assert.ok(body.indexOf("permanentDeletionArchive") < body.indexOf("deleteDoc(recordRef)"), "snapshot is written before the atomic audited source deletion");
+  assert.match(app, /async function deleteDoc\(ref\)[\s\S]*?batch\.delete\(ref\)[\s\S]*?addAuditToBatch\(batch,"DELETE",ref\)[\s\S]*?batch\.commit\(\)/);
 });
 
 test("central documents use private gateway uploads and short-lived signed previews", () => {
