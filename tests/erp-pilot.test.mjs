@@ -115,7 +115,7 @@ test("parent portal queries each child's records by linked admission number", ()
 
 
 test("parent accounts retain each linked child's class and section", () => {
-  assert.match(accountProvisioning, /children=linkedStudents\\.map/);
+  assert.ok(accountProvisioning.includes("children=linkedStudents.map"));
   assert.match(accountProvisioning, /childClassSections/);
   assert.match(accountProvisioning, /syncParentLinks/);
   assert.match(app, /data-parent-sync/);
@@ -124,7 +124,7 @@ test("parent accounts retain each linked child's class and section", () => {
 
 test("parent portal displays dates in DD/MM/YYYY format", () => {
   assert.match(parent, /const dateText=/);
-  assert.match(parent, /slice\\(8,10\\).*slice\\(5,7\\).*slice\\(0,4\\)/);
+  assert.ok(parent.includes("slice(8,10)+\"/\"+s.slice(5,7)+\"/\"+s.slice(0,4)"));
 });
 
 test("offline queue rejects sensitive identity, bank and document payloads", () => {
