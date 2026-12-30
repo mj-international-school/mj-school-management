@@ -573,7 +573,7 @@ service cloud.firestore {
           (hasProfile() && request.resource.data.actorUid == request.auth.uid &&
            request.resource.data.actorRole == role() && request.resource.data.actorName is string &&
            request.resource.data.occurredAtLocal is string &&
-           request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] &&
+           request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','TRANSACTION','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] &&
            request.resource.data.collection is string && request.resource.data.recordId is string &&
            request.resource.data.recordId.size() > 0 &&
            request.resource.data.auditId is string && request.resource.data.auditId.size() > 0 &&
@@ -589,6 +589,10 @@ service cloud.firestore {
               getAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)).data.get('_auditEventId','') == request.resource.data.auditId) :
             request.resource.data.action == 'SET' ?
              getAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)).data.get('_auditEventId','') == request.resource.data.auditId :
+            request.resource.data.action == 'TRANSACTION' ?
+             (request.resource.data.primaryAction in ['SET','UPDATE'] &&
+              request.resource.data.affectedRecords is list &&
+              getAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)).data.get('_auditEventId','') == request.resource.data.auditId) :
              true)) :
         module == 'staffAttendance' ?
           (request.resource.data.staffId is string &&
