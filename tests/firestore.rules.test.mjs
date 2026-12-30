@@ -263,11 +263,19 @@ try {
     checkInPhoto: { path: "schoolSettings/staffAttendance/teacher-1/18122026/in/123.jpg" },
     updatedAt: serverTimestamp(), updatedBy: "teacher-a"
   }));
-  await assertSucceeds(updateDoc(attendanceRef, {
+  const checkoutAuditId = "teacher-checkout-audit";
+  const checkoutBatch = writeBatch(teacher);
+  checkoutBatch.update(attendanceRef, {
     checkOutAt: "2026-12-18T14:15:00.000Z", checkOutTime: "14:15",
     checkOutPhoto: { path: "schoolSettings/staffAttendance/teacher-1/18122026/out/124.jpg" },
-    status: "Pending Verification", updatedAt: serverTimestamp(), updatedBy: "teacher-a"
-  }));
+    status: "Pending Verification", updatedAt: serverTimestamp(), updatedBy: "teacher-a", _auditEventId: checkoutAuditId
+  });
+  checkoutBatch.set(doc(teacher, "schoolDataFresh2027/auditLogs/records/teacher-checkout-audit"), {
+    action: "UPDATE", collection: "staffAttendance", recordId: "teacher-1-18122026", auditId: checkoutAuditId,
+    actorUid: "teacher-a", actorName: "Teacher One", actorRole: "teacher",
+    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:03:00.000Z", recordType: "auditLogs"
+  });
+  await assertSucceeds(checkoutBatch.commit());
   const otherTeacher = env.authenticatedContext("teacher-b").firestore();
   await assertFails(updateDoc(doc(otherTeacher, "schoolDataFresh2027/staffAttendance/records/teacher-1-18122026"), {
     checkOutAt: "2026-12-18T14:15:00.000Z", checkOutTime: "14:15",
