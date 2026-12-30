@@ -409,7 +409,57 @@ function loginView(){const shell=document.querySelector(".shell");if(shell)shell
 function normalizedStaffRole(profile){const aliases={"principal":"principal","vice principal":"vice_principal","vice_principal":"vice_principal","vice-principal":"vice_principal","teacher":"teacher","other staff":"other_staff","other_staff":"other_staff","other-staff":"other_staff"};const candidates=[profile.staffCategory,profile.designation,profile.category,profile.staffType].map(v=>String(v??"").trim().toLowerCase()).filter(Boolean);for(const value of candidates){if(aliases[value])return {role:aliases[value],category:value}}return null}
 function updateRoleAvatar(){const avatar=document.querySelector(".head-right .avatar");if(!avatar)return;const role=String(profile?.role||"").trim().toLowerCase().replace(/-/g,"_").replace(/\s+/g,"_");const initials=({director:"D",principal:"P",vice_principal:"VP",teacher:"T",other_staff:"OS",student:"ST",parent:"PA"})[role]||"U";avatar.textContent=initials;const label=({D:"Director",P:"Principal",VP:"Vice Principal",T:"Teacher",OS:"Other Staff",ST:"Student",PA:"Parent",U:"User"})[initials];avatar.setAttribute("aria-label",label);avatar.setAttribute("title",label)}
 async function loadProfile(u){let authStage="opening profile";try{if(!expectedLoginCategory){try{const saved=JSON.parse(sessionStorage.getItem("mjis.erp.loginCategory")||"null");if(saved&&["principal","vice_principal","teacher","other_staff"].includes(saved.role))expectedLoginCategory=saved}catch{sessionStorage.removeItem("mjis.erp.loginCategory")}}document.querySelector("#loginLayer")?.remove();const shell=document.querySelector(".shell");if(shell)shell.style.display="";user=u;const snap=await getDoc(doc(db,"users",u.uid));if(!snap.exists())throw new Error("No active school user profile was found.");profile=snap.data();try{const registrySnap=await getDoc(doc(db,ROOT,"moduleRegistry","records","settings"));moduleRegistrySettings=registrySnap.exists()?(registrySnap.data().modules||{}):{}}catch(registryError){console.warn("Module registry settings unavailable; using built-in module defaults.",registryError);moduleRegistrySettings={}}const actualRole=String(profile.role||"").trim().toLowerCase();let staffMapping=normalizedStaffRole(profile);if(actualRole==="staff"&&!staffMapping){const identifiers=[profile.staffId,profile.employeeId,profile.loginId].map(v=>String(v??"").trim().toLowerCase()).filter(Boolean);if(identifiers.length){const matches=[];for(const field of ["employeeId","staffId"]){for(const identifier of identifiers){const found=await getDocs(query(path("staff"),where(field,"==",identifier),limit(2)));for(const item of found.docs){if(!matches.some(existing=>existing.id===item.id))matches.push({id:item.id,...item.data()})}}}if(matches.length===1){const hr=matches[0];staffMapping=normalizedStaffRole(hr);if(staffMapping)profile={...profile,staffCategory:hr.staffCategory||hr.category||hr.designation||hr.role,designation:hr.designation||hr.staffCategory||hr.category,displayName:profile.displayName||hr.name||hr.staffName||hr.displayName}}else if(matches.length>1)throw new Error("More than one Human Resources record matches this staff login ID. Resolve duplicate Employee IDs before signing in.")}}if(expectedLoginCategory){const expectedRole=expectedLoginCategory.role;const categoryMatches=staffMapping?.role===expectedRole;const roleMatches=actualRole===expectedRole||(actualRole==="staff"&&categoryMatches);if(!roleMatches||((actualRole==="staff")&&!categoryMatches))throw new Error("LOGIN_CATEGORY_MISMATCH")}if(actualRole==="staff"){if(!staffMapping)throw new Error("Staff designation could not be matched from the login profile or Human Resources record. Check that the login ID and Employee ID match exactly.");profile={...profile,role:staffMapping.role}}expectedLoginCategory=null;if(profile.active!==true)throw new Error("This school account is not active.");updateRoleAvatar();{authStage="reading role permissions";const p=await getDoc(doc(db,ROOT,"rolePermissions","records","settings"));let matrix=p.exists()?p.data():{};const roleBase=matrix.roles?.[profile.role]||{};permissions=mergePermissionOverrides(roleBase,matrix.users?.[u.uid]||{})}setNav();const sidebar=document.querySelector("#sidebar");if(!sidebar)throw new Error("ERP layout could not be found. Refresh the page.");const sideFoot=sidebar.querySelector(".side-foot");if(!sideFoot)throw new Error("ERP sidebar did not load. Refresh the page.");sideFoot.innerHTML='<span class="dot"></span> Signed in · '+escapeHtml(profile.role||"user")+'<small>'+escapeHtml(profile?.employeeId||profile?.admissionNo||profile?.parentId|| (isDirector()?"Director account":"Account"))+'</small><button id="logout" style="margin-top:10px;color:#dbe5f6;background:transparent;border:1px solid #425777;border-radius:7px;padding:7px 10px">Sign out</button>';const logout=document.querySelector("#logout");if(logout)logout.onclick=async()=>{sessionStorage.removeItem("mjis.erp.loginCategory");await writeAuditLog("LOGOUT","authentication",u.uid);await signOut(auth)};authStage="opening dashboard";go("Overview");refreshSyncStatus();writeAuditLog("LOGIN","authentication",u.uid).catch(err=>console.warn("Login audit log will retry/was not saved:",err));syncPendingOfflineOperations();if(profile?.role==="director"){const now=new Date();const currentMonth=String(now.getMonth()+1).padStart(2,"0")+now.getFullYear();generateMonthlyCharges(currentMonth,true).catch(err=>console.error("Automatic monthly fee generation:",err))}}catch(err){throw new Error("Login setup failed while "+authStage+": "+(err?.message||String(err)))}}
-function go(name){current=name;const group=navGroups.find(g=>g.items.includes(name));if(group)expandedNavGroups.add(group.id);title.textContent=name;setNav();$("#sidebar").classList.remove("open");document.querySelector(".shell")?.classList.remove("menu-open");render()}
+let erpFormDirty=false;
+function updateBackButton(){
+ const button=$("#erpBack");
+ if(!button)return;
+ const depth=Number(history.state?.erpDepth||0);
+ button.disabled=depth<=0&&current==="Overview";
+ button.title=depth>0?"Go to previous screen":"Return to dashboard";
+}
+function renderScreen(name,{fromHistory=false,depth=null}={}){
+ current=name;
+ const group=navGroups.find(g=>g.items.includes(name));
+ if(group)expandedNavGroups.add(group.id);
+ title.textContent=name;
+ setNav();
+ $("#sidebar").classList.remove("open");
+ document.querySelector(".shell")?.classList.remove("menu-open");
+ if(fromHistory){
+  const nextDepth=Number.isFinite(depth)?depth:0;
+  history.replaceState({...(history.state||{}),erpScreen:name,erpDepth:nextDepth},"",location.href);
+ }
+ updateBackButton();
+ render();
+}
+function go(name){
+ if(!name||name===current)return;
+ if(erpFormDirty&&!confirm("You have unsaved changes on this screen. Leave this screen and discard those changes?"))return;
+ erpFormDirty=false;
+ if(!history.state?.erpScreen)history.replaceState({erpScreen:current,erpDepth:0},"",location.href);
+ const depth=Number(history.state?.erpDepth||0)+1;
+ history.pushState({erpScreen:name,erpDepth:depth},"",location.href);
+ renderScreen(name,{fromHistory:true,depth});
+}
+function goBack(){
+ if(erpFormDirty&&!confirm("You have unsaved changes on this screen. Go back and discard those changes?"))return;
+ erpFormDirty=false;
+ if(Number(history.state?.erpDepth||0)>0){history.back();return}
+ if(current!=="Overview"){history.replaceState({erpScreen:"Overview",erpDepth:0},"",location.href);renderScreen("Overview",{fromHistory:true,depth:0})}
+}
+window.addEventListener("popstate",event=>{
+ const state=event.state||{};
+ const next=String(state.erpScreen||"Overview");
+ if(erpFormDirty&&!confirm("You have unsaved changes on this screen. Go back and discard those changes?")){
+  history.forward();
+  return;
+ }
+ erpFormDirty=false;
+ renderScreen(next,{fromHistory:true,depth:Number(state.erpDepth||0)});
+});
+content.addEventListener("input",event=>{if(event.target.matches("input,select,textarea")&&event.target.closest("form"))erpFormDirty=true},true);
+content.addEventListener("change",event=>{if(event.target.matches("input,select,textarea")&&event.target.closest("form"))erpFormDirty=true},true);
+window.addEventListener("beforeunload",event=>{if(!erpFormDirty)return;event.preventDefault();event.returnValue=""});
 function stat(label,value,sub,symbol){return '<div class="stat"><span class="symbol">'+symbol+'</span><span class="label">'+label+'</span><strong>'+value+'</strong><small>'+sub+'</small></div>'}
 async function getRows(collectionName,max=80){
  const rows=[];let cursor=null;const cap=Math.max(0,Number.isFinite(Number(max))?Number(max):80);
@@ -3051,5 +3101,5 @@ function exportCurrentRows(){const exportCollection=collectionMap[current]||modu
 function wire(){content.querySelectorAll("[data-go]").forEach(el=>el.addEventListener("click",()=>go(el.dataset.go)))}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("ERP offline shell registration failed:",err)));
 window.addEventListener("online",()=>syncPendingOfflineOperations());window.addEventListener("online",refreshSyncStatus);window.addEventListener("offline",refreshSyncStatus);
-const menu=document.querySelector("#menu");if(menu)menu.onclick=()=>{const sidebar=document.querySelector("#sidebar"),shell=document.querySelector(".shell");sidebar?.classList.toggle("open");shell?.classList.toggle("menu-open",sidebar?.classList.contains("open")===true)};document.querySelector(".shell")?.addEventListener("click",e=>{if(e.target===e.currentTarget&&e.currentTarget.classList.contains("menu-open")){document.querySelector("#sidebar")?.classList.remove("open");e.currentTarget.classList.remove("menu-open")}});
+const backButton=document.querySelector("#erpBack");if(backButton)backButton.onclick=goBack;updateBackButton();const menu=document.querySelector("#menu");if(menu)menu.onclick=()=>{const sidebar=document.querySelector("#sidebar"),shell=document.querySelector(".shell");sidebar?.classList.toggle("open");shell?.classList.toggle("menu-open",sidebar?.classList.contains("open")===true)};document.querySelector(".shell")?.addEventListener("click",e=>{if(e.target===e.currentTarget&&e.currentTarget.classList.contains("menu-open")){document.querySelector("#sidebar")?.classList.remove("open");e.currentTarget.classList.remove("menu-open")}});
 onAuthStateChanged(auth,async u=>{if(!u){user=null;loginView();return}try{await loadProfile(u)}catch(e){await signOut(auth);loginView();let p=document.createElement("p");p.style.color="#b33";p.textContent=e.message;document.querySelector("#login")?.append(p)}});

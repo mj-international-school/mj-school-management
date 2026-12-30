@@ -565,3 +565,13 @@ tbody tr:hover{background:#f8faff}
  #content:has(#ctpPrint) table,#content:has(#tpPrint) table,#content:has(#backupHealth) table{min-width:680px}
  #content:has(.cert-workspace) .cert-workspace .panel{padding:13px}
 }
+
+
+/* Shared ERP back navigation */
+.page-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.page-heading>div{min-width:0}
+.erp-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;border:1px solid #d5deeb;border-radius:9px;background:#fff;color:#203858;font:inherit;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.erp-back:hover:not(:disabled){background:#f1f5fb;border-color:#9eb2d0}
+.erp-back:disabled{opacity:.42;cursor:not-allowed}
+.erp-back:focus-visible{outline:3px solid rgba(73,116,185,.25);outline-offset:2px}
+@media(max-width:600px){.page-heading{gap:8px}.erp-back{min-height:36px;padding:0 9px;font-size:11px}.page-heading h1{font-size:clamp(17px,4.6vw,22px)}}
