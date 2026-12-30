@@ -31,6 +31,8 @@ jobs:
         run: |
           node --check --input-type=module < fresh-app/app.js
           node --check --input-type=module < erp/app.js
+          node --check --input-type=module < erp/parent/parent.js
+          test -f erp/parent/index.html
           for file in erp/*-engine.js; do node --check --input-type=module < "$file"; done
           node --check firebase-config.js
           test -f erp/index.html
@@ -79,4 +81,7 @@ jobs:
           grep -q 'app.js' /tmp/erp-live.html
           curl --fail --silent --show-error "$BASE/styles.css" -o /dev/null
           curl --fail --silent --show-error "$BASE/app.js" -o /dev/null
-          echo "Live ERP HTML, stylesheet and application module are reachable."
+          curl --fail --silent --show-error "$BASE/parent/" -o /tmp/parent-live.html
+          grep -q 'parent.js' /tmp/parent-live.html
+          curl --fail --silent --show-error "$BASE/parent/parent.js" -o /dev/null
+          echo "Live ERP HTML, stylesheet, application module, parent portal HTML and parent module are reachable."
