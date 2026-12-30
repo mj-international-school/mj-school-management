@@ -394,9 +394,9 @@ try {
   const auditEntry = doc(principal, "schoolDataFresh2027/auditLogs/records/audit-principal");
   const auditedAttendance = doc(principal, "schoolDataFresh2027/attendance/records/audit-atomic-attendance");
   const auditBatch = writeBatch(principal);
-  auditBatch.set(auditedAttendance, { admissionNo: "A-001", className: "Class 5", status: "Present", verificationOnly: true });
+  auditBatch.set(auditedAttendance, { admissionNo: "A-001", className: "Class 5", status: "Present", verificationOnly: true, _auditEventId: "audit-principal" });
   auditBatch.set(auditEntry, {
-    action: "CREATE", collection: "attendance", recordId: "audit-atomic-attendance",
+    action: "CREATE", collection: "attendance", recordId: "audit-atomic-attendance", auditId: "audit-principal",
     actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
     occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
   });
@@ -411,9 +411,9 @@ try {
     occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
   }));
   const failedAtomicBatch = writeBatch(principal);
-  failedAtomicBatch.set(doc(principal, "schoolDataFresh2027/attendance/records/audit-should-not-commit"), { admissionNo: "A-001", className: "Class 5", status: "Present" });
+  failedAtomicBatch.set(doc(principal, "schoolDataFresh2027/attendance/records/audit-should-not-commit"), { admissionNo: "A-001", className: "Class 5", status: "Present", _auditEventId: "audit-invalid" });
   failedAtomicBatch.set(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-invalid"), {
-    action: "CREATE", collection: "attendance", recordId: "different-record-id",
+    action: "CREATE", collection: "attendance", recordId: "different-record-id", auditId: "audit-invalid",
     actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
     occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
   });
