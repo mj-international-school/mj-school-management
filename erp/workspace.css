@@ -311,3 +311,16 @@ footer { padding: 22px 0 4px; }
   #content>.stats .stat { padding:12px; }
   #content>.panel, #content>.form-panel, #content>.erp-workspace-panel { border-radius:12px; }
 }
+
+
+/* Billing dashboard: single-page operational registers */
+.billing-register-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:16px;margin:16px 0;align-items:start}
+.billing-register-grid>.panel{min-width:0;margin:0;padding:16px}
+.billing-register-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.billing-register-heading h3{margin:0 0 4px;color:var(--module-deep,#244b9b)}
+.billing-register-heading .sub{margin:0}
+.billing-register-grid .table-wrap{max-width:100%;overflow-x:auto}
+.billing-register-grid table{min-width:480px;width:100%}
+.billing-register-grid small.table-sub{display:block;color:#75839a;font-size:11px;margin-top:3px}
+@media(max-width:900px){.billing-register-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.billing-register-grid>.panel{padding:12px}.billing-register-heading{align-items:center}.billing-register-heading .action{white-space:nowrap}}
