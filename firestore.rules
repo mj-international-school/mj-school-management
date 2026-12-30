@@ -194,8 +194,9 @@ service cloud.firestore {
     }
     function parentCanReadLinkedRecord(moduleName) {
       return moduleName in ['charges','payments','attendance','examMarks'] ?
-        (schoolPermission(moduleName in ['charges','payments'] ? 'fees' :
-          (moduleName == 'examMarks' ? 'exams' : 'attendance'), 'view') &&
+        ((moduleName == 'attendance'
+          ? permissionGranted('attendance', 'view')
+          : schoolPermission(moduleName in ['charges','payments'] ? 'fees' : 'exams', 'view')) &&
          parentOwnsRecord(moduleName)) :
         moduleName == 'homework' ?
           (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework()) :
