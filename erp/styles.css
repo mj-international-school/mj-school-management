@@ -459,3 +459,71 @@ tbody tr:hover{background:#f8faff}
  #content .exam-row-total{flex-wrap:wrap}
 }
 @media(max-width:390px){#content .exam-panel>.form-grid{grid-template-columns:1fr}}
+
+
+/* Fees, billing, accounts, inventory, transport and communication */
+#content:has(.bill-gen-panel)>.module-head,#content:has(.billing-find-panel)>.module-head{padding:15px 18px;margin-bottom:13px;border:1px solid #dce6f2;border-radius:12px;background:linear-gradient(110deg,#f5f8ff,#fff)}
+#content:has(.bill-gen-panel)>.module-head p,#content:has(.billing-find-panel)>.module-head p{margin:0;color:#536984;font-size:12px;line-height:1.5}
+#content .bill-gen-panel,#content .billing-find-panel{padding:18px;border:1px solid #e0e7f0;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#content .bill-gen-panel h3,#content .billing-find-panel h3{margin:0 0 12px;color:#203858;font-size:15px}
+#content .bill-gen-panel .field label,#content .billing-find-panel .field label{margin-bottom:6px;color:#4c607b;font-size:10px;font-weight:750}
+#content .bill-gen-panel input,#content .bill-gen-panel select,#content .bill-gen-panel textarea,#content .billing-find-panel input{min-height:40px;border:1px solid #d8e0eb;border-radius:8px;background:#fbfcfe;padding:9px 11px;color:#1e304b;font:inherit;font-size:12px}
+#content .billing-find-row{display:flex;gap:9px;max-width:650px}
+#content .billing-find-row input{flex:1;min-width:0}
+#content .billing-section-title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:20px 0 11px}
+#content .billing-section-title h3{margin:0;color:#203858;font-size:16px}
+#content .billing-section-title p{margin:0;color:#8190a5;font-size:10px}
+#content .billing-action-grid{gap:11px}
+#content .billing-action-card{min-height:120px;padding:15px;border:1px solid #e0e7f0;border-radius:12px;background:#fff;text-align:left;box-shadow:0 3px 12px rgba(25,48,83,.03)}
+#content .billing-action-card:hover{border-color:#a8bce8;box-shadow:0 6px 18px rgba(25,48,83,.07)}
+#content .billing-action-card h3{margin:9px 0 4px;color:#233b5d;font-size:12px}
+#content .billing-action-card p{margin:0;color:#718097;font-size:10px;line-height:1.5}
+#content:has(#invRefresh)>.stats{gap:11px;margin-bottom:13px}
+#content:has(#invRefresh)>.module-head,#content:has(#transportFee)>.module-head{padding:15px 18px;margin-bottom:13px;border:1px solid #dce6f2;border-radius:12px;background:linear-gradient(110deg,#f5f8ff,#fff)}
+#content:has(#invRefresh)>.module-head p,#content:has(#transportFee)>.module-head p{margin:0;color:#536984;font-size:12px;line-height:1.5}
+#content:has(#invRefresh)>.panel,#content:has(#transportFee) .panel{padding:16px 18px;border:1px solid #e0e7f0;border-radius:12px;background:#fff;box-shadow:0 3px 12px rgba(25,48,83,.03)}
+#content:has(#invRefresh)>.panel h3,#content:has(#transportFee) .panel h3{margin:0 0 7px;color:#203858;font-size:14px}
+#content:has(#invRefresh) .table-wrap,#content:has(#transportFee) .table-wrap{border:1px solid #e4eaf2;border-radius:9px;overflow:auto}
+#content:has(#invRefresh) table,#content:has(#transportFee) table{width:100%;border-collapse:separate;border-spacing:0}
+#content:has(#invRefresh) th,#content:has(#transportFee) th{background:#f1f5fb;color:#435a7b;font-size:10px;text-transform:uppercase;letter-spacing:.2px}
+#content:has(#invRefresh) td,#content:has(#transportFee) td{font-size:11px;color:#344760}
+#content:has(#invRefresh) tbody tr:nth-child(even),#content:has(#transportFee) tbody tr:nth-child(even){background:#fbfcfe}
+#content:has(#invRefresh) tbody tr:hover,#content:has(#transportFee) tbody tr:hover{background:#f2f6fd}
+#content:has(#commPrint)>.module-head{padding:15px 18px;margin-bottom:13px;border:1px solid #dce6f2;border-radius:12px;background:linear-gradient(110deg,#f5f8ff,#fff)}
+#content:has(#commPrint)>.module-head p{margin:0;color:#536984;font-size:12px;line-height:1.5}
+#content:has(#commPrint)>.panel{padding:17px;border:1px solid #e0e7f0;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#content:has(#commPrint)>.panel h3{margin:0 0 14px;color:#203858;font-size:15px}
+#content:has(#commPrint) .field label{margin-bottom:6px;color:#4c607b;font-size:10px;font-weight:750}
+#content:has(#commPrint) input,#content:has(#commPrint) select,#content:has(#commPrint) textarea{min-height:39px;border:1px solid #d8e0eb;border-radius:8px;background:#fbfcfe;padding:9px 11px;font-size:12px}
+#content:has(#commPrint) textarea{min-height:90px}
+#content:has(#commPrint) a{color:#315f9f;font-weight:700}
+#content:has(#rpType)>.panel{padding:17px;border:1px solid #e0e7f0;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#content:has(#rpType)>.panel h3{margin:0 0 6px;color:#203858;font-size:15px}
+#content:has(#rpType) .field label{margin-bottom:6px;color:#4c607b;font-size:10px;font-weight:750}
+#content:has(#rpType) input,#content:has(#rpType) select{min-height:39px;border:1px solid #d8e0eb;border-radius:8px;background:#fbfcfe;padding:9px 11px;font-size:12px}
+#content:has(#rpType) table{width:100%;border-collapse:separate;border-spacing:0}
+#content:has(#rpType) th{background:#f1f5fb;color:#435a7b;font-size:10px;text-transform:uppercase}
+#content:has(#rpType) td{font-size:11px;color:#344760}
+#content:has(#rpType) tbody tr:nth-child(even){background:#fbfcfe}
+#content:has(#acRole)>.panel{padding:17px;border:1px solid #e0e7f0;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#content:has(#acRole)>.panel h3{margin:0 0 6px;color:#203858;font-size:15px}
+#content:has(#acRole) .form-actions{gap:8px}
+#content:has(#acRole) .field label{margin-bottom:6px;color:#4c607b;font-size:10px;font-weight:750}
+#content:has(#acRole) input,#content:has(#acRole) select{min-height:39px;border:1px solid #d8e0eb;border-radius:8px;background:#fbfcfe;padding:9px 11px;font-size:12px}
+@media(max-width:700px){
+ #content:has(.bill-gen-panel)>.module-head,#content:has(.billing-find-panel)>.module-head{align-items:stretch;flex-direction:column;padding:13px}
+ #content .bill-gen-panel,#content .billing-find-panel{padding:13px}
+ #content .billing-find-row{flex-direction:column}
+ #content .billing-find-row button{min-height:40px}
+ #content .billing-section-title{align-items:flex-start;flex-direction:column}
+ #content .billing-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #content .billing-action-card{min-height:112px;padding:11px}
+ #content:has(#invRefresh)>.module-head,#content:has(#transportFee)>.module-head,#content:has(#commPrint)>.module-head{align-items:stretch;flex-direction:column;padding:13px}
+ #content:has(#invRefresh)>.module-head .form-actions,#content:has(#transportFee)>.module-head .form-actions{display:grid;grid-template-columns:1fr 1fr}
+ #content:has(#invRefresh)>.panel,#content:has(#transportFee) .panel,#content:has(#commPrint)>.panel{padding:13px}
+ #content:has(#invRefresh) .table-wrap,#content:has(#transportFee) .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #content:has(#invRefresh) table,#content:has(#transportFee) table{min-width:680px}
+ #content:has(#commPrint) .form-grid{grid-template-columns:1fr}
+ #content:has(#rpType)>.panel,#content:has(#acRole)>.panel{padding:13px}
+ #content:has(#rpType) .form-grid,#content:has(#acRole) .form-grid{grid-template-columns:1fr}
+}
