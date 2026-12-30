@@ -539,6 +539,12 @@ service cloud.firestore {
            )));
     }
 
+    function auditTargetPath(collectionName, recordId) {
+      return collectionName == 'users'
+        ? /databases/$(database)/documents/users/$(recordId)
+        : /databases/$(database)/documents/schoolDataFresh2027/$(collectionName)/records/$(recordId);
+    }
+
     match /schoolDataFresh2027/{module}/records/{recordId} {
       // Every account type uses the same Director-controlled permission matrix.
       // Keep published academic-work access on a short path. This avoids
@@ -567,9 +573,22 @@ service cloud.firestore {
           (hasProfile() && request.resource.data.actorUid == request.auth.uid &&
            request.resource.data.actorRole == role() && request.resource.data.actorName is string &&
            request.resource.data.occurredAtLocal is string &&
-           request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','PERMANENT_DELETE','RESTORE_DELETED_RECORD','LOGIN','LOGOUT'] &&
+           request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] &&
            request.resource.data.collection is string && request.resource.data.recordId is string &&
-           request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs') :
+           request.resource.data.recordId.size() > 0 &&
+           request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs' &&
+           (request.resource.data.action == 'CREATE' ?
+             (!exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
+              existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId))) :
+            request.resource.data.action == 'UPDATE' ?
+             (exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
+              existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId))) :
+            request.resource.data.action == 'SET' ?
+             existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) :
+            request.resource.data.action == 'DELETE' ?
+             (exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
+              !existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId))) :
+             true)) :
         module == 'staffAttendance' ?
           (request.resource.data.staffId is string &&
            request.resource.data.staffUid == request.auth.uid &&
