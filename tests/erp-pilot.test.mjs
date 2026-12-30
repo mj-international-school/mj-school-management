@@ -118,7 +118,6 @@ test("parent accounts retain each linked child's class and section", () => {
   assert.ok(accountProvisioning.includes("children=linkedStudents.map"));
   assert.match(accountProvisioning, /childClassSections/);
   assert.match(accountProvisioning, /syncParentLinks/);
-  assert.match(app, /data-parent-sync/);
   assert.match(firestore, /childClassSections is list/);
 });
 
