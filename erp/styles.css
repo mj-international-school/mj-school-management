@@ -328,3 +328,53 @@ tbody tr:hover{background:#f8faff}
 @media(max-width:1050px){.dashboard-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.dashboard-hero{min-height:0;padding:21px 19px;border-radius:14px}.dashboard-hero-mark{flex-basis:68px;width:68px;height:68px;border-radius:19px}.dashboard-hero-mark span{font-size:25px}.dashboard-hero-mark small{font-size:6px}.dashboard-hero-meta{gap:7px 12px;margin-top:15px}.dashboard-access{padding-left:0;border-left:0}.dashboard-section{margin-bottom:20px}.dashboard-section-heading h3{font-size:16px}.dashboard-metrics{gap:9px}.dashboard-metrics .stat{padding:12px}.dashboard-metrics .stat .symbol{margin-bottom:9px;width:31px;height:31px}.dashboard-metrics .stat strong{font-size:23px}.dashboard-shortcuts{gap:8px}.dashboard-shortcut{padding:10px;gap:8px}.dashboard-shortcut-icon{flex-basis:31px;width:31px;height:31px}.dashboard-shortcut b{white-space:normal;line-height:1.35}.dashboard-workspace-groups{grid-template-columns:1fr;gap:9px}.dashboard-workspace-group{padding:12px}.dashboard-workspace-grid{grid-template-columns:1fr 1fr}.dashboard-safety{display:grid;grid-template-columns:27px 1fr}.dashboard-safety>small{grid-column:2;white-space:normal}}
 @media(max-width:390px){.dashboard-hero-mark{display:none}.dashboard-metrics{gap:7px}.dashboard-metrics .stat{padding:10px}.dashboard-workspace-grid{grid-template-columns:1fr}.dashboard-shortcuts{grid-template-columns:1fr 1fr}}
+
+
+/* Admissions and student-management workspace refresh */
+#content:has(#enqForm)>.module-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 19px;margin:0 0 14px;border:1px solid #dce6f2;border-radius:13px;background:linear-gradient(110deg,#f6f9ff,#fff)}
+#content:has(#enqForm)>.module-head p{margin:0;color:#5d6f89;font-size:12px;line-height:1.6}
+#content:has(#enqForm)>.panel{padding:18px;margin-bottom:14px;border:1px solid #e1e7f0;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#content:has(#enqForm)>.panel h3{display:flex;align-items:center;gap:9px;margin:0 0 14px;color:#203858;font-size:15px}
+#content:has(#enqForm)>.panel h3:before{content:"";display:block;width:4px;height:17px;border-radius:4px;background:#5278b8}
+#enqForm{gap:13px}
+#enqForm .field label{display:block;margin-bottom:6px;color:#435671;font-size:10px;font-weight:750;letter-spacing:.15px}
+#enqForm input,#enqForm select,#enqForm textarea{width:100%;min-height:39px;border:1px solid #d8e0eb;border-radius:8px;background:#fbfcfe;padding:9px 11px;color:#1e304b;font:inherit;font-size:12px;transition:border-color .15s,box-shadow .15s}
+#enqForm textarea{min-height:76px;resize:vertical}
+#enqForm input:focus,#enqForm select:focus,#enqForm textarea:focus,#enqSearch:focus{outline:none;border-color:#6e91ca;box-shadow:0 0 0 3px rgba(73,116,185,.12);background:#fff}
+#enqSearch{min-height:40px!important;background:#fbfcfe}
+#enqTable{border:1px solid #e4e9f1;border-radius:10px}
+#enqTable table{width:100%;border-collapse:separate;border-spacing:0}
+#enqTable th{position:sticky;top:0;background:#f1f5fb;color:#435a7b;font-size:10px;letter-spacing:.3px;text-transform:uppercase}
+#enqTable td{font-size:11px;line-height:1.45;color:#344760;vertical-align:top}
+#enqTable td small{display:block;margin-top:4px;color:#8390a3;font-size:9px}
+#enqTable tbody tr:hover{background:#f8faff}
+#enqTable a{color:#315f9f;font-weight:700;text-decoration:none}
+#enqTable a:hover{text-decoration:underline}
+#content:has(#tableHost)>.module-head{padding:15px 18px;margin-bottom:13px;border:1px solid #dce6f2;border-radius:12px;background:linear-gradient(110deg,#f6f9ff,#fff)}
+#content:has(#tableHost)>.module-head p{margin:0;color:#5d6f89;font-size:12px;line-height:1.5}
+#content:has(#tableHost)>.panel{padding:16px 18px;border:1px solid #e1e7f0;border-radius:12px;box-shadow:0 3px 12px rgba(25,48,83,.03)}
+#content:has(#tableHost)>.panel h3{margin:0 0 5px;color:#203858;font-size:15px}
+#content:has(#tableHost)>.panel .sub{margin:0 0 12px;color:#7b899c;font-size:10px}
+#tableHost{overflow:auto;border:1px solid #e5eaf1;border-radius:9px}
+#tableHost table{width:100%;border-collapse:separate;border-spacing:0}
+#tableHost thead th{position:sticky;top:0;z-index:1;background:#f1f5fb;color:#435a7b;font-size:10px;letter-spacing:.25px;text-transform:uppercase}
+#tableHost tbody td{font-size:11px;color:#344760;vertical-align:middle}
+#tableHost tbody tr:nth-child(even){background:#fbfcfe}
+#tableHost tbody tr:hover{background:#f2f6fd}
+#formHost .panel{border:1px solid #dfe7f1;border-radius:12px;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#advancedSearchMount{margin-bottom:12px}
+@media(max-width:700px){
+ #content:has(#enqForm)>.module-head{align-items:stretch;flex-direction:column;padding:14px}
+ #content:has(#enqForm)>.module-head .form-actions{display:grid;grid-template-columns:1fr}
+ #content:has(#enqForm)>.panel{padding:13px}
+ #enqForm{grid-template-columns:1fr!important}
+ #enqForm .form-actions{grid-column:1!important}
+ #enqTable{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #enqTable table{min-width:720px}
+ #content:has(#tableHost)>.module-head{align-items:stretch;flex-direction:column;padding:13px}
+ #content:has(#tableHost)>.module-head .form-actions{display:flex;flex-wrap:wrap}
+ #content:has(#tableHost)>.module-head .form-actions button{min-height:40px}
+ #content:has(#tableHost)>.panel{padding:13px}
+ #tableHost{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #tableHost table{min-width:680px}
+}
