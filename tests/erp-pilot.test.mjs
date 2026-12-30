@@ -6,6 +6,7 @@ const app = readFileSync("erp/app.js", "utf8");
 const docs = readFileSync("erp/documents-engine.js", "utf8");
 const gateway = readFileSync("supabase/functions/school-file-gateway/index.ts", "utf8");
 const firestore = readFileSync("firestore.rules", "utf8");
+const indexes = readFileSync("firestore.indexes.json", "utf8");
 const storage = readFileSync("storage.rules", "utf8");
 const offline = readFileSync("erp/offline-store.js", "utf8");
 const parent = readFileSync("erp/parent/parent.js", "utf8");
@@ -120,6 +121,20 @@ test("parent accounts retain each linked child's class and section", () => {
   assert.match(accountProvisioning, /syncParentLinks/);
   assert.match(firestore, /childClassSections is list/);
 });
+
+test("parent portal notices are scoped to linked children and published audiences", () => {
+  assert.match(firestore, /function parentCanReadNotice/);
+  assert.match(firestore, /audience == 'All'/);
+  assert.match(firestore, /audience == 'Class'/);
+  assert.match(firestore, /audience == 'Student'/);
+  assert.match(parent, /loadNoticeQuery/);
+  assert.match(parent, /"audience","Class"/);
+  assert.match(parent, /"audience","Student"/);
+  assert.match(accountProvisioning, /studentIds:linkedStudent\.studentIds/);
+  assert.match(accountProvisioning, /childClasses/);
+  assert.match(indexes, /"collectionGroup": "notices"/);
+});
+
 
 test("parent portal displays dates in DD/MM/YYYY format", () => {
   assert.match(parent, /const dateText=/);
