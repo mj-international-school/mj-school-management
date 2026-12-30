@@ -410,6 +410,14 @@ try {
     actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
     occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
   }));
+  const forgedCreateBatch = writeBatch(principal);
+  forgedCreateBatch.update(auditedAttendance, { _auditEventId: "forged-create-id" });
+  forgedCreateBatch.set(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-forged-create"), {
+    action: "CREATE", collection: "attendance", recordId: "audit-atomic-attendance", auditId: "forged-create-id",
+    actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
+    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
+  });
+  await assertFails(forgedCreateBatch.commit());
   const updateAuditBatch = writeBatch(director);
   updateAuditBatch.update(auditedAttendance, { status: "Absent", _auditEventId: "audit-update" });
   updateAuditBatch.set(doc(director, "schoolDataFresh2027/auditLogs/records/audit-update"), {
