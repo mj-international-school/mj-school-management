@@ -576,18 +576,13 @@ service cloud.firestore {
            request.resource.data.action in ['CREATE','UPDATE','SET','DELETE','FILE_UPLOAD','FILE_DOWNLOAD','FILE_DELETE','LOGIN','LOGOUT'] &&
            request.resource.data.collection is string && request.resource.data.recordId is string &&
            request.resource.data.recordId.size() > 0 &&
+           request.resource.data.auditId is string && request.resource.data.auditId.size() > 0 &&
            request.resource.data.occurredAt is timestamp && request.resource.data.recordType == 'auditLogs' &&
-           (request.resource.data.action == 'CREATE' ?
-             (!exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
-              existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId))) :
-            request.resource.data.action == 'UPDATE' ?
-             (exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
-              existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId))) :
-            request.resource.data.action == 'SET' ?
-             existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) :
-            request.resource.data.action == 'DELETE' ?
+           (request.resource.data.action == 'DELETE' ?
              (exists(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)) &&
               !existsAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId))) :
+             request.resource.data.action in ['CREATE','UPDATE','SET'] ?
+             getAfter(auditTargetPath(request.resource.data.collection, request.resource.data.recordId)).data.get('_auditEventId','') == request.resource.data.auditId :
              true)) :
         module == 'staffAttendance' ?
           (request.resource.data.staffId is string &&
