@@ -1579,7 +1579,39 @@ async function renderStaffAttendance(){
    out.disabled=!checkedIn||checkedOut||!can("staffAttendance","add");out.title=checkedOut?"Check-out already recorded.":!checkedIn?"Check in first to enable check-out.":!can("staffAttendance","add")?"Self check-out requires Staff Attendance Add permission.":"Check-in recorded; check-out available.";
    out.textContent=checkedOut?"✓ Checked out":checkedIn?"📷 Check out":"🔒 Check out (check in first)";
   }catch(error){out.disabled=true;inn.disabled=true;out.title="Could not verify attendance status. Refresh attendance.";inn.title="Could not verify attendance status. Refresh attendance.";msg.textContent="Could not verify attendance status: "+(error?.message||String(error))}
- };await syncSelfCheckout();el("saDate").addEventListener("change",syncSelfCheckout);el("saProxy").onchange=()=>{const y=el("saProxy").value==="Yes";if(y&&!canProxy){el("saProxy").value="No";msg.textContent="This account is limited to its own attendance.";return}el("saDate").disabled=true;el("saDate").value=today;el("saDate").max=today;el("saDate").min=today;el("saStaffWrap").hidden=!y;el("saProxyActionWrap").hidden=!y;el("saIn").hidden=y;el("saOut").hidden=y;el("saProxySave").hidden=!y;el("saSelfIdentity").hidden=y;el("saReasonWrap").hidden=!y;el("saStaff").value="";msg.textContent=y?"Select the staff member, attach a photo and enter the reason before submitting the proxy request.":"Photo is mandatory for check-in and check-out. Proxy requests require Director approval.";el("saIn").textContent="📷 Check in";el("saOut").textContent="📷 Check out";syncSelfCheckout()};el("saProxy").onchange();
+ };
+ let proxyStatusRequest=0;
+ const syncProxyAction=async()=>{
+  const action=el("saProxyAction"),staffSelect=el("saStaff");
+  if(!action||!staffSelect)return;
+  const request=++proxyStatusRequest,id=String(staffSelect.value||"").trim();
+  const inOption=action.querySelector('option[value="in"]'),outOption=action.querySelector('option[value="out"]');
+  if(!id){outOption.disabled=true;inOption.disabled=false;action.value="in";action.disabled=false;msg.textContent="Select a staff member. Check-out will remain locked until that staff member has a saved check-in.";return}
+  action.disabled=true;outOption.disabled=true;inOption.disabled=false;action.value="in";
+  msg.textContent="Checking saved attendance for the selected staff member…";
+  try{
+   const key=id+"-"+today,ref=doc(path("staffAttendance"),key),snap=await getDoc(ref);
+   if(request!==proxyStatusRequest)return;
+   const row=snap.exists()?snap.data():(allAttendanceRows.find(a=>String(a.staffId||"")===id&&String(a.date||"")===today)||{});
+   const checkedIn=!!(row.checkInAt||row.checkInTime),checkedOut=!!(row.checkOutAt||row.checkOutTime);
+   if(!checkedIn){
+    outOption.disabled=true;inOption.disabled=false;action.value="in";action.disabled=false;
+    msg.textContent="Check-out is locked: "+(staffSelect.options[staffSelect.selectedIndex]?.text||"Selected staff")+" has no saved check-in today.";
+   }else if(checkedOut){
+    inOption.disabled=true;outOption.disabled=true;action.value="out";action.disabled=true;
+    msg.textContent="Both proxy actions are locked: this staff member already has a saved check-in and check-out today.";
+   }else{
+    inOption.disabled=true;outOption.disabled=false;action.value="out";action.disabled=false;
+    msg.textContent="Saved check-in found. Proxy check-out is now available for Director approval.";
+   }
+  }catch(error){
+   if(request!==proxyStatusRequest)return;
+   inOption.disabled=true;outOption.disabled=true;action.disabled=true;
+   msg.textContent="Could not verify the selected staff member's attendance. Refresh and try again: "+(error?.message||String(error));
+  }
+ };
+ el("saStaff").addEventListener("change",syncProxyAction);
+ await syncSelfCheckout();el("saDate").addEventListener("change",syncSelfCheckout);el("saProxy").onchange=()=>{const y=el("saProxy").value==="Yes";if(y&&!canProxy){el("saProxy").value="No";msg.textContent="This account is limited to its own attendance.";return}el("saDate").disabled=true;el("saDate").value=today;el("saDate").max=today;el("saDate").min=today;el("saStaffWrap").hidden=!y;el("saProxyActionWrap").hidden=!y;el("saIn").hidden=y;el("saOut").hidden=y;el("saProxySave").hidden=!y;el("saSelfIdentity").hidden=y;el("saReasonWrap").hidden=!y;el("saStaff").value="";if(y)syncProxyAction();msg.textContent=y?"Select the staff member, attach a photo and enter the reason before submitting the proxy request.":"Photo is mandatory for check-in and check-out. Proxy requests require Director approval.";el("saIn").textContent="📷 Check in";el("saOut").textContent="📷 Check out";syncSelfCheckout()};el("saProxy").onchange();
  // Shared attendance event validation used by self attendance, proxy requests and Director approval.
  function validateStaffAttendanceEvent(action,existing,eventAt,eventTime){
   const hasIn=!!(existing?.checkInAt||existing?.checkInTime),hasOut=!!(existing?.checkOutAt||existing?.checkOutTime);
