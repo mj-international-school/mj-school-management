@@ -27,7 +27,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Validate Supabase edge functions
-        run: deno check supabase/functions/account-provisioning/index.ts supabase/functions/school-file-gateway/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/account-provisioning/index.ts supabase/functions/school-file-gateway/index.ts
       - name: Set up Supabase CLI
         if: ${{ env.SUPABASE_ACCESS_TOKEN != '' }}
         uses: supabase/setup-cli@v1
