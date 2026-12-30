@@ -1607,13 +1607,17 @@ async function renderStaffAttendance(){
    if(date>today||(!isDirector&&date!==today))throw Error(isDirector?"Attendance cannot be recorded for a future date.":"Staff attendance date is locked to today for this account.");
    const id=String(p.staffId||p.employeeId||p.id),key=id+"-"+date,ref=doc(path("staffAttendance"),key);
    if(isStaffOnLeave(id,date,leaveRows))throw Error("Attendance blocked: this staff member has approved or confirmed leave for the selected date. If the leave was not actually taken, first mark the leave as Not Taken.");
-   // Read the canonical attendance document at click time. Do not rely on the
-   // collection snapshot captured when this page was rendered.
+   // Check-in is a create-only write: do not read a missing attendance
+   // document first. Firestore rules reject an update to an existing record,
+   // preventing duplicate check-in without requiring read permission.
    let old=null;
-   let fresh;
-   try { fresh=await getDoc(ref); }
-   catch(readError) { throw Error("ATTENDANCE_READ_DENIED: could not read the current attendance record. " + (readError?.message||String(readError))); }
-   old=fresh.exists()?fresh.data():null;
+   if(kind==="out"){
+    let fresh;
+    try { fresh=await getDoc(ref); }
+    catch(readError) { throw Error("ATTENDANCE_READ_DENIED: could not read the saved check-in. " + (readError?.message||String(readError))); }
+    if(!fresh.exists())throw Error("Check-out is allowed only after a saved check-in.");
+    old=fresh.data();
+   }
    const now=new Date(),eventAt=now.toISOString(),t=now.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:false});
    validateStaffAttendanceEvent(kind,old,eventAt,t);
    const photoFile=el("saPhoto").files[0];
@@ -1626,15 +1630,10 @@ async function renderStaffAttendance(){
    const data={id,staffId:id,staffName:nm(p),date,entryType:"Self",status:"Attendance Incomplete",updatedAt:serverTimestamp(),updatedBy:user.uid,staffUid:user.uid};
    if(kind==="in"){
     data.checkInAt=eventAt;data.checkInTime=t;data.checkInPhoto=photo;data.createdAt=serverTimestamp();
-    // Recheck and create atomically: two devices can submit at nearly the same
-    // time, so a page-level precheck is not sufficient to prevent overwrites.
+    // Create-only write. Firestore distinguishes create from update; an
+    // existing attendance document cannot be overwritten by a second check-in.
     try {
-     await runTransaction(db,async tx=>{
-      const latest=await tx.get(ref);
-      if(latest.exists()&&hasStaffCheckIn(latest.data()))throw Error("Check-in already exists for this staff member and date. The saved attendance has not been overwritten.");
-      if(latest.exists()&&(latest.data().checkOutAt||latest.data().checkOutTime))throw Error("An attendance check-out already exists for this date. Ask the Director to review the record.");
-      tx.set(ref,data,{merge:true});
-     });
+     await setDoc(ref,data);
     } catch(writeError) {
      try { await schoolFileRequest("delete",photo.path); }
      catch(cleanupError) { throw Error("Check-in was not saved because an attendance record already exists or could not be written. The newly uploaded photo could not be cleaned up: "+(cleanupError?.message||String(cleanupError))); }
