@@ -401,6 +401,13 @@ try {
   await assertFails(getDoc(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-principal")));
   await assertFails(updateDoc(auditEntry, { action: "DELETE" }));
   await assertFails(deleteDoc(auditEntry));
+  const restoreAuditEntry = doc(principal, "schoolDataFresh2027/auditLogs/records/audit-restore");
+  await assertSucceeds(setDoc(restoreAuditEntry, {
+    action: "RESTORE_DELETED_RECORD", collection: "students", recordId: "STU-RESTORE-TEST",
+    actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
+    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
+  }));
+  await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/auditLogs/records/audit-restore")));
   await assertFails(setDoc(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-spoof"), {
     action: "CREATE", collection: "students", recordId: "STU-FAKE",
     actorUid: "director-a", actorName: "Director", actorRole: "director",
