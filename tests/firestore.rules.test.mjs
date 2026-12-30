@@ -68,6 +68,7 @@ try {
     await setDoc(doc(db, "schoolDataFresh2027/examMarks/records/result-b"), { admissionNo: "B-002", resultStatus: "Published", totalObtained: 450 });
     await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-class5"), { className: "Class 5", section: "A", status: "Published", title: "Maths" });
     await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-class6"), { className: "Class 6", section: "A", status: "Published", title: "Science" });
+    await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-class7"), { className: "Class 7", section: "A", status: "Published", title: "History" });
     await setDoc(doc(db, "schoolDataFresh2027/homework/records/homework-draft"), { className: "Class 5", section: "A", status: "Draft", title: "Draft" });
     await setDoc(doc(db, "schoolDataFresh2027/classwork/records/classwork-class5"), { className: "Class 5", section: "A", status: "Published", title: "Reading" });
     await setDoc(doc(db, "schoolDataFresh2027/holidayHomework/records/holiday-class5"), { className: "Class 5", section: "A", status: "Published", title: "Holiday work" });
