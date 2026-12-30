@@ -129,11 +129,12 @@ Deno.serve(async (req) => {
         for(const admissionNo of admissionNos){
           const found=await findRecord("students","admissionNo",admissionNo,token);
           if(found.length!==1) return reply(400,{error:`Admission Number ${admissionNo} must match exactly one existing student record`},origin);
-          linkedStudents.push({admissionNo,studentDoc:found[0].name,studentData:found[0].data});
+          linkedStudents.push({admissionNo,studentDoc:found[0].name,studentId:found[0].name.split("/").pop(),studentData:found[0].data});
         }
-        const children=linkedStudents.map(x=>({admissionNo:x.admissionNo,studentName:String(x.studentData.studentName||x.studentData.name||x.studentData.fullName||"").trim(),className:String(x.studentData.officeClassAllotted||x.studentData.className||x.studentData.allocatedClass||"").trim(),section:String(x.studentData.officeSectionAllotted||x.studentData.section||x.studentData.allocatedSection||"A").trim()||"A"}));
+        const children=linkedStudents.map(x=>({admissionNo:x.admissionNo,studentId:x.studentId,studentName:String(x.studentData.studentName||x.studentData.name||x.studentData.fullName||"").trim(),className:String(x.studentData.officeClassAllotted||x.studentData.className||x.studentData.allocatedClass||"").trim(),section:String(x.studentData.officeSectionAllotted||x.studentData.section||x.studentData.allocatedSection||"A").trim()||"A"}));
         const childClassSections=[...new Set(children.filter(x=>x.className).map(x=>x.className+"|"+x.section))];
-        linkedStudent={admissionNo:linkedStudents[0].admissionNo,studentDoc:linkedStudents[0].studentDoc,admissionNos:linkedStudents.map(x=>x.admissionNo),studentDocs:linkedStudents.map(x=>x.studentDoc),children,childClassSections};
+        const childClasses=[...new Set(children.map(x=>x.className).filter(Boolean))];
+        linkedStudent={admissionNo:linkedStudents[0].admissionNo,studentDoc:linkedStudents[0].studentDoc,admissionNos:linkedStudents.map(x=>x.admissionNo),studentDocs:linkedStudents.map(x=>x.studentDoc),studentIds:linkedStudents.map(x=>x.studentId),children,childClassSections,childClasses};
       }
       const registryPath=`accountIdRegistry/${enc(login.registry)}`;
       const existing=await firestore(registryPath,token);
@@ -147,7 +148,7 @@ Deno.serve(async (req) => {
       const created=await identity("accounts",token,{email:login.email,password:pass,displayName,disabled:false,returnSecureToken:false});
       createdUid=String(created.localId||"");
       if(!createdUid) throw new Error("Authentication did not return a user ID");
-      const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{staffId:id.trim(),employeeId:id.trim(),staffCategory:String(body.staffCategory||"Other Staff"),designation:String(body.staffCategory||"Other Staff")}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc,admissionNos:linkedStudent.admissionNos,studentDocs:linkedStudent.studentDocs,children:linkedStudent.children,childClassSections:linkedStudent.childClassSections})};
+      const profile={uid:createdUid,role:kind,active:true,loginId:login.id,displayName,email:login.email,createdAt:new Date().toISOString(),createdBy:DIRECTOR_UID,...(kind==="student"?{admissionNo:id.trim(),studentDoc:linkedStudent.name}:kind==="staff"?{staffId:id.trim(),employeeId:id.trim(),staffCategory:String(body.staffCategory||"Other Staff"),designation:String(body.staffCategory||"Other Staff")}:{admissionNo:linkedStudent.admissionNo,studentDoc:linkedStudent.studentDoc,admissionNos:linkedStudent.admissionNos,studentDocs:linkedStudent.studentDocs,studentIds:linkedStudent.studentIds,children:linkedStudent.children,childClassSections:linkedStudent.childClassSections,childClasses:linkedStudent.childClasses})};
       try {
         await commit(token,[
           {update:{name:`projects/${PROJECT_ID}/databases/(default)/documents/users/${createdUid}`,fields:ff(profile)},currentDocument:{exists:false}},
@@ -179,11 +180,13 @@ Deno.serve(async (req) => {
         const found=await findRecord("students","admissionNo",admissionNo,token);
         if(found.length!==1) return reply(400,{error:`Admission Number ${admissionNo} must match exactly one existing student record`},origin);
         const student=found[0].data;
-        linked.push({admissionNo,studentDoc:found[0].name,studentName:String(student.studentName||student.name||student.fullName||"").trim(),className:String(student.officeClassAllotted||student.className||student.allocatedClass||"").trim(),section:String(student.officeSectionAllotted||student.section||student.allocatedSection||"A").trim()||"A"});
+        linked.push({admissionNo,studentDoc:found[0].name,studentId:found[0].name.split("/").pop(),studentName:String(student.studentName||student.name||student.fullName||"").trim(),className:String(student.officeClassAllotted||student.className||student.allocatedClass||"").trim(),section:String(student.officeSectionAllotted||student.section||student.allocatedSection||"A").trim()||"A"});
       }
-      const children=linked.map(({admissionNo,studentName,className,section})=>({admissionNo,studentName,className,section}));
+      const children=linked.map(({admissionNo,studentId,studentName,className,section})=>({admissionNo,studentId,studentName,className,section}));
       const childClassSections=[...new Set(children.filter(x=>x.className).map(x=>x.className+"|"+x.section))];
-      await commit(token,[{update:{name:userDoc.name,fields:ff({admissionNo:admissionNos[0],admissionNos,studentDocs:linked.map(x=>x.studentDoc),children,childClassSections,updatedAt:new Date().toISOString(),updatedBy:DIRECTOR_UID})},updateMask:{fieldPaths:["admissionNo","admissionNos","studentDocs","children","childClassSections","updatedAt","updatedBy"]}}]);
+      const childClasses=[...new Set(children.map(x=>x.className).filter(Boolean))];
+      const studentIds=linked.map(x=>x.studentId);
+      await commit(token,[{update:{name:userDoc.name,fields:ff({admissionNo:admissionNos[0],admissionNos,studentDocs:linked.map(x=>x.studentDoc),studentIds,children,childClassSections,childClasses,updatedAt:new Date().toISOString(),updatedBy:DIRECTOR_UID})},updateMask:{fieldPaths:["admissionNo","admissionNos","studentDocs","studentIds","children","childClassSections","childClasses","updatedAt","updatedBy"]}}]);
       return reply(200,{success:true,linkedChildren:children.length,childClassSections},origin);
     }
     if(op==="setActive") {
