@@ -27,6 +27,14 @@
     const roleTarget = document.querySelector("#workspaceContextRole");
     if (roleTarget && role) roleTarget.textContent = role.textContent.trim().split("·")[0].trim() || "Signed in";
     content.dataset.workspaceScreen = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const category = /fee|bill|payment|receipt|ledger|cash|income|expense|payroll|salary/i.test(name) ? "finance"
+      : /attendance|leave|staff|human resources|employment/i.test(name) ? "people"
+      : /exam|question bank|report card/i.test(name) ? "assessment"
+      : /admission|student|parent/i.test(name) ? "students"
+      : /inventory|supplier|vendor|sales|transport|library/i.test(name) ? "operations"
+      : /setting|configuration|permission|account access|audit|validation|health|backup/i.test(name) ? "control"
+      : /homework|classwork|assignment|academic|timetable|learning/i.test(name) ? "learning" : "general";
+    content.dataset.workspaceCategory = category;
   };
 
   const filterNavigation = () => {
@@ -69,6 +77,11 @@
     });
     content.querySelectorAll(":scope > .panel, :scope > .form-panel").forEach(panel => panel.classList.add("erp-workspace-panel"));
     content.querySelectorAll(":scope > .stats").forEach(stats => stats.classList.add("erp-workspace-metrics"));
+    content.querySelectorAll(":scope > .panel, :scope > .form-panel").forEach((panel, index) => {
+      panel.dataset.workspacePanel = String(index + 1);
+      const heading = panel.querySelector(":scope > h2, :scope > h3");
+      if (heading) heading.classList.add("workspace-panel-heading");
+    });
     filterNavigation();
   };
 

@@ -261,3 +261,53 @@ footer { padding: 22px 0 4px; }
     flex-basis: 100px;
   }
 }
+
+
+/* Colour-coded, information-forward module workspaces */
+#content { --module-accent:#4169e1; --module-tint:#edf3ff; --module-deep:#244b9b; }
+#content[data-workspace-category="finance"] { --module-accent:#0d9b83; --module-tint:#e7f8f3; --module-deep:#087461; }
+#content[data-workspace-category="people"] { --module-accent:#8b5bd6; --module-tint:#f3edff; --module-deep:#6540a8; }
+#content[data-workspace-category="assessment"] { --module-accent:#d18a22; --module-tint:#fff5e5; --module-deep:#98600e; }
+#content[data-workspace-category="students"] { --module-accent:#287bd1; --module-tint:#eaf4ff; --module-deep:#18599d; }
+#content[data-workspace-category="operations"] { --module-accent:#0e9aa7; --module-tint:#e7f8fa; --module-deep:#08717a; }
+#content[data-workspace-category="control"] { --module-accent:#64748b; --module-tint:#eef2f7; --module-deep:#40516a; }
+#content[data-workspace-category="learning"] { --module-accent:#c05b9b; --module-tint:#fff0f7; --module-deep:#923d75; }
+#content>.module-head, #content>.erp-screen-toolbar {
+  border-color: color-mix(in srgb, var(--module-accent) 20%, #dfe7f2);
+  background: linear-gradient(112deg,#fff 0%,var(--module-tint) 145%);
+}
+#content>.module-head:before { background:var(--module-accent); width:4px; }
+#content>.module-head h2 { color:var(--module-deep); }
+#content>.module-head .sub, #content>.module-head p { color:#65758d; }
+#content>.panel, #content>.form-panel, #content>.erp-workspace-panel {
+  border-color:#e2e9f3;
+  box-shadow:0 5px 18px rgba(26,48,82,.045);
+}
+#content>.panel:nth-of-type(3n+1) { border-top:3px solid var(--module-accent); }
+#content .workspace-panel-heading { display:flex; align-items:center; gap:9px; }
+#content .workspace-panel-heading:before {
+  content:""; display:inline-block; width:9px; height:9px; flex:0 0 9px;
+  border-radius:3px; background:var(--module-accent); box-shadow:0 0 0 4px var(--module-tint);
+}
+#content>.stats .stat {
+  position:relative; overflow:hidden; border:1px solid #e4eaf3;
+  background:linear-gradient(145deg,#fff 55%,var(--module-tint));
+}
+#content>.stats .stat:after {
+  content:""; position:absolute; right:-18px; top:-20px; width:64px; height:64px;
+  border-radius:50%; background:var(--module-tint); opacity:.9;
+}
+#content>.stats .stat strong, #content>.stats .stat b { color:var(--module-deep); }
+#content .primary { background:linear-gradient(110deg,var(--module-deep),var(--module-accent)); border-color:transparent; box-shadow:0 5px 12px color-mix(in srgb,var(--module-accent) 22%,transparent); }
+#content .primary:hover { filter:brightness(1.06); }
+#content .action { border-color:color-mix(in srgb,var(--module-accent) 22%,#dfe7f2); color:var(--module-deep); background:var(--module-tint); }
+#content th { color:var(--module-deep); background:var(--module-tint); }
+#content tbody tr:hover { background:color-mix(in srgb,var(--module-tint) 65%,white); }
+#content .field input:focus, #content .field select:focus, #content .field textarea:focus { border-color:var(--module-accent); outline-color:var(--module-tint); }
+#content .notice { border-left:4px solid var(--module-accent); background:var(--module-tint); }
+.workspace-context { border-bottom-color:#dfe7f2; }
+.workspace-context-path b { color:var(--module-deep); }
+@media(max-width:760px) {
+  #content>.stats .stat { padding:12px; }
+  #content>.panel, #content>.form-panel, #content>.erp-workspace-panel { border-radius:12px; }
+}
