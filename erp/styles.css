@@ -378,3 +378,55 @@ tbody tr:hover{background:#f8faff}
  #tableHost{overflow-x:auto;-webkit-overflow-scrolling:touch}
  #tableHost table{min-width:680px}
 }
+
+
+/* Student and staff attendance workspaces */
+#content:has(#attendanceWorkspace)>.module-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;margin-bottom:13px;border:1px solid #dce6f2;border-radius:12px;background:linear-gradient(110deg,#f5f8ff,#fff)}
+#content:has(#attendanceWorkspace)>.module-head p{margin:0;color:#536984;font-size:12px;line-height:1.5}
+#content:has(#attendanceWorkspace)>.module-head .form-actions{display:flex;flex-wrap:wrap;gap:7px}
+#attendanceWorkspace>.panel{padding:17px;border:1px solid #e0e7f0;border-radius:13px;background:#fff;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#attendanceWorkspace>.panel h3{margin:0 0 14px;color:#203858;font-size:15px}
+#attendanceWorkspace>.panel .stats{gap:10px;margin:12px 0}
+#attendanceWorkspace>.panel .form-grid{gap:12px}
+#attendanceWorkspace>.panel .field label{margin-bottom:6px;color:#4c607b;font-size:10px;font-weight:750}
+#attendanceWorkspace input,#attendanceWorkspace select,#attendanceWorkspace textarea{min-height:39px;border:1px solid #d8e0eb;border-radius:8px;background:#fbfcfe;padding:9px 11px;color:#1e304b;font:inherit;font-size:12px}
+#attendanceWorkspace input:focus,#attendanceWorkspace select:focus,#attendanceWorkspace textarea:focus{outline:none;border-color:#6e91ca;box-shadow:0 0 0 3px rgba(73,116,185,.12);background:#fff}
+#attendanceWorkspace .data-table{border-collapse:separate;border-spacing:0}
+#attendanceWorkspace .data-table th{position:sticky;top:0;background:#f1f5fb;color:#435a7b;font-size:10px;text-transform:uppercase;letter-spacing:.25px}
+#attendanceWorkspace .data-table td{font-size:11px;color:#344760}
+#attendanceWorkspace .data-table tbody tr:nth-child(even){background:#fbfcfe}
+#attendanceWorkspace .data-table tbody tr:hover{background:#f2f6fd}
+#attendanceWorkspace .notice{border-radius:9px;line-height:1.55}
+#content:has(.staff-portal-hero)>.module-head{margin-bottom:13px}
+#content:has(.staff-portal-hero)>.module-head .form-actions{display:flex;flex-wrap:wrap;gap:7px}
+#content:has(.staff-portal-hero) .panel{border:1px solid #e0e7f0;border-radius:13px;box-shadow:0 3px 12px rgba(25,48,83,.035)}
+#content:has(.staff-portal-hero) .data-table th{background:#f1f5fb;color:#435a7b;font-size:10px;text-transform:uppercase;letter-spacing:.25px}
+#content:has(.staff-portal-hero) .data-table td{font-size:11px;color:#344760}
+#content:has(.staff-portal-hero) .data-table tbody tr:nth-child(even){background:#fbfcfe}
+#content:has(.staff-portal-hero) .data-table tbody tr:hover{background:#f2f6fd}
+#content:has(.staff-portal-hero) .form-actions button,#content:has(#attendanceWorkspace) .form-actions button{min-height:37px}
+#content:has(#hrRows)>.module-head{padding:15px 18px;margin-bottom:13px;border:1px solid #dce6f2;border-radius:12px;background:linear-gradient(110deg,#f5f8ff,#fff)}
+#content:has(#hrRows)>.module-head p{margin:0;color:#536984;font-size:12px;line-height:1.5}
+#content:has(#hrRows)>.stats{gap:11px;margin-bottom:13px}
+#content:has(#hrRows)>.panel{padding:15px 17px;border:1px solid #e0e7f0;border-radius:12px}
+#content:has(#hrRows) .table-wrap{border:1px solid #e2e8f0;border-radius:10px;overflow:auto}
+#content:has(#hrRows) table{width:100%;border-collapse:separate;border-spacing:0}
+#content:has(#hrRows) thead th{position:sticky;top:0;background:#f1f5fb;color:#435a7b;font-size:10px;text-transform:uppercase;letter-spacing:.2px}
+#content:has(#hrRows) tbody td{font-size:11px;color:#344760}
+#content:has(#hrRows) tbody tr:nth-child(even){background:#fbfcfe}
+#content:has(#hrRows) tbody tr:hover{background:#f2f6fd}
+@media(max-width:700px){
+ #content:has(#attendanceWorkspace)>.module-head{align-items:stretch;flex-direction:column;padding:13px}
+ #content:has(#attendanceWorkspace)>.module-head .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #content:has(#attendanceWorkspace)>.module-head .form-actions button{min-width:0;padding:8px 6px;font-size:10px}
+ #attendanceWorkspace>.panel{padding:13px}
+ #attendanceWorkspace>.panel .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #attendanceWorkspace .table-wrap,#attendanceWorkspace .data-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #content:has(.staff-portal-hero)>.module-head .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #content:has(.staff-portal-hero)>.module-head .form-actions button{min-width:0;padding:8px 6px;font-size:10px}
+ #content:has(#hrRows)>.module-head{align-items:stretch;flex-direction:column;padding:13px}
+ #content:has(#hrRows)>.module-head .form-actions{display:grid;grid-template-columns:1fr}
+ #content:has(#hrRows)>.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #content:has(#hrRows)>.panel{padding:12px}
+ #content:has(#hrRows) .table-wrap table{min-width:760px}
+}
