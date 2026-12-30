@@ -50,6 +50,8 @@
     if (home) home.hidden = !!query && !home.textContent.toLowerCase().includes(query);
   };
   search.querySelector("input").addEventListener("input", filterNavigation);
+  const navObserver = new MutationObserver(filterNavigation);
+  navObserver.observe(nav, { childList: true });
   nav.addEventListener("click", event => {
     if (event.target.closest("[data-name]")) {
       const input = search.querySelector("input");
