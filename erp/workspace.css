@@ -38,7 +38,7 @@ body { background: #f3f6fb; }
 #nav [hidden] { display: none !important; }
 .side-foot { padding: 13px 8px 2px; }
 .main {
-  min-width: 0; width: 100%; max-width: none; margin: 0;
+  margin-left: 0; min-width: 0; width: 100%; max-width: none; margin: 0;
   padding: 0 clamp(18px, 3vw, 48px) 28px;
 }
 .main>header {
