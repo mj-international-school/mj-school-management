@@ -182,10 +182,14 @@ service cloud.firestore {
       let userData = profile();
       let recordClass = resource.data.get('className', '');
       let recordSection = resource.data.get('section', '');
-      return userData.get('active', false) == true &&
-        userData.get('className', '') is string &&
+      let childClassSections = userData.get('childClassSections', []);
+      let legacyLink = userData.get('className', '') is string &&
         recordClass == userData.get('className', '') &&
-        recordSection == userData.get('section', 'A') &&
+        recordSection == userData.get('section', 'A');
+      let linkedChild = childClassSections is list && recordClass is string &&
+        recordSection is string && (recordClass + '|' + recordSection) in childClassSections;
+      return userData.get('active', false) == true &&
+        (legacyLink || linkedChild) &&
         resource.data.get('status', '') == 'Published';
     }
     function parentCanReadLinkedRecord(moduleName) {
