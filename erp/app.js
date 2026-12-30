@@ -185,7 +185,7 @@ async function holdInventorySaleForApproval({sku,quantity,unitPrice,chargeId,cha
 }
 
 
-async function writeAuditLog(action,collectionName,recordId){if(!user)return;await firestoreAddDoc(path("auditLogs"),{action,collection:collectionName,recordId:String(recordId||""),actorUid:user.uid,actorName:profile?.name||profile?.displayName||user.email||"",actorRole:profile?.role||"",occurredAt:serverTimestamp(),occurredAtLocal:new Date().toISOString(),recordType:"auditLogs"})}
+async function writeAuditLog(action,collectionName,recordId){if(!user)return;await firestoreAddDoc(path("auditLogs"),{action,collection:collectionName,recordId:String(recordId||""),auditId:crypto.randomUUID(),actorUid:user.uid,actorName:profile?.name||profile?.displayName||user.email||"",actorRole:profile?.role||"",occurredAt:serverTimestamp(),occurredAtLocal:new Date().toISOString(),recordType:"auditLogs"})}
 function runSafeErpSimulations(){
  const tests=[
   ["Monthly fee generation is idempotent",()=>{const input={students:[{admissionNo:"SIM-001",studentName:"Simulation Student",className:"Class 5",status:"Active"}],structures:[{feeHead:"Tuition Fee",amount:5000,frequency:"Monthly",className:"Class 5",status:"Active"}],month:"122026"};const first=buildMonthlyChargePlan(input);const second=buildMonthlyChargePlan({...input,existingCharges:first.charges.map(x=>({id:x.id}))});if(first.charges.length!==1||second.charges.length!==0)throw Error("Duplicate monthly charges were generated.")}],
