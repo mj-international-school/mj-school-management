@@ -241,7 +241,7 @@ async function renderValidationCentre(){
   const payload={recordType:"firebaseDummyDiagnostic",testId,marker:"MJIS-ERP-LIVE-FIREBASE-TEST",createdAtLocal:new Date().toISOString(),createdByUid:user.uid,createdByRole:profile?.role||""};
   let created=false,readVerified=false,deleted=false,lastError=null;
   try{
-   await firestoreSetDoc(testRef,payload);created=true;
+   await setDoc(testRef,payload);created=true;
    const snap=await getDoc(testRef);
    if(!snap.exists())throw Error("Temporary record was not found on read-back.");
    const actual=snap.data();
@@ -249,7 +249,7 @@ async function renderValidationCentre(){
    if(!readVerified)throw Error("Read-back values did not match the test payload.");
   }catch(error){lastError=error}
   finally{
-   if(created){try{await firestoreDeleteDoc(testRef);deleted=true}catch(error){lastError=Error((lastError?lastError.message+"; ":"")+"Temporary record cleanup failed: "+error.message+" (record ID: "+testId+")")}}
+   if(created){try{await deleteDoc(testRef);deleted=true}catch(error){lastError=Error((lastError?lastError.message+"; ":"")+"Temporary record cleanup failed: "+error.message+" (record ID: "+testId+")")}}
   }
   if(lastError||!created||!readVerified||!deleted){
    host.innerHTML='<p><b>Live Firebase dummy test: NOT PASSED</b></p><ul><li>Create: '+(created?"Pass":"Fail")+'</li><li>Read-back: '+(readVerified?"Pass":"Fail")+'</li><li>Cleanup: '+(deleted?"Pass":"Fail")+'</li></ul><p class="sub">'+esc(lastError?.message||"Diagnostic incomplete.")+'</p>';
@@ -271,14 +271,14 @@ async function renderValidationCentre(){
    const base={id,recordType:"erpCoreCrudDiagnostic",diagnosticOnly:true,testId:id,marker:"MJIS-CORE-CRUD-TEST",createdAtLocal:new Date().toISOString(),createdByUid:user.uid};
    let created=false,read=false,updated=false,updateRead=false,deleted=false,error="";
    try{
-    await firestoreSetDoc(ref,base);created=true;
+    await setDoc(ref,base);created=true;
     const first=await getDoc(ref);read=first.exists()&&first.data().testId===id&&first.data().marker===base.marker;
     if(!read)throw Error("Initial read-back mismatch");
-    await firestoreUpdateDoc(ref,{diagnosticStage:"updated",updatedAtLocal:new Date().toISOString()});updated=true;
+    await updateDoc(ref,{diagnosticStage:"updated",updatedAtLocal:new Date().toISOString()});updated=true;
     const second=await getDoc(ref);updateRead=second.exists()&&second.data().diagnosticStage==="updated";
     if(!updateRead)throw Error("Updated value did not persist");
    }catch(e){error=e.message}
-   finally{if(created){try{await firestoreDeleteDoc(ref);deleted=true}catch(e){error+=(error?"; ":"")+"Cleanup failed: "+e.message+" (ID "+id+")"}}}
+   finally{if(created){try{await deleteDoc(ref);deleted=true}catch(e){error+=(error?"; ":"")+"Cleanup failed: "+e.message+" (ID "+id+")"}}}
    results.push({label,created,read,updated,updateRead,deleted,error,id});
   }
   const allPass=results.every(x=>x.created&&x.read&&x.updated&&x.updateRead&&x.deleted&&!x.error);
