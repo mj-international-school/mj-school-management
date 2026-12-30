@@ -109,7 +109,7 @@ test("approval workflow matches the actual transaction type, never the policy's 
 
 test("parent portal queries each child's records by linked admission number", () => {
   assert.match(parent, /admissionNos/);
-  assert.match(parent, /where\(field,\"==\",value\)/);
+  assert.match(parent, /where\(field,op\|\|"==",value\)/);
   assert.match(parent, /resultStatus\",\"Published\"/);
   assert.match(parent, /No students are linked to this parent account/);
 });
