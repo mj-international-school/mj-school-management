@@ -551,10 +551,11 @@ service cloud.firestore {
       // Every account type uses the same Director-controlled permission matrix.
       // Keep published academic-work access on a short path. This avoids
       // evaluating the full generic role-scope tree for every student read.
-      allow get, list: if module == 'staffAttendance' ? false : (
+      allow get, list: if module == 'staffAttendance' ? false :
+        (module in ['homework','classwork','holidayHomework','attendance','charges','payments','examMarks'] && role() in ['parent','student']) ? shortCircuitReadAccess(module) : (
         (module == 'staffLeaveLocks' && role() == 'teacher' &&
          ownStaffAccount(recordId, exists(staffRecordPath(recordId)) ? get(staffRecordPath(recordId)).data : {})) ||
-        (module in ['homework','classwork','holidayHomework','attendance','charges','payments','examMarks'] && shortCircuitReadAccess(module)) || (
+        (
         module == 'rolePermissions' && recordId == 'settings' ? signedIn() :
           module == 'classSettings' ? (schoolDirector() || hasProfile()) :
           module == 'proxyAttendanceRequests' ? (schoolDirector() || (signedIn() && resource.data.requestedByUid == request.auth.uid && schoolPermission('attendance', 'view'))) :
