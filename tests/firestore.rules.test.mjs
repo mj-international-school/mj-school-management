@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, doc, deleteDoc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, runTransaction } from "firebase/firestore";
+import { collection, doc, deleteDoc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, updateDoc, where, runTransaction, writeBatch } from "firebase/firestore";
 import { ref as storageRef, uploadBytes } from "firebase/storage";
 import assert from "node:assert/strict";
 
@@ -390,29 +390,35 @@ try {
   assert.ok(teacherView.docs.some(x => x.id === "dummy-timetable-verification"));
   await assertSucceeds(deleteDoc(dummyTimetableRef));
   assert.equal((await getDoc(dummyTimetableRef)).exists(), false);
-  console.log("TEST append-only Director audit trail and actor validation");
+  console.log("TEST atomic audit trail and fabricated event rejection");
   const auditEntry = doc(principal, "schoolDataFresh2027/auditLogs/records/audit-principal");
-  await assertSucceeds(setDoc(auditEntry, {
-    action: "CREATE", collection: "students", recordId: "STU-TEST",
+  const auditedAttendance = doc(principal, "schoolDataFresh2027/attendance/records/audit-atomic-attendance");
+  const auditBatch = writeBatch(principal);
+  auditBatch.set(auditedAttendance, { admissionNo: "A-001", className: "Class 5", status: "Present", verificationOnly: true });
+  auditBatch.set(auditEntry, {
+    action: "CREATE", collection: "attendance", recordId: "audit-atomic-attendance",
     actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
-    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-21T12:00:00.000Z", recordType: "auditLogs"
-  }));
+    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
+  });
+  await assertSucceeds(auditBatch.commit());
   await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/auditLogs/records/audit-principal")));
-  await assertFails(getDoc(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-principal")));
+  await assertFails(getDoc(auditEntry));
   await assertFails(updateDoc(auditEntry, { action: "DELETE" }));
   await assertFails(deleteDoc(auditEntry));
-  const restoreAuditEntry = doc(principal, "schoolDataFresh2027/auditLogs/records/audit-restore");
-  await assertSucceeds(setDoc(restoreAuditEntry, {
-    action: "RESTORE_DELETED_RECORD", collection: "students", recordId: "STU-RESTORE-TEST",
+  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-spoof"), {
+    action: "CREATE", collection: "students", recordId: "STU-FAKE",
     actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
     occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
   }));
-  await assertSucceeds(getDoc(doc(director, "schoolDataFresh2027/auditLogs/records/audit-restore")));
-  await assertFails(setDoc(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-spoof"), {
-    action: "CREATE", collection: "students", recordId: "STU-FAKE",
-    actorUid: "director-a", actorName: "Director", actorRole: "director",
-    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-21T12:00:00.000Z", recordType: "auditLogs"
-  }));
+  const failedAtomicBatch = writeBatch(principal);
+  failedAtomicBatch.set(doc(principal, "schoolDataFresh2027/attendance/records/audit-should-not-commit"), { admissionNo: "A-001", className: "Class 5", status: "Present" });
+  failedAtomicBatch.set(doc(principal, "schoolDataFresh2027/auditLogs/records/audit-invalid"), {
+    action: "CREATE", collection: "attendance", recordId: "different-record-id",
+    actorUid: "principal-a", actorName: "Principal A", actorRole: "principal",
+    occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
+  });
+  await assertFails(failedAtomicBatch.commit());
+  await assertFails(getDoc(doc(principal, "schoolDataFresh2027/attendance/records/audit-should-not-commit")));
   console.log("Firestore and Storage authorization tests passed: student/parent academic and linked-child finance isolation, teacher class scope, staff attendance manager limits, teacher photo ownership, Director finance access and append-only Director audit access.");
 } finally {
   await env.cleanup();
