@@ -426,6 +426,25 @@ try {
     occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:00:00.000Z", recordType: "auditLogs"
   });
   await assertFails(forgedCreateBatch.commit());
+  const transactionAuditId = "transaction-audit";
+  await assertSucceeds(runTransaction(director, async tx => {
+    const attendanceRef = doc(director, "schoolDataFresh2027/attendance/records/audit-atomic-attendance");
+    const chargeRef = doc(director, "schoolDataFresh2027/charges/records/fee-a");
+    await tx.get(attendanceRef);
+    await tx.get(chargeRef);
+    tx.update(attendanceRef, { status: "Present", _auditEventId: transactionAuditId });
+    tx.update(chargeRef, { auditVerificationOnly: true, _auditEventId: transactionAuditId });
+    tx.set(doc(director, "schoolDataFresh2027/auditLogs/records/transaction-audit"), {
+      action: "TRANSACTION", collection: "attendance", recordId: "audit-atomic-attendance",
+      auditId: transactionAuditId, primaryAction: "UPDATE",
+      affectedRecords: [
+        { action: "UPDATE", collection: "attendance", recordId: "audit-atomic-attendance" },
+        { action: "UPDATE", collection: "charges", recordId: "fee-a" }
+      ],
+      actorUid: "director-a", actorName: "Director A", actorRole: "director",
+      occurredAt: serverTimestamp(), occurredAtLocal: "2026-12-30T12:04:00.000Z", recordType: "auditLogs"
+    });
+  }));
   const updateAuditBatch = writeBatch(director);
   updateAuditBatch.update(doc(director, "schoolDataFresh2027/attendance/records/audit-atomic-attendance"), { status: "Absent", _auditEventId: "audit-update" });
   updateAuditBatch.set(doc(director, "schoolDataFresh2027/auditLogs/records/audit-update"), {
