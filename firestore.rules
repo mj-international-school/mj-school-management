@@ -193,15 +193,13 @@ service cloud.firestore {
         resource.data.get('status', '') == 'Published';
     }
     function parentCanReadLinkedRecord(moduleName) {
-      let permissionKey = moduleName in ['charges','payments'] ? 'fees' :
-        (moduleName == 'examMarks' ? 'exams' :
-         (moduleName == 'homework' ? 'aiAcademics' : 'attendance'));
-      return (moduleName in ['charges','payments','attendance','examMarks'] &&
-          schoolPermission(permissionKey, 'view') &&
-          parentOwnsRecord(moduleName)) ||
-        (moduleName == 'homework' &&
-          schoolPermission('aiAcademics', 'view') &&
-          parentOwnsPublishedHomework());
+      return moduleName in ['charges','payments','attendance','examMarks'] ?
+        (schoolPermission(moduleName in ['charges','payments'] ? 'fees' :
+          (moduleName == 'examMarks' ? 'exams' : 'attendance'), 'view') &&
+         parentOwnsRecord(moduleName)) :
+        moduleName == 'homework' ?
+          (schoolPermission('aiAcademics', 'view') && parentOwnsPublishedHomework()) :
+          false;
     }
     function studentCanSubmitAssignment(recordId) {
       let assignmentPath = /databases/$(database)/documents/schoolDataFresh2027/assignments/records/$(request.resource.data.assignmentId);
