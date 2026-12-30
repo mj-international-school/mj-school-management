@@ -427,7 +427,7 @@ try {
   });
   await assertFails(forgedCreateBatch.commit());
   const updateAuditBatch = writeBatch(director);
-  updateAuditBatch.update(auditedAttendance, { status: "Absent", _auditEventId: "audit-update" });
+  updateAuditBatch.update(doc(director, "schoolDataFresh2027/attendance/records/audit-atomic-attendance"), { status: "Absent", _auditEventId: "audit-update" });
   updateAuditBatch.set(doc(director, "schoolDataFresh2027/auditLogs/records/audit-update"), {
     action: "UPDATE", collection: "attendance", recordId: "audit-atomic-attendance", auditId: "audit-update",
     actorUid: "director-a", actorName: "Director A", actorRole: "director",
@@ -435,7 +435,7 @@ try {
   });
   await assertSucceeds(updateAuditBatch.commit());
   const deleteAuditBatch = writeBatch(director);
-  deleteAuditBatch.delete(auditedAttendance);
+  deleteAuditBatch.delete(doc(director, "schoolDataFresh2027/attendance/records/audit-atomic-attendance"));
   deleteAuditBatch.set(doc(director, "schoolDataFresh2027/auditLogs/records/audit-delete"), {
     action: "DELETE", collection: "attendance", recordId: "audit-atomic-attendance", auditId: "audit-delete",
     actorUid: "director-a", actorName: "Director A", actorRole: "director",
