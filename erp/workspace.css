@@ -193,3 +193,71 @@ footer { padding: 22px 0 4px; }
   .shell { display: block; }
   .main { margin: 0; }
 }
+
+/* Mobile usability correction — compact header, actions and search controls */
+@media (max-width: 760px) {
+  .main > header {
+    height: 64px;
+    min-height: 64px;
+    gap: 8px;
+    padding: 0;
+  }
+  .page-heading { gap: 7px; }
+  .page-heading .eyebrow { display: none; }
+  .page-heading h1 { margin: 0; font-size: 18px; line-height: 1.15; white-space: nowrap; }
+  .erp-back { min-height: 34px; padding: 0 8px; font-size: 11px; }
+  .head-right { gap: 6px; }
+  .head-right .today { display: none; }
+  .sync-status { max-width: 92px; padding: 6px 8px; font-size: 9px; white-space: nowrap; }
+  .avatar { width: 30px; height: 30px; flex: 0 0 30px; }
+  #content > .module-head,
+  #content > .erp-screen-toolbar {
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px 13px 12px 16px;
+    margin-bottom: 11px;
+  }
+  #content > .module-head > .form-actions,
+  #content > .erp-screen-toolbar > .form-actions {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    width: 100%;
+    margin: 0;
+  }
+  #content > .module-head > .form-actions button,
+  #content > .erp-screen-toolbar > .form-actions button {
+    flex: 1 1 115px;
+    width: auto;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 11px;
+    white-space: normal;
+  }
+  #content > .panel,
+  #content > .form-panel,
+  #content > .erp-workspace-panel {
+    margin-bottom: 10px;
+    padding: 13px;
+  }
+  #content .form-grid { grid-template-columns: minmax(0,1fr); }
+  #content .form-actions { display: flex; flex-wrap: wrap; }
+  #content .form-actions > * { min-width: 0; max-width: 100%; }
+  #content input:not([type=checkbox]):not([type=radio]),
+  #content select, #content textarea { min-width: 0; max-width: 100%; }
+  #content .table-wrap { max-width: 100%; overflow-x: auto; }
+}
+@media (max-width: 420px) {
+  .main { padding-left: 10px; padding-right: 10px; }
+  .page-heading h1 { font-size: 16px; }
+  .erp-back span { display: none; }
+  .erp-back { width: 34px; padding: 0; }
+  .sync-status { max-width: 78px; }
+  #content > .module-head > .form-actions button,
+  #content > .erp-screen-toolbar > .form-actions button {
+    flex-basis: 100px;
+  }
+}
